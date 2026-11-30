@@ -4,7 +4,7 @@
 <style>
 /*TOKENS*/
 *{box-sizing:border-box}html{scroll-behavior:smooth;scroll-padding-top:64px}
-body{margin:0;background:var(--page);color:var(--ink);font:14px/1.6 system-ui,-apple-system,"Hiragino Sans","Hiragino Kaku Gothic ProN","Segoe UI",sans-serif}
+body{margin:0;overflow-x:hidden;background:var(--page);color:var(--ink);font:14px/1.6 system-ui,-apple-system,"Hiragino Sans","Hiragino Kaku Gothic ProN","Segoe UI",sans-serif}
 .wrap{max-width:1180px;margin:0 auto;padding:0 16px 56px}
 .top{position:sticky;top:0;z-index:5;background:color-mix(in srgb,var(--page) 88%,transparent);backdrop-filter:blur(8px);border-bottom:1px solid var(--border)}
 .top .in{max-width:1180px;margin:0 auto;padding:10px 16px;display:flex;align-items:center;gap:14px;flex-wrap:wrap}
@@ -26,11 +26,13 @@ h2{font-size:18px;margin:0}.sh .meta{color:var(--muted);font-size:12px}
 .demo{background:var(--warn-w);color:var(--warn);border-radius:10px;padding:8px 12px;margin-top:14px;font-size:13px;font-weight:600}
 .hero{margin-top:14px;padding:22px}
 .k{font-size:12px;font-weight:700;letter-spacing:.04em}
-.big{font-size:44px;font-weight:800;line-height:1.15;letter-spacing:-.01em;margin:4px 0 2px}
+.big{font-size:38px;font-weight:800;line-height:1.15;letter-spacing:-.01em;margin:4px 0 2px}
 .big em{font-style:normal;color:var(--hl)}
 .big small{font-size:15px;font-weight:600;color:var(--ink2);margin-left:10px;letter-spacing:0}
-@media (max-width:700px){.big{font-size:30px}.big small{display:block;margin:4px 0 0}}
+@media (max-width:700px){.big{font-size:26px}.hero{padding:16px}.kv{font-size:20px}.kt{padding:8px 10px}.wrap{padding:0 10px 40px}.big small{display:block;margin:4px 0 0}}
 .side{text-align:right}.side .n{font-size:30px;font-weight:800;line-height:1.1}.side .l{font-size:12px;color:var(--muted)}
+.ktiles{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-top:14px}@media (max-width:800px){.ktiles{grid-template-columns:1fr 1fr}}
+.kt{background:var(--page);border:1px solid var(--border);border-radius:12px;padding:10px 14px}.kl{font-size:12px;color:var(--muted);font-weight:600}.kv{font-size:24px;font-weight:800;line-height:1.3}.kn{font-size:12px;color:var(--ink2)}
 .ttl{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;align-items:flex-end}
 ul.lines{margin:16px 0 0;padding:14px 0 0 18px;border-top:1px solid var(--border)}ul.lines li{margin:3px 0;color:var(--ink2)}
 ul.lines b{color:var(--ink)}
@@ -42,9 +44,10 @@ ul.lines b{color:var(--ink)}
 .cls .bar u{position:absolute;top:-3px;bottom:-3px;width:2px;background:var(--ink);opacity:.5;left:40%}
 .cls .row{display:flex;justify-content:space-between;font-size:12px;color:var(--ink2)}.cls .row b{font-variant-numeric:tabular-nums}
 .cls .tag{position:absolute;top:12px;right:12px;font-size:11px;font-weight:700;padding:1px 8px;border-radius:99px;color:#fff;background:var(--cc)}
+.hmgrid{display:grid;grid-template-columns:1.7fr 1fr;gap:14px}.hmgrid>div{min-width:0}.hscroll{overflow-x:auto}@media (max-width:800px){.hmgrid{grid-template-columns:1fr}#hcWeek{min-width:600px}}
 .flow{display:grid;grid-template-columns:1.3fr 1fr;gap:22px;align-items:center;margin-top:10px}
 @media (max-width:900px){.flow{grid-template-columns:1fr}}
-.flow svg{width:100%;height:auto;display:block}
+.flow>*{min-width:0}.flow svg{width:100%;height:auto;display:block}
 .legend{display:flex;gap:14px;font-size:12px;color:var(--muted);flex-wrap:wrap;margin-top:6px}
 .legend span{display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
 table{width:100%;border-collapse:collapse;font-size:13px;font-variant-numeric:tabular-nums}
@@ -67,8 +70,8 @@ details.card summary{cursor:pointer;font-weight:600}
 <section id="hero" style="margin-top:0"></section>
 
 <section id="tilt"><div class="sh"><h2>資金の出入りと偏重</h2><span class="meta">偏重＝勢い（現金比）55%・売買の偏り25%・売買代金の膨らみ20%／合計100%、中立は各20%</span></div>
- <div class="card" style="margin-bottom:14px"><div class="grid2" style="grid-template-columns:1.55fr 1fr"><div><div id="hcWeek" style="height:300px"></div></div><div><div id="hcMat" style="height:300px"></div></div></div>
- <p class="tip">左：週ごとの推定純買い額（平常比）。赤＝いつもより流入、緑＝いつもより流出。色の濃さは資産ごとの最大週が基準（金額はマウスを乗せると表示）。右端の列は1ヶ月先に現金を上回る確率（50%が中立）。右：この1ヶ月、どこからどこへ動いたか。</p></div>
+ <div class="card" style="margin-bottom:14px"><div class="hmgrid"><div class="hscroll"><div id="hcWeek" style="height:300px"></div></div><div><div id="hcBar" style="height:260px"></div></div></div>
+ <p class="tip">左：週ごとの推定純買い額（平常比・億ドル）。<b class="up">赤</b>＝いつもの週より買われた、<b class="dn">緑</b>＝売られた。色の濃さは「その資産のいつもの週と比べてどれだけ大きいか」。青の列は1ヶ月先に現金を上回る確率。右：この1ヶ月の合計（平常比）。</p></div>
  <div class="grid2"><div class="card"><div id="pTilt" class="plot"></div></div><div class="card"><div id="pTiltHist" class="plot"></div></div></div>
  <div class="card" style="margin-top:14px"><div id="pScore" class="plot"></div></div>
  <div class="grid2" style="margin-top:14px">
@@ -134,7 +137,12 @@ const L=(t,x={})=>Object.assign({title:{text:t,font:{size:13,color:INK}},paper_b
  font:{color:INK2,size:11,family:'system-ui,-apple-system,"Hiragino Sans",sans-serif'},margin:{l:46,r:14,t:34,b:34},
  xaxis:{gridcolor:GRID,zerolinecolor:GRID,linecolor:GRID},yaxis:{gridcolor:GRID,zerolinecolor:GRID},legend:{orientation:'h',y:-0.16},
  hovermode:'x unified',hoverlabel:{bgcolor:SURF,bordercolor:GRID,font:{color:INK}}},x);
-const cfg={displayModeBar:false,responsive:true};
+const cfg={displayModeBar:false,responsive:true,scrollZoom:false,doubleClick:false};
+// 拡大・ドラッグを全グラフで止める（スマホでタップすると拡大して戻せなくなるため）。タップで値は見られる
+const lock=l=>{l=Object.assign({},l,{dragmode:false});['xaxis','yaxis','xaxis2','yaxis2'].forEach(k=>{l[k]=Object.assign({},l[k]||{},{fixedrange:true})});return l};
+['newPlot','react'].forEach(fn=>{const o=Plotly[fn].bind(Plotly);Plotly[fn]=(id,d,l,c)=>o(id,d,lock(l||{}),Object.assign({},cfg,c||{}))});
+const refit=()=>document.querySelectorAll('.js-plotly-plot').forEach(d=>{try{Plotly.Plots.resize(d)}catch(e){}});
+window.addEventListener('load',()=>setTimeout(refit,50));window.addEventListener('orientationchange',()=>setTimeout(refit,300));
 const PRISK=['株式','債券','コモディティ','金'];
 const yen=v=>{const a=Math.abs(v);return (v>0?'+':v<0?'−':'')+(a>=10000?(a/10000).toFixed(1)+'兆':a>=100?Math.round(a).toLocaleString():a.toFixed(a>=10?0:1))+'億ドル'};
 
@@ -145,10 +153,18 @@ const TOP=D.top,BOT=D.bot;
 const fr=PRISK.map(k=>[k,FC[k]['確率']]).sort((a,b)=>b[1]-a[1]);
 const lines='<ul class="lines">'+D.lines.map(l=>`<li>${l.replace(/「(.+?)」/g,'<b>「$1」</b>')}</li>`).join('')+'</ul>';
 const jd=D.asof.replace(/^(\d+)-(\d+)-(\d+)$/,(m,y,mo,d)=>`${+y}年${+mo}月${+d}日`);
-const head=`<div class="ttl"><div><div class="k">いまの資金の流れ — ${jd}時点</div>
- <div class="big" style="--hl:${CC[TOP]}">資金は<em>${TOP}</em>へ<small>${BOT}から離れる・局面「${D.regime_now}」</small></div>
- <div class="mut" style="font-size:13px">推定の買い（平常比・1ヶ月）　${cls.map(c=>`<span style="margin-right:10px">${c} <b class="${ud(D.usd21[c])}">${yen(D.usd21[c])}</b></span>`).join('')}</div></div>
- <div class="side"><div class="n" style="color:${CC[fr[0][0]]}">${fr[0][0]} ${f(fr[0][1]*100,0)}%</div><div class="l">1ヶ月先に現金を上回る確率が最も高い資産</div></div></div>`;
+const outC=cls.filter(c=>c!=='現金').reduce((m,c)=>D.usd21[c]<D.usd21[m]?c:m,'株式');
+const inC=cls.reduce((m,c)=>D.usd21[c]>D.usd21[m]?c:m,cls[0]);
+const Tz=D.T,stay=Tz.z[Tz.names.indexOf(D.regime_now)][Tz.names.indexOf(D.regime_now)];
+const tile=(lab,val,col,note)=>`<div class="kt"><div class="kl">${lab}</div><div class="kv" style="color:${col}">${val}</div><div class="kn">${note}</div></div>`;
+const head=`<div class="k">いまの資金の流れ — ${jd}時点</div>
+ <div class="big" style="--hl:${CC[TOP]}">資金は<em>${TOP}</em>に偏っています</div>
+ <div class="ktiles">
+ ${tile('いま 資金が偏っている先',TOP,CC[TOP],`偏重 ${f(tn[TOP])}%（中立は20%）`)}
+ ${tile('この1ヶ月 資金が最も抜けた先',outC,CC[outC],`推定 ${yen(D.usd21[outC])}（平常比）`)}
+ ${tile('いまの局面',D.regime_now,INK,`来月も続く確率 ${f(stay*100,0)}%`)}
+ ${tile('1ヶ月先 有利になりやすい先',fr[0][0],CC[fr[0][0]],`現金を上回る確率 ${f(fr[0][1]*100,0)}%`)}
+ </div>`;
 
 function fcFlows(){
  const fd={};PRISK.forEach(k=>fd[k]=FC[k]['確率']);fd['現金']=FC['現金']['確率'];
@@ -194,23 +210,24 @@ function heroB(){
   <div class="legend"><span><svg width="26" height="8"><line x1="0" y1="4" x2="26" y2="4" stroke="${MUT}" stroke-width="4"/></svg>この1ヶ月の資金移動（推定・億ドル）</span>
   <span><svg width="26" height="8"><line x1="0" y1="4" x2="26" y2="4" stroke="${ACC}" stroke-width="2" stroke-dasharray="5 4"/></svg>今後1ヶ月の移動予測</span>
   <span>円：上＝偏重%、下＝推定の買い（平常比）</span></div></div>
-  <div><div class="k mut">1ヶ月先の見通し</div><table style="margin-top:6px"><tr><th class="l">資産</th><th class="l">現金を上回る確率</th><th>期待超過</th><th>1ヶ月前比</th></tr>${rk}</table>
+  <div><div class="k mut">1ヶ月先の見通し</div><div style="overflow-x:auto"><table style="margin-top:6px"><tr><th class="l">資産</th><th class="l">現金を上回る確率</th><th>期待超過</th><th>1ヶ月前比</th></tr>${rk}</table></div>
   <p class="tip">金額＝ETFの売買代金×引け位置から推定した純買い額の「過去1年の平常の1ヶ月」との差。受け手（出し手）の資産が足りない分は「市場の外」＝ETF全体からの売り越し（外からの買い越し）。点線＝確率の低い資産から高い資産への移動予測（期待差＝期待超過リターンの差）。</p></div></div>${lines}</div>`;
 }
 function drawHeroC(){
- const Wk=D.week,zc=Wk.z.map(r=>{const m=Math.max(...r.map(Math.abs))||1;return r.map(v=>v/m)});
- const fz=cls.map(c=>[c==='現金'?FC['現金']['確率']*100:FC[c]['確率']*100]);
+ const Wk=D.week,fmt=v=>v==null?'':(Math.abs(v)>=1000?(v/10000).toFixed(1)+'兆':Math.round(v).toLocaleString());
+ const fz=cls.map(c=>[FC[c]['確率']*100]);
  Plotly.newPlot('hcWeek',[
-  {type:'heatmap',z:zc,customdata:Wk.z,x:Wk.x,y:cls,zmin:-1,zmax:1,colorscale:[[0,DN],[.5,SURF],[1,UP]],showscale:false,xgap:2,ygap:2,
-   hovertemplate:'%{y} %{x}週<br>平常比 %{customdata:,.0f}億ドル<extra></extra>'},
-  {type:'heatmap',z:fz,x:['来月予測'],y:cls,xaxis:'x2',zmin:20,zmax:80,colorscale:[[0,DN],[.5,SURF],[1,UP]],showscale:false,ygap:2,
-   text:fz.map(r=>[f(r[0],0)+'%']),texttemplate:'%{text}',textfont:{color:INK,size:12},hovertemplate:'%{y} 現金を上回る確率 %{z:.0f}%<extra></extra>'}],
-  L('資金の出入り（直近26週）→ 来月の予測',{margin:{l:84,r:8,t:34,b:40},xaxis:{domain:[0,.86],tickangle:-45,tickfont:{size:9},gridcolor:'rgba(0,0,0,0)'},
-  xaxis2:{domain:[.885,1],gridcolor:'rgba(0,0,0,0)'},yaxis:{autorange:'reversed'},hovermode:'closest'}),cfg);
- const M=D.flow_mat,mm=Math.max(...M.flat())||1,AX=D.flow_axis||cls;
- Plotly.newPlot('hcMat',[{type:'heatmap',z:M,x:AX,y:AX,zmin:0,zmax:mm,colorscale:[[0,SURF],[1,ACC]],showscale:false,xgap:2,ygap:2,
-  text:M.map(r=>r.map(v=>v>0.05?yen(v).replace('+','').replace('億ドル','億'):'')),texttemplate:'%{text}',textfont:{color:INK,size:11},hoverinfo:'skip'}],
-  L('この1ヶ月の移動（行＝出し手 → 列＝受け手）',{margin:{l:84,r:8,t:34,b:40},yaxis:{autorange:'reversed'},hovermode:false}),cfg);
+  {type:'heatmap',z:Wk.z,x:Wk.x,y:cls,zmin:-3,zmax:3,colorscale:[[0,DN],[.5,SURF],[1,UP]],showscale:false,xgap:3,ygap:3,
+   customdata:Wk.amt,text:Wk.amt.map(r=>r.map(fmt)),texttemplate:'%{text}',textfont:{size:10,color:INK},
+   hovertemplate:'%{y}　%{x}の週<br>平常比 %{customdata:,.0f}億ドル<extra></extra>'},
+  {type:'heatmap',z:fz,x:['1ヶ月先'],y:cls,xaxis:'x2',zmin:30,zmax:75,colorscale:[[0,SURF],[1,ACC]],showscale:false,xgap:3,ygap:3,
+   text:fz.map(r=>[f(r[0],0)+'%']),texttemplate:'%{text}',textfont:{color:INK,size:12},hovertemplate:'%{y}：現金を上回る確率 %{z:.0f}%<extra></extra>'}],
+  L('週ごとの資金の出入り（直近13週・億ドル）',{margin:{l:84,r:6,t:34,b:30},xaxis:{domain:[0,.85],gridcolor:'rgba(0,0,0,0)',tickfont:{size:10},side:'bottom'},
+  xaxis2:{domain:[.875,1],gridcolor:'rgba(0,0,0,0)',tickfont:{size:10,color:ACC}},yaxis:{autorange:'reversed',gridcolor:'rgba(0,0,0,0)'},hovermode:'closest'}),cfg);
+ const u=cls.map(c=>D.usd21[c]);
+ Plotly.newPlot('hcBar',[{type:'bar',orientation:'h',y:cls,x:u,marker:{color:u.map(v=>v>0?UP:DN)},
+  text:u.map(v=>yen(v)),textposition:u.map(v=>Math.abs(v)>Math.max(...u.map(Math.abs))*.35?'inside':'outside'),insidetextanchor:'middle',insidetextfont:{color:'#fff',size:11},outsidetextfont:{color:INK,size:11},cliponaxis:false,hovertemplate:'%{y}：%{text}<extra></extra>'}],
+  L('この1ヶ月の合計（平常比）',{margin:{l:84,r:70,t:34,b:30},yaxis:{autorange:'reversed'},xaxis:{gridcolor:GRID,zerolinecolor:MUT,showticklabels:false},hovermode:false}),cfg);
 }
 document.getElementById('hero').innerHTML=heroB();
 drawHeroC();

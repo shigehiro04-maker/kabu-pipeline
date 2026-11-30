@@ -65,7 +65,12 @@ def payload(r, demo):
     raw21 = df.iloc[-21:].sum()
     n21 = raw21 - norm                          # いつもより多い／少ない分
     n21_prev = roll.iloc[-22] - norm
-    wk = df.resample("W-FRI").sum().iloc[-26:]
+    wall = df.resample("W-FRI").sum()
+    if len(df) and df.index[-1] < wall.index[-1]:      # 途中の週の日付は、その週の最終データ日にする
+        wall = wall.rename(index={wall.index[-1]: df.index[-1]})
+    wk = wall.iloc[-13:]
+    base = wall.iloc[-65:-13]
+    wz = ((wk - base.mean()) / base.std()).clip(-3, 3)
     ax = CLASSES + [A.OUTSIDE]
     mat = pd.DataFrame(0.0, index=ax, columns=ax)
     for row in A.allocate(n21):
@@ -77,8 +82,8 @@ def payload(r, demo):
         "usd21_prev": (n21_prev / 1e8).to_dict(),
         "flows": [{**x, "usd": x["usd"] / 1e8} for x in A.allocate(n21)],
         "flow_mat": (mat / 1e8).values.tolist(), "flow_axis": ax,
-        "week": {"x": [d.strftime("%m/%d") for d in wk.index],
-                 "z": ((wk - df.resample("W-FRI").sum().iloc[-78:-26].mean()) / 1e8).T.values.tolist()}, "asof": asof, "lines": r["lines"], "top": r["top"], "bot": r["bot"],
+        "week": {"x": [f"{d.month}/{d.day}" for d in wk.index],
+                 "amt": ((wk - base.mean()) / 1e8).T.values.tolist(), "z": wz.T.values.tolist()}, "asof": asof, "lines": r["lines"], "top": r["top"], "bot": r["bot"],
         "classes": CLASSES, "colors": config.CLASS_COLORS,
         "tilt_now": tilt.iloc[-1].to_dict(), "tilt_1m": tilt.iloc[-22].to_dict(),
         "tilt_3m": tilt.iloc[-64].to_dict(),
