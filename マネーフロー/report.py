@@ -66,7 +66,8 @@ def payload(r, demo):
     n21 = raw21 - norm                          # いつもより多い／少ない分
     n21_prev = roll.iloc[-22] - norm
     wk = df.resample("W-FRI").sum().iloc[-26:]
-    mat = pd.DataFrame(0.0, index=CLASSES, columns=CLASSES)
+    ax = CLASSES + [A.OUTSIDE]
+    mat = pd.DataFrame(0.0, index=ax, columns=ax)
     for row in A.allocate(n21):
         mat.loc[row["from"], row["to"]] = row["usd"]
     d = {
@@ -75,7 +76,7 @@ def payload(r, demo):
         "usd21_raw": (raw21 / 1e8).to_dict(),
         "usd21_prev": (n21_prev / 1e8).to_dict(),
         "flows": [{**x, "usd": x["usd"] / 1e8} for x in A.allocate(n21)],
-        "flow_mat": (mat / 1e8).values.tolist(),
+        "flow_mat": (mat / 1e8).values.tolist(), "flow_axis": ax,
         "week": {"x": [d.strftime("%m/%d") for d in wk.index],
                  "z": ((wk - df.resample("W-FRI").sum().iloc[-78:-26].mean()) / 1e8).T.values.tolist()}, "asof": asof, "lines": r["lines"], "top": r["top"], "bot": r["bot"],
         "classes": CLASSES, "colors": config.CLASS_COLORS,

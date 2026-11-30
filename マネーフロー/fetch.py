@@ -44,7 +44,11 @@ def _get(url, tries=5):
         try:
             req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0 (Macintosh) moneyflow/1.0",
                                                        "Accept": "text/csv,*/*"})
-            return urllib.request.urlopen(req, timeout=60).read().decode()
+            raw = urllib.request.urlopen(req, timeout=60).read()
+            if raw[:2] == b"\x1f\x8b":  # gzip で返ってきた場合
+                import gzip
+                raw = gzip.decompress(raw)
+            return raw.decode("utf-8", errors="replace")
         except Exception as e:  # noqa
             last = e
             time.sleep(min(30, 3 * 2 ** i))

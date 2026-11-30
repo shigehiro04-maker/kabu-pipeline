@@ -64,7 +64,7 @@ def class_flow(P, F, tscore):
     rate_pull = tz(F["DGS3MO"].diff(63)).fillna(0)
     cs["現金"] = -0.7 * cs[RISK].mean(axis=1) + 0.3 * rate_pull
     cs = cs[CLASSES]
-    w = np.exp(0.9 * cs.clip(-3, 3))
+    w = np.exp(0.6 * cs.clip(-3, 3))
     tilt = w.div(w.sum(axis=1), axis=0) * 100  # %（中立は各20%）
     return cs, tilt
 
@@ -91,18 +91,26 @@ def dollar_flow(P):
     return out
 
 
+OUTSIDE = "市場の外"
+
+
 def allocate(net):
-    """流出側から流入側へ、比例配分で『どこからどこへ』を推定"""
+    """流出側から流入側へ比例配分で『どこからどこへ』を推定。
+    受け手（出し手）が足りない分は『市場の外』＝ETFからの売り越し（外からの買い越し）として残す。"""
     src = net[net < 0]; dst = net[net > 0]
-    tot = dst.sum()
+    out_tot = float(-src.sum()); in_tot = float(dst.sum())
     rows = []
-    if tot <= 0 or src.empty:
-        return rows
-    out_tot = -src.sum()
-    scale = min(out_tot, tot)
-    for a, va in src.items():
+    matched = min(out_tot, in_tot)
+    if matched > 0:
+        for a, va in src.items():
+            for b, vb in dst.items():
+                rows.append({"from": a, "to": b, "usd": matched * (-va / out_tot) * (vb / in_tot)})
+    if out_tot > in_tot:
+        for a, va in src.items():
+            rows.append({"from": a, "to": OUTSIDE, "usd": (out_tot - in_tot) * (-va / out_tot)})
+    elif in_tot > out_tot:
         for b, vb in dst.items():
-            rows.append({"from": a, "to": b, "usd": scale * (-va / out_tot) * (vb / tot)})
+            rows.append({"from": OUTSIDE, "to": b, "usd": (in_tot - out_tot) * (vb / in_tot)})
     return sorted(rows, key=lambda r: -r["usd"])
 
 
@@ -145,12 +153,27 @@ def relations(P, F, cret):
 
 
 # ------------------------------------------------------------ 4. 流動性
+def to_trillion(s):
+    """FREDの単位（百万ドル／十億ドル）の違いを桁から判定して兆ドルにそろえる"""
+    mx = s.abs().max() if s.notna().any() else 0   # 全期間の最大値で判定（RRPは近年ほぼ0のため）
+    if mx > 2e5:       # 百万ドル（例 WALCL 最大約9,000,000、WTREGEN 百万ドル表記で約1,800,000）
+        return s / 1e6
+    if mx > 50:        # 十億ドル（例 RRP 最大約2,550、TGA 十億ドル表記で約1,800）
+        return s / 1e3
+    return s           # すでに兆ドル、またはごく小さい値
+
+
+def net_liquidity(F):
+    return (to_trillion(F["WALCL"]) - to_trillion(F["WTREGEN"]).fillna(0)
+            - to_trillion(F["RRPONTSYD"]).fillna(0))
+
+
 def liquidity(F, P):
     w = F[["WALCL", "WTREGEN", "RRPONTSYD"]].resample("W-WED").last().ffill()
-    net = w["WALCL"] / 1e6 - w["WTREGEN"] / 1e3 - w["RRPONTSYD"].fillna(0) / 1e3
+    net = net_liquidity(w)
     spx = P["Close"]["SPY"].resample("W-WED").last()
-    df = pd.DataFrame({"FRB総資産": w["WALCL"] / 1e6, "TGA": w["WTREGEN"] / 1e3,
-                       "リバースレポ": w["RRPONTSYD"].fillna(0) / 1e3, "純流動性": net,
+    df = pd.DataFrame({"FRB総資産": to_trillion(w["WALCL"]), "TGA": to_trillion(w["WTREGEN"]),
+                       "リバースレポ": to_trillion(w["RRPONTSYD"]).fillna(0), "純流動性": net,
                        "S&P500(SPY)": spx}).dropna(subset=["純流動性"])
     df["純流動性13週変化"] = df["純流動性"].diff(13)
     return df
@@ -208,8 +231,7 @@ def features(P, F, cscore):
     X["金融環境(NFCI)"] = F["NFCI"]
     if "UUP" in C:
         X["ドル1ヶ月"] = C["UUP"].pct_change(21)
-    net = F["WALCL"] / 1e6 - F["WTREGEN"] / 1e3 - F["RRPONTSYD"].fillna(0) / 1e3
-    X["純流動性3ヶ月変化"] = net.diff(63)
+    X["純流動性3ヶ月変化"] = net_liquidity(F).diff(63)
     for c in CLASSES:
         X[f"流れ:{c}"] = cscore[c]
     return X
@@ -238,6 +260,8 @@ def forecast(P, F, cret, cscore, step=5, refit=63, warmup=756):
         own["自身6ヶ月"] = cret[c].rolling(126).sum()
         own["自身ボラ"] = cret[c].rolling(21).std() * np.sqrt(252)
         y = excess[c]
+        lo, hi = own.quantile(0.01), own.quantile(0.99)   # 極端な値で確率が0や100%に振れないよう端を丸める
+        own = own.clip(lo, hi, axis=1)
         data = own.join(y.rename("y")).dropna(subset=list(own.columns))
         data = data.iloc[60:]
         dates = data.index

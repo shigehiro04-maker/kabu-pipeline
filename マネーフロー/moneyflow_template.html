@@ -157,14 +157,15 @@ function fcFlows(){
  let ff=[];fs.forEach(a=>ft.forEach(b=>ff.push([a,b,-fd[a]*fd[b]/ftot])));return ff.sort((a,b)=>b[2]-a[2]).slice(0,3);
 }
 function heroB(){
- const W=680,H=380,pos={'現金':[92,190],'債券':[285,82],'金':[285,298],'株式':[560,82],'コモディティ':[560,298]};
- const R=c=>30+tn[c]*1.4;
- const U=D.usd21,flows=D.flows.filter(x=>x.usd>0).slice(0,4),fmax=Math.max(...flows.map(x=>x.usd),1);
+ const W=680,H=420,pos={'現金':[92,190],'債券':[285,82],'金':[285,298],'株式':[570,82],'コモディティ':[570,298],'市場の外':[430,392]};
+ const R=c=>c==='市場の外'?22:Math.min(62,22+Math.sqrt(tn[c])*7.5);
+ const U=D.usd21,flows=D.flows.filter(x=>x.usd>0).slice(0,5),fmax=Math.max(...flows.map(x=>x.usd),1);
+ const hasOut=flows.some(x=>x.from==='市場の外'||x.to==='市場の外');
  const ff=fcFlows();
  const geo=(a,b,bend)=>{const[x1,y1]=pos[a],[x2,y2]=pos[b],dx=x2-x1,dy=y2-y1,len=Math.hypot(dx,dy),ux=dx/len,uy=dy/len;
   const sx=x1+ux*(R(a)+4),sy=y1+uy*(R(a)+4),ex=x2-ux*(R(b)+12),ey=y2-uy*(R(b)+12),mx=(sx+ex)/2-uy*bend,my=(sy+ey)/2+ux*bend;
   return {d:`M${sx},${sy} Q${mx},${my} ${ex},${ey}`,lx:.25*sx+.5*mx+.25*ex,ly:.25*sy+.5*my+.25*ey}};
- const placed=cls.map(c=>[pos[c][0],pos[c][1],R(c)*2-10]);
+ const placed=cls.map(c=>[pos[c][0],pos[c][1],R(c)*2-10]).concat([[430,392,124]]);
  const pill=(x,y,t,col,bg)=>{const w=t.length*7.2+14;let k=0;while(placed.some(([px,py,pw])=>Math.abs(px-x)<(pw+w)/2+4&&Math.abs(py-y)<(pw>60&&placed.indexOf(placed.find(q=>q[0]===px&&q[1]===py))<5?pw/2+12:22))&&k<8){y+=(k%2?-1:1)*22*(k+1);k++}placed.push([x,y,w]);return `<rect x="${x-w/2}" y="${y-10}" width="${w}" height="20" rx="10" fill="${bg}" stroke="${col}" stroke-width="1"/><text x="${x}" y="${y+4}" text-anchor="middle" font-size="11.5" font-weight="700" fill="${col}">${t}</text>`};
  let svg=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="資金の移動図"><defs>
   <marker id="ah" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="11" markerHeight="11" markerUnits="userSpaceOnUse" orient="auto"><path d="M0,0L10,5L0,10z" fill="${MUT}"/></marker>
@@ -182,6 +183,8 @@ function heroB(){
   <text x="${x}" y="${y+6}" text-anchor="middle" font-size="18" font-weight="800" fill="${INK}">${f(tn[c])}%</text>
   <text x="${x}" y="${y+23}" text-anchor="middle" font-size="11" font-weight="700" fill="${u>0?UP:u<0?DN:MUT}">${yen(u)}</text>`});
  // 金額ラベルは矢印の上に重ねる
+ if(hasOut){const[x,y]=pos['市場の外'];svg+=`<rect x="${x-62}" y="${y-18}" width="124" height="36" rx="18" fill="none" stroke="${MUT}" stroke-dasharray="4 4"/>
+  <text x="${x}" y="${y-1}" text-anchor="middle" font-size="11.5" font-weight="700" fill="${INK2}">市場の外</text><text x="${x}" y="${y+13}" text-anchor="middle" font-size="10" fill="${MUT}">ETFの売り越し・買い越し</text>`;}
  svg+=labels+'</svg>';
  const rk=fr.map(([k,p])=>{const p1=FC[k]['1ヶ月前の確率'];return `<tr><td class="l"><span class="dot" style="background:${CC[k]}"></span>${k}</td>
   <td style="text-align:left"><span class="pbar" style="width:${p*110}px;background:${CC[k]}"></span><b>${f(p*100,0)}%</b></td>
@@ -192,7 +195,7 @@ function heroB(){
   <span><svg width="26" height="8"><line x1="0" y1="4" x2="26" y2="4" stroke="${ACC}" stroke-width="2" stroke-dasharray="5 4"/></svg>今後1ヶ月の移動予測</span>
   <span>円：上＝偏重%、下＝推定の買い（平常比）</span></div></div>
   <div><div class="k mut">1ヶ月先の見通し</div><table style="margin-top:6px"><tr><th class="l">資産</th><th class="l">現金を上回る確率</th><th>期待超過</th><th>1ヶ月前比</th></tr>${rk}</table>
-  <p class="tip">金額＝ETFの売買代金×引け位置から推定した純買い額の「過去1年の平常の1ヶ月」との差。点線＝確率の低い資産から高い資産への移動予測（期待差＝期待超過リターンの差）。</p></div></div>${lines}</div>`;
+  <p class="tip">金額＝ETFの売買代金×引け位置から推定した純買い額の「過去1年の平常の1ヶ月」との差。受け手（出し手）の資産が足りない分は「市場の外」＝ETF全体からの売り越し（外からの買い越し）。点線＝確率の低い資産から高い資産への移動予測（期待差＝期待超過リターンの差）。</p></div></div>${lines}</div>`;
 }
 function drawHeroC(){
  const Wk=D.week,zc=Wk.z.map(r=>{const m=Math.max(...r.map(Math.abs))||1;return r.map(v=>v/m)});
@@ -204,8 +207,8 @@ function drawHeroC(){
    text:fz.map(r=>[f(r[0],0)+'%']),texttemplate:'%{text}',textfont:{color:INK,size:12},hovertemplate:'%{y} 現金を上回る確率 %{z:.0f}%<extra></extra>'}],
   L('資金の出入り（直近26週）→ 来月の予測',{margin:{l:84,r:8,t:34,b:40},xaxis:{domain:[0,.86],tickangle:-45,tickfont:{size:9},gridcolor:'rgba(0,0,0,0)'},
   xaxis2:{domain:[.885,1],gridcolor:'rgba(0,0,0,0)'},yaxis:{autorange:'reversed'},hovermode:'closest'}),cfg);
- const M=D.flow_mat,mm=Math.max(...M.flat())||1;
- Plotly.newPlot('hcMat',[{type:'heatmap',z:M,x:cls,y:cls,zmin:0,zmax:mm,colorscale:[[0,SURF],[1,ACC]],showscale:false,xgap:2,ygap:2,
+ const M=D.flow_mat,mm=Math.max(...M.flat())||1,AX=D.flow_axis||cls;
+ Plotly.newPlot('hcMat',[{type:'heatmap',z:M,x:AX,y:AX,zmin:0,zmax:mm,colorscale:[[0,SURF],[1,ACC]],showscale:false,xgap:2,ygap:2,
   text:M.map(r=>r.map(v=>v>0.05?yen(v).replace('+','').replace('億ドル','億'):'')),texttemplate:'%{text}',textfont:{color:INK,size:11},hoverinfo:'skip'}],
   L('この1ヶ月の移動（行＝出し手 → 列＝受け手）',{margin:{l:84,r:8,t:34,b:40},yaxis:{autorange:'reversed'},hovermode:false}),cfg);
 }
