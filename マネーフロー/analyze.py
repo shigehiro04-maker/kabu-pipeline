@@ -429,7 +429,7 @@ def run(prices, fred):
     fc, fc_hist, imp = forecast(P, F, cret, cs)
     sec = sector_flow(tscore)
     dflow = dollar_flow(P)
-    dest = destinations(P, F)
+    dest = destinations(P, fred)   # 残高は公表日のまま使う（前の値で埋めない）
     top, bot, lines = headline(cs, tilt, rates, rel_now, liq, reg, T, fc)
     return dict(P=P, F=F, tscore=tscore, parts=parts, cs=cs, tilt=tilt, cret=cret,
                 rates=rates, rel_now=rel_now, rel_year=rel_year, rel_roll=rel_roll,

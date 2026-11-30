@@ -66,12 +66,12 @@ def fetch_fred(start=config.START):
     got = {}
     # 1) まとめて1回で取る（接続回数を減らすと切られにくい）
     try:
-        df = _parse(_get(f"https://fred.stlouisfed.org/graph/fredgraph.csv?id={','.join(ids)}&cosd={start}", tries=3))
+        df = _parse(_get(f"https://fred.stlouisfed.org/graph/fredgraph.csv?id={','.join(ids)}&cosd={start}", tries=1))
         for c in df.columns:
             if c in ids and df[c].notna().any():
                 got[c] = df[c]
     except Exception as e:  # noqa
-        print(f"  FRED一括取得に失敗、1系列ずつ取り直します: {e}")
+        print("  FREDはまとめて取れなかったため、1系列ずつ取ります")
     # 2) 足りない分を1系列ずつ（間をあけて）
     for sid in [i for i in ids if i not in got]:
         try:

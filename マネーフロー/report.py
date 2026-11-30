@@ -119,9 +119,16 @@ def payload(r, demo):
     return _clean(d)
 
 
+VIEWS = ["main", "dest", "tilt", "rates", "rel", "liq", "regime", "fc", "guide"]
+
+
+def page_name(v):
+    return "moneyflow.html" if v == "main" else f"moneyflow_{v}.html"
+
+
 def write_html(r, demo=False, inline_js=False):
     OUT.mkdir(exist_ok=True)
-    data = json.dumps(payload(r, demo), ensure_ascii=False)
+    pl = payload(r, demo)
     if inline_js:
         import plotly, os
         js = Path(os.path.dirname(plotly.__file__), "package_data", "plotly.min.js").read_text()
@@ -133,17 +140,22 @@ def write_html(r, demo=False, inline_js=False):
     html = (tpl.replace("<!--KBHEAD-->", (here / "kb_head_template.html").read_text())
                .replace("<!--KBBTN-->", (here / "kb_btn_template.html").read_text())
                .replace("/*TOKENS*/", (here / "kb_tokens.css").read_text())
-               .replace("<!--PLOTLY-->", script).replace("/*DATA*/null", data))
-    path = OUT / "moneyflow.html"
-    path.write_text(html, encoding="utf-8")
-    return path, html
+               .replace("<!--PLOTLY-->", script))
+    pages = {}
+    for v in VIEWS:
+        pl["view"] = v
+        pages[page_name(v)] = html.replace("/*DATA*/null", json.dumps(pl, ensure_ascii=False))
+    for name, h in pages.items():
+        (OUT / name).write_text(h, encoding="utf-8")
+    return OUT / "moneyflow.html", pages
 
 
-def write_site(r, html, site):
-    """株分析サイト（data/charts）へ公開用のページと、トップ画面のカード用の要約を書く"""
+def write_site(r, pages, site):
+    """株分析サイト（data/charts）へ公開用のページ（まとめ＋詳しい図）と、トップ画面のカード用の要約を書く"""
     site = Path(site)
     site.mkdir(parents=True, exist_ok=True)
-    (site / "moneyflow.html").write_text(html, encoding="utf-8")
+    for name, h in pages.items():
+        (site / name).write_text(h, encoding="utf-8")
     fc = r["fc"].drop("現金")["確率"].sort_values(ascending=False)
     df = r["dflow"]
     n21 = df.iloc[-21:].sum() - df.rolling(21).sum().iloc[-273:-21].mean()
