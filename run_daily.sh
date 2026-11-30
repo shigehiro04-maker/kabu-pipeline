@@ -13,8 +13,7 @@
 #   3b-2) 株価指数ダッシュボードの更新
 #   3b-3) セクターローテーションの更新
 #   3b-4) ヒートマップの更新
-#   3b-5) 寄り前ギャップ（Buy-on-Gap 試験運用：答え合わせ・翌朝の候補）
-#   3b-6) 業種モメンタム（第6章の試験運用：月末の順位・日々の記録）
+#   3b-5) 決算発表予定日の取得（決算カレンダー・監視銘柄用）
 #   3c) トップ画面の再生成（株式分析ダッシュボードを公開フォルダへ複製）
 #   4) GitHub Pages へ公開
 # launchd はPATHが最小構成なので、Homebrew等を明示的に足しておく
@@ -222,25 +221,14 @@ bash "$DIR/run_moneyflow.sh" \
 "$PY" ヒートマップ/make_heatmap.py >> logs/heatmap.log 2>&1 \
   || echo "[$(date '+%F %T')] ヒートマップの更新に失敗（logs/heatmap.log）" >> logs/run_daily.log
 
-# 3b-5a) JPX「決算発表予定日」の Excel（承認済み・無料、数秒）。寄り前ギャップの「決算翌日」の印に使う。
+# 3b-5a) JPX「決算発表予定日」の Excel（承認済み・無料、数秒）。決算カレンダー・監視銘柄の決算日に使う。
 #        決算発表予定日/ に保存（新しいか中身が変わったものだけ）。失敗しても前回までのファイルで続ける。詳細は logs/gap.log。
 "$PY" 寄り前ギャップ/fetch_kessan_schedule.py >> logs/gap.log 2>&1 \
   || echo "[$(date '+%F %T')] 決算発表予定日の取得に失敗（logs/gap.log）" >> logs/run_daily.log
 
-# 3b-5) 寄り前ギャップ（Buy-on-Gap 試験運用、通信なし・数十秒）
-#       前日に作った候補を今日の始値・終値で答え合わせして記録し（お金は動かさない）、明日の寄り前に確認する候補を作る。
-#       寄り前ギャップ/output/ に候補・記録、data/charts/gap.html と gap_summary.json を作る。詳細は logs/gap.log。
-{ "$PY" 寄り前ギャップ/gap_record.py && "$PY" 寄り前ギャップ/gap_candidates.py && "$PY" 寄り前ギャップ/gap_page.py; } >> logs/gap.log 2>&1 \
-  || echo "[$(date '+%F %T')] 寄り前ギャップの更新に失敗（logs/gap.log）" >> logs/run_daily.log
-#       売り側（上の窓を売る、紙の記録。2026-10-12 追加）：答え合わせと画面 data/charts/gap_short.html。
-#       候補は上の gap_candidates.py が同じファイルに作る。失敗しても買い側には影響しない。
-{ "$PY" 寄り前ギャップ/gap_short_record.py && "$PY" 寄り前ギャップ/gap_short_page.py; } >> logs/gap.log 2>&1 \
-  || echo "[$(date '+%F %T')] 寄り前ギャップ（売り側）の更新に失敗（logs/gap.log）" >> logs/run_daily.log
-
-# 3b-6) 業種モメンタム（第6章の試験運用、通信なし・十数秒）。ルールは 業種モメンタム/PREREG.md（2026-10-12 固定）
-#       月末の営業日だけ業種の順位を作り（取りこぼした月末も後から作る）、日々の記録を足し、data/charts/sector_mom.html を作る。詳細は logs/sector_mom.log。
-{ "$PY" 業種モメンタム/sm_signal.py && "$PY" 業種モメンタム/sm_record.py && "$PY" 業種モメンタム/sm_page.py; } >> logs/sector_mom.log 2>&1 \
-  || echo "[$(date '+%F %T')] 業種モメンタムの更新に失敗（logs/sector_mom.log）" >> logs/run_daily.log
+# 3b-5b) 寄り前ギャップ・業種モメンタムのページは 2026-11-30 に廃止。前に作った画面を公開から外す
+rm -f data/charts/gap.html data/charts/gap_short.html data/charts/gap_summary.json \
+      data/charts/sector_mom.html data/charts/sector_mom_summary.json
 
 # 3b-7) ネット切れで失敗した取得系ステップのやり直し（2026-11-11 追加）
 #        業種一覧・ドル円・株価指数・セクターローテーションは、夜中や寝起きの回線切れで失敗しやすい。

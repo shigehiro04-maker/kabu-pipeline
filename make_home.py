@@ -100,8 +100,8 @@ SHORT = {
     "ヒートマップ": "業種×銘柄の騰落を色で一覧", "主要指数": "日米の指数・金利・為替・商品と騰落レシオ",
     "需給": "信用残・空売り・投資部門別の売買", "理論株価": "7手法の理論株価と株価の乖離",
     "セクターローテーション": "日米の相場局面と主導業種", "日米リードラグ予想": "米国業種ETFから今日の東京の業種を予想",
-    "日経225 入れ替え予想": "採用・除外の候補とウエート", "寄り前ギャップ": "翌朝の候補と試験運用の記録",
-    "業種モメンタム": "上位業種と試験運用の記録", "ドル円動向": "ドル円の妥当水準と方向感", "マネーフロー": "現金・株・債券・商品・金の資金の流れと予測",
+    "日経225 入れ替え予想": "採用・除外の候補とウエート",
+    "ドル円動向": "ドル円の妥当水準と方向感", "マネーフロー": "現金・株・債券・商品・金の資金の流れと予測",
 }
 
 
@@ -511,47 +511,6 @@ def heatmap_card():
                 foot=f"更新 {mtime(f)}")
 
 
-def gap_card():
-    """寄り前ギャップ（寄り前ギャップ/gap_page.py が作る gap.html）へのカード。翌朝の候補数と試験運用の累計を添える"""
-    f = SITE / "gap.html"
-    if not f.exists():
-        return ""
-    desc, big, rest = "前日安値より大きく下に寄り付いた銘柄を寄付きで買い大引けで売る（Buy-on-Gap）。翌朝の候補と試験運用の記録", None, ""
-    try:
-        S = json.load(open(SITE / "gap_summary.json", encoding="utf-8"))
-        big = (f'{S["target"][5:].replace("-", "/")} の候補（k=1）', f'{S["n1"]}銘柄', "")
-        L = S.get("live") or {}
-        if L.get("日数"):
-            v = L.get("累計_pct") or 0
-            rest = f'<span>試験運用 {L["日数"]}日・{L["取引"]}取引 累計 <b class="{_cls(v)}">{v:+.1f}%</b></span>'
-        else:
-            rest = '<span>試験運用 <b>記録待ち</b></span>'
-        desc = "翌朝の候補と試験運用の記録"
-    except Exception:
-        pass
-    return card("./gap.html", "寄り前ギャップ", desc, big, rest, f"更新 {mtime(f)}")
-
-
-def sector_mom_card():
-    """業種モメンタム（業種モメンタム/sm_page.py が作る sector_mom.html）へのカード。上位業種と試験運用の累計を添える"""
-    f = SITE / "sector_mom.html"
-    if not f.exists():
-        return ""
-    desc, big, rest = "東証33業種を過去12か月の上がり方で並べ、上位5業種を持つ（第6章）。お金を入れない試験運用", None, ""
-    try:
-        S = json.load(open(SITE / "sector_mom_summary.json", encoding="utf-8"))
-        lab = "上位" if S.get("skind") == "判断" else "いまの上位（参考）"
-        big = (lab, "・".join(S.get("top", [])[:3]) + " ほか", "")
-        L = (S.get("live") or {}).get("LS") or {}
-        if L.get("n", 0) > 1:
-            v = L.get("cum") or 0
-            rest = f'<span>試験運用 {S["live"]["days"]}日 LS累計 <b class="{_cls(v)}">{v:+.1f}%</b></span>'
-        else:
-            rest = f'<span>次の判断 <b>{S.get("next", "")[5:].replace("-", "/")}</b>（記録待ち）</span>'
-        desc = "過去12か月の上位業種と試験運用の記録"
-    except Exception:
-        pass
-    return card("./sector_mom.html", "業種モメンタム", desc, big, rest, f"更新 {mtime(f)}")
 
 def stock_cards(rows):
     """「銘柄を見る」の5枚（ダッシュボード・チャート・チャート形状検索・スクリーニング・売買シグナル）"""
@@ -1138,7 +1097,7 @@ def main():
             .replace("__STOCKCARDS__", kessan_card() + "\n" + stock_cards(rows))
             .replace("__MARKET__", group("市場全体を見る", "指数・業種・需給の地合い",
                                          "" if has_heat else heatmap_card(), "" if has_idx else indices_card(),
-                                         jukyu_card(), valuation_card(), sector_card(), leadlag_card(), nikkei_card(), gap_card(), sector_mom_card()))
+                                         jukyu_card(), valuation_card(), sector_card(), leadlag_card(), nikkei_card()))
             .replace("__MACRO__", group("マクロ・為替", "金利差・為替・資金の流れ", usd, moneyflow_card())))
     if PREVIEW:
         Path(PREVIEW).parent.mkdir(parents=True, exist_ok=True)

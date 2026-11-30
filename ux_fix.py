@@ -136,9 +136,6 @@ PAGE_CSS = {
     "signals.html": SIGNALS,
     "patterns.html": PATTERNS,
     "fundamentals.html": f"@media {TOUCH}{{#rkopenall,#rkcloseall{{min-height:34px}}}}",
-    "sector_mom.html": SUMMARY,
-    "gap.html": SUMMARY,
-    "gap_short.html": SUMMARY,
     "nikkei225.html": SUMMARY + f"@media {TOUCH}{{#cseg button,#eseg button{{min-height:32px}}}}",
 }
 PAGE_JS = {"charts.html": CHARTS_JS}
