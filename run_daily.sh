@@ -210,6 +210,12 @@ bash "$DIR/株価指数/run_indices.sh" \
 "$PY" sector_rotation/sector_rotation.py >> logs/sector.log 2>&1 \
   || echo "[$(date '+%F %T')] セクターローテーションの更新に失敗（logs/sector.log）" >> logs/run_daily.log
 
+# 3b-3b) マネーフロー（キャッシュ・株・債券・コモディティ・金の資金の偏り・金利・流動性・局面・1ヶ月先予測。2026-11-30 追加）
+#        Yahoo（ETFの株価・出来高）と FRED から無料で取得（約1〜2分）→ data/charts/moneyflow.html と moneyflow_summary.json。
+#        失敗しても公開は止めない。詳細は logs/moneyflow_YYYYMM.log。
+bash "$DIR/run_moneyflow.sh" \
+  || echo "[$(date '+%F %T')] マネーフローの更新に失敗（logs/moneyflow_*.log）" >> logs/run_daily.log
+
 # 3b-4) ヒートマップ（プライム・スタンダード・グロース・日経225／業種×銘柄、通信なし・数秒）
 #       株価CSV・時価総額・日経225採用銘柄から data/charts/heatmap.html と heatmap_summary.json を作る。
 #       失敗しても公開は止めない。詳細は logs/heatmap.log。
@@ -251,6 +257,7 @@ fi
 retry_step "ドル円ページの更新に失敗" bash "$DIR/run_usdjpy.sh"
 retry_step "株価指数ダッシュボードの更新に失敗" bash "$DIR/株価指数/run_indices.sh"
 retry_step "セクターローテーションの更新に失敗" sh -c "\"$PY\" sector_rotation/sector_rotation.py >> logs/sector.log 2>&1"
+retry_step "マネーフローの更新に失敗" bash "$DIR/run_moneyflow.sh"
 
 # 3b-2) 監視銘柄の初期設定の一覧表＝指数の採用銘柄（日経225・TOPIX・読売333。入れ替えを自動で反映。数秒）
 "$PY" fetch_index_members.py >> logs/index_members.log 2>&1 \

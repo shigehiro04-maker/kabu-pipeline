@@ -101,7 +101,7 @@ SHORT = {
     "需給": "信用残・空売り・投資部門別の売買", "理論株価": "7手法の理論株価と株価の乖離",
     "セクターローテーション": "日米の相場局面と主導業種", "日米リードラグ予想": "米国業種ETFから今日の東京の業種を予想",
     "日経225 入れ替え予想": "採用・除外の候補とウエート", "寄り前ギャップ": "翌朝の候補と試験運用の記録",
-    "業種モメンタム": "上位業種と試験運用の記録", "ドル円動向": "ドル円の妥当水準と方向感",
+    "業種モメンタム": "上位業種と試験運用の記録", "ドル円動向": "ドル円の妥当水準と方向感", "マネーフロー": "現金・株・債券・商品・金の資金の流れと予測",
 }
 
 
@@ -618,6 +618,21 @@ def usd_card():
     return card("./usdjpy.html", "ドル円動向", "", big, rest, f"更新 {mtime(f)}")
 
 
+def moneyflow_card():
+    """マネーフロー（資金の流れ）へのカード。moneyflow_summary.json から結論を拾う（2026-11-30 追加）"""
+    f = SITE / "moneyflow_summary.json"
+    if not (SITE / "moneyflow.html").exists() or not f.exists():
+        return ""
+    try:
+        d = json.loads(f.read_text(encoding="utf-8"))
+        big = ("資金の向き", f"{d['top']}へ", "")
+        rest = (f'<span>局面 <b>{d["regime"]}</b></span>'
+                f'<span>1ヶ月先 <b>{d["best"]} {d["best_p"]}%</b></span>')
+    except Exception:
+        big, rest = None, ""
+    return card("./moneyflow.html", "マネーフロー", "", big, rest, f"更新 {mtime(SITE / 'moneyflow.html')}")
+
+
 def pattern_card():
     """チャートの形（make_pattern_page.py が作る patterns.html）へのカード。最も多い形と上昇側・下落側の銘柄数を添える"""
     f = SITE / "patterns.html"
@@ -1124,7 +1139,7 @@ def main():
             .replace("__MARKET__", group("市場全体を見る", "指数・業種・需給の地合い",
                                          "" if has_heat else heatmap_card(), "" if has_idx else indices_card(),
                                          jukyu_card(), valuation_card(), sector_card(), leadlag_card(), nikkei_card(), gap_card(), sector_mom_card()))
-            .replace("__MACRO__", group("マクロ・為替", "金利差・為替の方向感", usd)))
+            .replace("__MACRO__", group("マクロ・為替", "金利差・為替・資金の流れ", usd, moneyflow_card())))
     if PREVIEW:
         Path(PREVIEW).parent.mkdir(parents=True, exist_ok=True)
         Path(PREVIEW).write_text(page.replace('href="./', 'href="' + SITE.as_uri() + '/').replace('src="./', 'src="' + SITE.as_uri() + '/'), encoding="utf-8")
