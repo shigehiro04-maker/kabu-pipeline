@@ -82,6 +82,7 @@ def payload(r, demo):
         "usd21_prev": (n21_prev / 1e8).to_dict(),
         "flows": [{**x, "usd": x["usd"] / 1e8} for x in A.allocate(n21)],
         "flow_mat": (mat / 1e8).values.tolist(), "flow_axis": ax,
+        "dest": r["dest"],
         "week": {"x": [f"{d.month}/{d.day}" for d in wk.index],
                  "amt": ((wk - base.mean()) / 1e8).T.values.tolist(), "z": wz.T.values.tolist()}, "asof": asof, "lines": r["lines"], "top": r["top"], "bot": r["bot"],
         "classes": CLASSES, "colors": config.CLASS_COLORS,

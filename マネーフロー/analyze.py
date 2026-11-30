@@ -79,6 +79,59 @@ def class_returns(P):
 
 
 # ------------------------------------------------------------ 1b. 推定純買い額（ドル）
+def ticker_dollar_flow(P):
+    """銘柄ごとのマネーフロー額（ドル）。円建て（.T）はドルに直す"""
+    C, Hh, L, V = P["Close"], P["High"], P["Low"], P["Volume"]
+    clv = (((C - L) - (Hh - C)) / (Hh - L).replace(0, np.nan)).fillna(0)
+    mf = clv * C * V
+    if "JPY=X" in C:
+        fx = C["JPY=X"].ffill()
+        for t in [t for t in mf.columns if str(t).endswith(".T")]:
+            mf[t] = mf[t] / fx
+    return mf
+
+
+def destinations(P, F):
+    """『市場の外』の行き先の候補：ETF（不動産・暗号資産・地域別の株）の推定買い（平常比）と、
+    MMF・銀行預金の実際の残高の変化"""
+    mf = ticker_dollar_flow(P)
+    rows = []
+    wall = mf.resample("W-FRI").sum()
+    if len(mf) and mf.index[-1] < wall.index[-1]:
+        wall = wall.rename(index={wall.index[-1]: mf.index[-1]})
+    for g, lst in config.DESTS.items():
+        for t, n in lst:
+            if t not in mf or P["Close"][t].dropna().shape[0] < 150:
+                continue
+            s = mf[t]
+            first = P["Close"][t].first_valid_index()
+            s = s.loc[first:]
+            roll = s.rolling(21).sum()
+            base = roll.iloc[-273:-21].dropna()
+            usd = (s.iloc[-21:].sum() - base.mean()) / 1e8
+            w = wall[t].loc[first:]
+            wk = w.iloc[-13:]; wb = w.iloc[-65:-13]
+            z = ((wk - wb.mean()) / wb.std()).clip(-3, 3) if len(wb) > 10 else wk * np.nan
+            rows.append({"group": g, "ticker": t, "name": n, "usd21": usd,
+                         "amt": ((wk - wb.mean()) / 1e8).tolist(), "z": z.tolist(),
+                         "r1m": (P["Close"][t].dropna().iloc[-1] / P["Close"][t].dropna().iloc[-22] - 1) * 100})
+    weeks = [f"{d.month}/{d.day}" for d in wall.index[-13:]]
+    parked = []
+    for sid, nm in [("WRMFNS", "個人向けMMF"), ("DPSACBW027SBOG", "米銀行預金")]:
+        if sid not in F or F[sid].dropna().empty:
+            continue
+        s = F[sid].dropna()
+        s = s[~s.index.duplicated()]
+        wk = s.resample("W").last().dropna()
+        if len(wk) < 60:
+            continue
+        chg4 = wk.diff(4)
+        parked.append({"name": nm, "id": sid, "last": float(wk.iloc[-1]), "date": wk.index[-1].strftime("%Y-%m-%d"),
+                       "chg4": float(chg4.iloc[-1]) * 10, "normal": float(chg4.iloc[-56:-4].mean()) * 10,
+                       "hist": {"x": [d.strftime("%Y-%m-%d") for d in wk.index[-104:]], "y": [float(v) for v in wk.iloc[-104:]]}})
+    return {"rows": rows, "weeks": weeks, "parked": parked}
+
+
 def dollar_flow(P):
     """マネーフロー額：売買代金 ×（引けが高値寄りなら＋、安値寄りなら−）。ETFの推定純買い額。"""
     C, Hh, L, V = P["Close"], P["High"], P["Low"], P["Volume"]
@@ -376,8 +429,9 @@ def run(prices, fred):
     fc, fc_hist, imp = forecast(P, F, cret, cs)
     sec = sector_flow(tscore)
     dflow = dollar_flow(P)
+    dest = destinations(P, F)
     top, bot, lines = headline(cs, tilt, rates, rel_now, liq, reg, T, fc)
     return dict(P=P, F=F, tscore=tscore, parts=parts, cs=cs, tilt=tilt, cret=cret,
                 rates=rates, rel_now=rel_now, rel_year=rel_year, rel_roll=rel_roll,
                 liq=liq, reg=reg, T=T, perf=perf, fc=fc, fc_hist=fc_hist, imp=imp,
-                sec=sec, dflow=dflow, top=top, bot=bot, lines=lines)
+                sec=sec, dflow=dflow, dest=dest, top=top, bot=bot, lines=lines)

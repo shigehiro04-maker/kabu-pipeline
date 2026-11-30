@@ -64,10 +64,21 @@ details.card summary{cursor:pointer;font-weight:600}
 .guide p{margin:6px 0}.guide ol{padding-left:20px}.guide li{margin:4px 0}
 </style></head><body><!--KBBTN-->
 <div class="top"><div class="in"><h1><a href="./index.html" title="トップへ">‹</a>マネーフロー</h1><nav>
-<a href="#hero">いまの流れ</a><a href="#tilt">資金の偏重</a><a href="#rates">金利</a><a href="#rel">関係</a><a href="#liq">流動性</a><a href="#regime">局面</a><a href="#fc">1ヶ月先予測</a><a href="#guide">見方</a></nav></div></div>
+<a href="#hero">いまの流れ</a><a href="#dest">行き先の候補</a><a href="#tilt">資金の偏重</a><a href="#rates">金利</a><a href="#rel">関係</a><a href="#liq">流動性</a><a href="#regime">局面</a><a href="#fc">1ヶ月先予測</a><a href="#guide">見方</a></nav></div></div>
 <div class="wrap">
 <div id="demo"></div>
 <section id="hero" style="margin-top:0"></section>
+
+<section id="dest"><div class="sh"><h2>市場の外のお金はどこへ ― 行き先の候補</h2><span class="meta">売られたお金が向かいそうな先を、実際の残高とETFの売買から見る</span></div>
+ <div class="grid2">
+  <div class="card"><div style="font-weight:700">現金として置かれたお金（実際の残高）</div><div class="ktiles" id="parkTiles" style="grid-template-columns:1fr 1fr"></div><div id="pPark" class="plot" style="height:240px"></div>
+   <p class="tip">米国の個人向けMMFと銀行預金の残高（FRB公表・週次、数週間遅れ）。4週間の増減が「平常の4週」より大きければ、売ったお金が現金として置かれている可能性。</p></div>
+  <div class="card"><div style="font-weight:700">ETFで買われた先（推定・平常比・1ヶ月）</div><div id="pDest" class="plot" style="height:360px"></div>
+   <p class="tip">不動産（REIT）・ビットコイン・地域別の株のETF。上の資金の流れと同じ方法の推定で、実際の資金流入額ではありません。</p></div>
+ </div>
+ <div class="card" style="margin-top:14px"><div class="hscroll"><div id="pDestWeek" style="height:420px;min-width:620px"></div></div>
+  <p class="tip">週ごとの推定買い（平常比・億ドル）。<b class="up">赤</b>＝いつもの週より買われた、<b class="dn">緑</b>＝売られた。右端は1ヶ月の値上がり率。</p></div>
+</section>
 
 <section id="tilt"><div class="sh"><h2>資金の出入りと偏重</h2><span class="meta">偏重＝勢い（現金比）55%・売買の偏り25%・売買代金の膨らみ20%／合計100%、中立は各20%</span></div>
  <div class="card" style="margin-bottom:14px"><div class="hmgrid"><div class="hscroll"><div id="hcWeek" style="height:300px"></div></div><div><div id="hcBar" style="height:260px"></div></div></div>
@@ -199,8 +210,8 @@ function heroB(){
   <text x="${x}" y="${y+6}" text-anchor="middle" font-size="18" font-weight="800" fill="${INK}">${f(tn[c])}%</text>
   <text x="${x}" y="${y+23}" text-anchor="middle" font-size="11" font-weight="700" fill="${u>0?UP:u<0?DN:MUT}">${yen(u)}</text>`});
  // 金額ラベルは矢印の上に重ねる
- if(hasOut){const[x,y]=pos['市場の外'];svg+=`<rect x="${x-62}" y="${y-18}" width="124" height="36" rx="18" fill="none" stroke="${MUT}" stroke-dasharray="4 4"/>
-  <text x="${x}" y="${y-1}" text-anchor="middle" font-size="11.5" font-weight="700" fill="${INK2}">市場の外</text><text x="${x}" y="${y+13}" text-anchor="middle" font-size="10" fill="${MUT}">ETFの売り越し・買い越し</text>`;}
+ if(hasOut){const[x,y]=pos['市場の外'];svg+=`<a href="#dest"><rect x="${x-62}" y="${y-18}" width="124" height="36" rx="18" fill="none" stroke="${MUT}" stroke-dasharray="4 4"/>
+  <text x="${x}" y="${y-1}" text-anchor="middle" font-size="11.5" font-weight="700" fill="${INK2}">市場の外</text><text x="${x}" y="${y+13}" text-anchor="middle" font-size="10" fill="${ACC}">行き先の候補を見る →</text></a>`;}
  svg+=labels+'</svg>';
  const rk=fr.map(([k,p])=>{const p1=FC[k]['1ヶ月前の確率'];return `<tr><td class="l"><span class="dot" style="background:${CC[k]}"></span>${k}</td>
   <td style="text-align:left"><span class="pbar" style="width:${p*110}px;background:${CC[k]}"></span><b>${f(p*100,0)}%</b></td>
@@ -231,6 +242,30 @@ function drawHeroC(){
 }
 document.getElementById('hero').innerHTML=heroB();
 drawHeroC();
+
+// ================= 行き先の候補 =================
+(function(){
+ const DS=D.dest||{rows:[],parked:[],weeks:[]};
+ const pk=DS.parked;
+ document.getElementById('parkTiles').innerHTML=pk.map(p=>{const d=p.chg4-p.normal;
+  return `<div class="kt"><div class="kl">${p.name}（${p.date.slice(5).replace('-','/')}まで）</div><div class="kv ${ud(p.chg4)}">${yen(p.chg4)}</div><div class="kn">4週の増減・平常は ${yen(p.normal)}</div></div>`}).join('')||'<div class="mut">データなし</div>';
+ if(pk.length){Plotly.newPlot('pPark',pk.map((p,i)=>({x:p.hist.x,y:p.hist.y.map(v=>v/1000),name:p.name+'（兆ドル）',yaxis:i?'y2':'y',line:{width:2,color:[V('--c4'),V('--c1')][i]}})),
+  L('残高の推移（2年・兆ドル）',{margin:{l:40,r:44,t:30,b:30},yaxis:{gridcolor:GRID,tickformat:'.1f'},yaxis2:{overlaying:'y',side:'right',showgrid:false,tickformat:'.1f'}}),cfg);}
+ const R=DS.rows.slice().sort((a,b)=>a.usd21-b.usd21);
+ const lab=r=>`${r.group==='海外の株（地域別）'?'株：':r.group==='不動産'?'不動産：':''}${r.name}`;
+ Plotly.newPlot('pDest',[{type:'bar',orientation:'h',y:R.map(lab),x:R.map(r=>r.usd21),marker:{color:R.map(r=>r.usd21>0?UP:DN)},
+  text:R.map(r=>yen(r.usd21)),textposition:R.map(r=>Math.abs(r.usd21)>Math.max(...R.map(q=>Math.abs(q.usd21)))*.4?'inside':'outside'),insidetextanchor:'middle',insidetextfont:{color:'#fff',size:10},outsidetextfont:{color:INK,size:10},cliponaxis:false,hovertemplate:'%{y}：%{text}<extra></extra>'}],
+  L('',{margin:{l:130,r:70,t:10,b:20},xaxis:{gridcolor:GRID,zerolinecolor:MUT,showticklabels:false},hovermode:false}),cfg);
+ const Rw=DS.rows,fmt=v=>v==null?'':(Math.abs(v)>=1000?(v/10000).toFixed(1)+'兆':Math.abs(v)<10?v.toFixed(1):Math.round(v).toLocaleString());
+ const yl=Rw.map(lab),pad=a=>{const n=DS.weeks.length;return Array(Math.max(0,n-a.length)).fill(null).concat(a)};
+ Plotly.newPlot('pDestWeek',[
+  {type:'heatmap',z:Rw.map(r=>pad(r.z)),x:DS.weeks,y:yl,zmin:-3,zmax:3,colorscale:[[0,DN],[.5,SURF],[1,UP]],showscale:false,xgap:3,ygap:3,
+   customdata:Rw.map(r=>pad(r.amt)),text:Rw.map(r=>pad(r.amt).map(fmt)),texttemplate:'%{text}',textfont:{size:10,color:INK},hovertemplate:'%{y}　%{x}の週<br>平常比 %{customdata:,.1f}億ドル<extra></extra>'},
+  {type:'heatmap',z:Rw.map(r=>[r.r1m]),x:['1ヶ月の騰落'],y:yl,xaxis:'x2',zmin:-10,zmax:10,colorscale:[[0,DN],[.5,SURF],[1,UP]],showscale:false,xgap:3,ygap:3,
+   text:Rw.map(r=>[sg(r.r1m,1)+'%']),texttemplate:'%{text}',textfont:{size:11,color:INK},hoverinfo:'skip'}],
+  L('行き先の候補：週ごとの推定買い（直近13週・億ドル）',{margin:{l:130,r:6,t:34,b:30},xaxis:{domain:[0,.86],gridcolor:'rgba(0,0,0,0)',tickfont:{size:10}},
+  xaxis2:{domain:[.88,1],gridcolor:'rgba(0,0,0,0)',tickfont:{size:10}},yaxis:{autorange:'reversed',gridcolor:'rgba(0,0,0,0)'},hovermode:'closest'}),cfg);
+})();
 
 // ================= 偏重 =================
 const mx=Math.max(...cls.flatMap(c=>[tn[c],t1[c],t3[c]]))*1.2;

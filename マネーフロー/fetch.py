@@ -16,6 +16,7 @@ DATA = Path(__file__).parent / "data"
 def all_tickers():
     t = [x for v in config.ASSETS.values() for x, _ in v]
     t += [x for x, _ in config.EXTRA] + [x for x, _ in config.SECTORS]
+    t += [x for v in config.DESTS.values() for x, _ in v]
     return t
 
 
@@ -134,6 +135,9 @@ def demo_data(years=12, seed=7):
         "GLD": (-0.2, 0.8, -0.5, 0.006, 0.06), "SLV": (0.2, 1.0, -0.1, 0.012, 0.04),
         "UUP": (-0.1, -0.2, -0.5, 0.003, 0.0), "JPY=X": (0.3, 0.2, 0.5, 0.004, 0.01),
     }
+    for t in [x for v in config.DESTS.values() for x, _ in v]:
+        b = rng.uniform(0.5, 1.4)
+        beta[t] = (b, rng.uniform(-0.5, 0.8), b, 0.008, 0.05)
     for t, _ in config.SECTORS:
         b = rng.uniform(0.6, 1.3)
         beta[t] = (b, rng.uniform(-0.5, 1.0), b, 0.006, 0.07)
@@ -170,6 +174,8 @@ def demo_data(years=12, seed=7):
         "WTREGEN": 700 + np.cumsum(rng.normal(0, 8, n)),
         "RRPONTSYD": np.clip(500 + np.cumsum(rng.normal(0, 10, n)), 0, 2500),
         "NFCI": -0.4 - 20 * np.cumsum(risk) / np.sqrt(n),
+        "WRMFNS": 2000 + np.cumsum(rng.normal(1, 6, n)),
+        "DPSACBW027SBOG": 17000 + np.cumsum(rng.normal(2, 20, n)),
     }, idx)
     fred["DFII10"] = fred["DGS10"] - fred["T10YIE"]
     return prices, fred
