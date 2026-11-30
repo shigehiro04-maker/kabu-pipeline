@@ -84,6 +84,11 @@ def dollar_flow(P):
     C, Hh, L, V = P["Close"], P["High"], P["Low"], P["Volume"]
     clv = (((C - L) - (Hh - C)) / (Hh - L).replace(0, np.nan)).fillna(0)
     mf = clv * C * V
+    # 東証のETF（1306.T など）は円建てなのでドルに直す
+    if "JPY=X" in C:
+        fx = C["JPY=X"].ffill()
+        for t in [t for t in mf.columns if str(t).endswith(".T")]:
+            mf[t] = mf[t] / fx
     out = pd.DataFrame(index=C.index)
     for c in CLASSES:
         tick = [t for t, _ in config.ASSETS[c] if t in mf]
