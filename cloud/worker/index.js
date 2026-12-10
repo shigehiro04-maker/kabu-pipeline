@@ -1,17 +1,26 @@
 // 株分析の日次更新を、決まった時刻に GitHub Actions で始めさせる Cloudflare Worker。
 // GitHub の定時実行（schedule）は混むと何時間も遅れるため、Cloudflare の定時実行（Cron Triggers）から
 // workflow_dispatch（auto=true）で起動する。鍵 GH_TOKEN は kabu-pipeline の Actions 読み書きだけの権限。
-//   設定: wrangler.toml（時刻は UTC。06:40 = 日本時間 15:40、11:40 = 20:40、米国は 20:30/21:30 = 翌朝 5:30/6:30）
+//   設定: wrangler.toml（10分おき）と下の SLOTS（時刻は UTC）
 //   鍵の登録: npx wrangler secret put GH_TOKEN
+// 2026-12-10: 起動の約50分後にもう一度起き、その回が GitHub 側で取り消されていたら（Mac のサーバーが
+//   空かず「runner を確保できない」で取り消されることがある）起動し直す「見回り」を追加。
 const REPO = "shigehiro04-maker/kabu-pipeline";
-// 定時実行の時刻（UTC の cron 式）→ 動かすワークフロー
-const WORKFLOWS = {
-  "40 6 * * MON-FRI": "daily.yml",      // 東証 15:40
-  "40 11 * * MON-FRI": "daily.yml",     // 東証 20:40
+
+// Cloudflare 無料プランの定時実行は1アカウント5個までなので、10分おきの1個だけにして、
+// 下の時刻表（UTC の「時:分」、月〜金）に当たったときだけ動く。
+//   kind: "start"（起動）| "check"（見回り：その回が取り消されていたら起動し直す）、us: 米国の夏/冬時間
+const SLOTS = {
+  "06:40": { wf: "daily.yml", kind: "start" },              // 東証 15:40
+  "07:30": { wf: "daily.yml", kind: "check" },              // 東証 16:30 見回り
+  "11:40": { wf: "daily.yml", kind: "start" },              // 東証 20:40
+  "12:30": { wf: "daily.yml", kind: "check" },              // 東証 21:30 見回り
   // 米国：引け（ニューヨーク 16:00）の30分後。夏時間は UTC 20:30（日本時間 5:30）、冬時間は UTC 21:30（6:30）。
-  // 両方の時刻に起こし、その日のニューヨークが夏時間かどうかで片方だけ動かす（UTC の月〜金 = 日本時間の火〜土）
-  "30 20 * * MON-FRI": "us_daily.yml",
-  "30 21 * * MON-FRI": "us_daily.yml",
+  // UTC の月〜金 = 日本時間の火〜土
+  "20:30": { wf: "us_daily.yml", kind: "start", us: "summer" },
+  "21:20": { wf: "us_daily.yml", kind: "check", us: "summer" }, // 夏 6:20 見回り
+  "21:30": { wf: "us_daily.yml", kind: "start", us: "winter" },
+  "22:20": { wf: "us_daily.yml", kind: "check", us: "winter" }, // 冬 7:20 見回り
 };
 
 // いまニューヨークが夏時間（EDT）なら true
@@ -21,9 +30,9 @@ function nyIsDST(d = new Date()) {
   return name === "EDT";
 }
 
-async function dispatch(env, wf) {
-  const r = await fetch(`https://api.github.com/repos/${REPO}/actions/workflows/${wf}/dispatches`, {
-    method: "POST",
+function gh(env, path, init = {}) {
+  return fetch(`https://api.github.com/repos/${REPO}${path}`, {
+    ...init,
     headers: {
       "Authorization": `Bearer ${env.GH_TOKEN}`,
       "Accept": "application/vnd.github+json",
@@ -31,6 +40,12 @@ async function dispatch(env, wf) {
       "User-Agent": "kabu-dispatch-worker",
       "Content-Type": "application/json",
     },
+  });
+}
+
+async function dispatch(env, wf) {
+  const r = await gh(env, `/actions/workflows/${wf}/dispatches`, {
+    method: "POST",
     body: JSON.stringify({ ref: "main", inputs: { auto: "true" } }),
   });
   if (r.status !== 204) {
@@ -39,19 +54,40 @@ async function dispatch(env, wf) {
   console.log(`起動しました: ${wf} ${new Date().toISOString()}`);
 }
 
+// 直近 minutes 分に作られた実行のうち、成功・実行中・待機中のものがあるか
+async function hasLiveRun(env, wf, minutes) {
+  const since = new Date(Date.now() - minutes * 60000).toISOString().slice(0, 19) + "Z";
+  const r = await gh(env, `/actions/workflows/${wf}/runs?per_page=20&created=%3E%3D${since}`);
+  if (!r.ok) throw new Error(`実行の一覧を取れません: ${r.status}`);
+  const runs = (await r.json()).workflow_runs || [];
+  const live = runs.filter(x => x.status !== "completed" || x.conclusion === "success");
+  console.log(`${wf}: 直近${minutes}分の実行 ${runs.length} 件（成功・実行中 ${live.length} 件）`);
+  return live.length > 0;
+}
+
 export default {
   async scheduled(event, env, ctx) {
-    // 一時的な失敗に備えて3回まで試す
-    const wf = WORKFLOWS[event.cron] || "daily.yml";
-    if (wf === "us_daily.yml") {
+    const t = new Date(event.scheduledTime);
+    const dow = t.getUTCDay();                       // 0=日 … 6=土
+    if (dow === 0 || dow === 6) return;
+    const key = `${String(t.getUTCHours()).padStart(2, "0")}:${String(t.getUTCMinutes()).padStart(2, "0")}`;
+    const slot = SLOTS[key];
+    if (!slot) return;                               // 時刻表に無い時刻は何もしない
+    if (slot.us) {
       const dst = nyIsDST(new Date(event.scheduledTime));
-      if ((event.cron === "30 20 * * MON-FRI") !== dst) {
-        console.log(`米国：${dst ? "夏" : "冬"}時間のため、この時刻（${event.cron}）は見送り`);
+      if ((slot.us === "summer") !== dst) {
+        console.log(`米国：${dst ? "夏" : "冬"}時間のため、この時刻（UTC ${key}）は見送り`);
         return;
       }
     }
+    if (slot.kind === "check") {
+      // 起動から約50分。その回が成功・実行中・待機中なら何もしない。取り消し・失敗・未起動なら起動し直す
+      if (await hasLiveRun(env, slot.wf, 75)) return;
+      console.log(`${slot.wf}: 起動した回が見当たらない／取り消されたため、起動し直します`);
+    }
+    // 一時的な失敗に備えて3回まで試す
     for (let i = 1; i <= 3; i++) {
-      try { await dispatch(env, wf); return; }
+      try { await dispatch(env, slot.wf); return; }
       catch (e) { console.log(`${i}回目: ${e.message}`); if (i === 3) throw e; await new Promise(r => setTimeout(r, 20000)); }
     }
   },

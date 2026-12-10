@@ -1,6 +1,6 @@
 # 米国株分析の日次更新（Mac の ~/米国株分析/run_daily.sh を GitHub のサーバー上で動かす）
 #   ・火〜土の朝、米国の引けの30分後（冬時間 6:30・夏時間 5:30、日本時間）に Cloudflare Workers（kabu-dispatch）が
-#     「auto」付きで実行を始める。GitHub の定時実行（7:10）は予備で、直前12時間に手動・auto の実行があれば何もしない。
+#     「auto」付きで実行を始める。GitHub の定時実行（7:10）は予備で、直前12時間に手動・auto の実行（成功・実行中のもの）があれば何もしない。
 #   ・米国版のプログラムは us-pipeline（Mac から cloud/push_us_code.sh で送る）、
 #     東証版のプログラム（Python 環境・株価指数など共用部分）はこのリポジトリ。
 #   ・作業データ: 米国版はリリース「us-state」に保存。東証版の作業データ（リリース「state」）は読むだけで保存しない。
@@ -47,7 +47,8 @@ jobs:
           if [ "${{ github.event_name }}" = "schedule" ]; then
             since=$(date -u -d '12 hours ago' +%Y-%m-%dT%H:%M:%SZ)
             n=$(gh run list -R "$GITHUB_REPOSITORY" --workflow us_daily.yml --event workflow_dispatch \
-                  --created ">=$since" --json databaseId --jq 'length')
+                  --created ">=$since" --json status,conclusion \
+                  --jq 'map(select(.status != "completed" or .conclusion == "success")) | length')
             [ "${n:-0}" -gt 0 ] && skip=1
           fi
           echo "skip=$skip" >> "$GITHUB_OUTPUT"
