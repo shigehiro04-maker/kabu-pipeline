@@ -5,6 +5,7 @@
 //   鍵の登録: npx wrangler secret put GH_TOKEN
 // 2026-12-10: 起動の約50分後にもう一度起き、その回が GitHub 側で取り消されていたら（Mac のサーバーが
 //   空かず「runner を確保できない」で取り消されることがある）起動し直す「見回り」を追加。
+// 2026-12-11: 見回りで起動し直すときは Intel の Mac（macos-15-intel）を使う。
 const REPO = "shigehiro04-maker/kabu-pipeline";
 
 // Cloudflare 無料プランの定時実行は1アカウント5個までなので、10分おきの1個だけにして、
@@ -43,15 +44,15 @@ function gh(env, path, init = {}) {
   });
 }
 
-async function dispatch(env, wf) {
+async function dispatch(env, wf, runner) {
   const r = await gh(env, `/actions/workflows/${wf}/dispatches`, {
     method: "POST",
-    body: JSON.stringify({ ref: "main", inputs: { auto: "true" } }),
+    body: JSON.stringify({ ref: "main", inputs: runner ? { auto: "true", runner } : { auto: "true" } }),
   });
   if (r.status !== 204) {
     throw new Error(`GitHub への起動依頼に失敗: ${r.status} ${await r.text()}`);
   }
-  console.log(`起動しました: ${wf} ${new Date().toISOString()}`);
+  console.log(`起動しました: ${wf}${runner ? "（" + runner + "）" : ""} ${new Date().toISOString()}`);
 }
 
 // 直近 minutes 分に作られた実行のうち、成功・実行中・待機中のものがあるか
@@ -85,9 +86,11 @@ export default {
       if (await hasLiveRun(env, slot.wf, 75)) return;
       console.log(`${slot.wf}: 起動した回が見当たらない／取り消されたため、起動し直します`);
     }
+    // 見回りで起動し直すときは、混みやすい Apple シリコン（macos-15）ではなく Intel の Mac を使う（2026-12-11）
+    const runner = slot.kind === "check" ? "macos-15-intel" : undefined;
     // 一時的な失敗に備えて3回まで試す
     for (let i = 1; i <= 3; i++) {
-      try { await dispatch(env, slot.wf); return; }
+      try { await dispatch(env, slot.wf, runner); return; }
       catch (e) { console.log(`${i}回目: ${e.message}`); if (i === 3) throw e; await new Promise(r => setTimeout(r, 20000)); }
     }
   },

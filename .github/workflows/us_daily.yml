@@ -1,6 +1,6 @@
 # 米国株分析の日次更新（Mac の ~/米国株分析/run_daily.sh を GitHub のサーバー上で動かす）
 #   ・火〜土の朝、米国の引けの30分後（冬時間 6:30・夏時間 5:30、日本時間）に Cloudflare Workers（kabu-dispatch）が
-#     「auto」付きで実行を始める。GitHub の定時実行（7:10）は予備で、直前12時間に手動・auto の実行（成功・実行中のもの）があれば何もしない。
+#     「auto」付きで実行を始める。GitHub の定時実行（7:10）は予備で、直前20時間に手動・auto の実行（成功・実行中のもの）があれば何もしない。
 #   ・米国版のプログラムは us-pipeline（Mac から cloud/push_us_code.sh で送る）、
 #     東証版のプログラム（Python 環境・株価指数など共用部分）はこのリポジトリ。
 #   ・作業データ: 米国版はリリース「us-state」に保存。東証版の作業データ（リリース「state」）は読むだけで保存しない。
@@ -24,6 +24,10 @@ on:
         description: '定時実行として扱う（Cloudflare からの起動用。公開は KABU_US_DEPLOY に従う）'
         type: boolean
         default: false
+      runner:
+        description: '使う GitHub のサーバー（macos-15 が混んで取り消されたときは Cloudflare の見回りが macos-15-intel で起動し直す）'
+        type: string
+        default: 'macos-15'
 
 concurrency:
   group: us-daily
@@ -45,7 +49,7 @@ jobs:
         run: |
           skip=0
           if [ "${{ github.event_name }}" = "schedule" ]; then
-            since=$(date -u -d '12 hours ago' +%Y-%m-%dT%H:%M:%SZ)
+            since=$(date -u -d '20 hours ago' +%Y-%m-%dT%H:%M:%SZ)
             n=$(gh run list -R "$GITHUB_REPOSITORY" --workflow us_daily.yml --event workflow_dispatch \
                   --created ">=$since" --json status,conclusion \
                   --jq 'map(select(.status != "completed" or .conclusion == "success")) | length')
@@ -57,7 +61,7 @@ jobs:
   us:
     needs: gate
     if: needs.gate.outputs.skip != '1'
-    runs-on: macos-15
+    runs-on: ${{ inputs.runner || 'macos-15' }}
     timeout-minutes: 330
     env:
       TZ: Asia/Tokyo
@@ -93,7 +97,7 @@ jobs:
         uses: actions/cache@v4
         with:
           path: .venv
-          key: venv-${{ runner.os }}-${{ steps.py.outputs.python-version }}-${{ hashFiles('cloud/requirements.txt') }}
+          key: venv-${{ runner.os }}-${{ runner.arch }}-${{ steps.py.outputs.python-version }}-${{ hashFiles('cloud/requirements.txt') }}
 
       - name: Python の環境を作る
         if: steps.venv.outputs.cache-hit != 'true'

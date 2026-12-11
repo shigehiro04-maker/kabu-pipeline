@@ -15,7 +15,8 @@ WORK="${RUNNER_TEMP:-/tmp}/kabu_restore_$$"
 mkdir -p "$WORK"; trap 'rm -rf "$WORK"' EXIT
 [ -n "${KABU_STATE_PASS:-}" ] || KABU_STATE_PASS="$(cat "$HOME/.config/kabu/state_pass")"
 export KABU_STATE_PASS
-OPENSSL=/opt/homebrew/opt/openssl@3/bin/openssl
+OPENSSL=/opt/homebrew/opt/openssl@3/bin/openssl                 # Apple シリコン
+[ -x "$OPENSSL" ] || OPENSSL=/usr/local/opt/openssl@3/bin/openssl   # Intel（macos-15-intel）
 [ -x "$OPENSSL" ] || OPENSSL=$(command -v openssl)
 DEC="gzip -dc"; command -v pigz >/dev/null 2>&1 && DEC="pigz -dc"
 

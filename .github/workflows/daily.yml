@@ -1,7 +1,7 @@
 # 株分析の日次更新（Mac の run_daily.sh を GitHub のサーバー上で動かす）
 #   ・平日 15:40（速報値）・20:40（確報値の取り直し）（日本時間）に、Cloudflare Workers（kabu-dispatch）が
 #     「auto」付きで実行を始める（GitHub の定時実行は混むと何時間も遅れるため）。
-#     GitHub の定時実行（16:10・21:10）は予備で、直前12時間に手動・auto の実行（成功・実行中のもの）があれば何もしない。
+#     GitHub の定時実行（16:10・21:10）は予備で、直前20時間に手動・auto の実行（成功・実行中のもの）があれば何もしない。
 #   ・手動実行は Actions 画面の「Run workflow」から
 #   ・作業データは暗号化してこのリポジトリのリリース「state」に保存（cloud/save_state.sh）
 #   ・サイトの公開: 自動実行はリポジトリ変数 KABU_DEPLOY が 1 のときだけ。手動実行は「deploy」にチェック
@@ -25,6 +25,10 @@ on:
         description: '定時実行として扱う（Cloudflare からの起動用。公開は KABU_DEPLOY に従う）'
         type: boolean
         default: false
+      runner:
+        description: '使う GitHub のサーバー（macos-15 が混んで取り消されたときは Cloudflare の見回りが macos-15-intel で起動し直す）'
+        type: string
+        default: 'macos-15'
 
 concurrency:
   group: kabu-daily
@@ -35,7 +39,7 @@ permissions:
   actions: read
 
 jobs:
-  # 予備の定時実行のとき、直前12時間に Cloudflare などからの起動があれば本体を動かさない
+  # 予備の定時実行のとき、直前20時間に Cloudflare などからの起動があれば本体を動かさない
   # （GitHub の定時実行は何時間も遅れて夜中に動くことがあるため、3時間では足りなかった。2026-11-27）
   gate:
     runs-on: ubuntu-latest
@@ -48,7 +52,7 @@ jobs:
         run: |
           skip=0
           if [ "${{ github.event_name }}" = "schedule" ]; then
-            since=$(date -u -d '12 hours ago' +%Y-%m-%dT%H:%M:%SZ)
+            since=$(date -u -d '20 hours ago' +%Y-%m-%dT%H:%M:%SZ)
             n=$(gh run list -R "$GITHUB_REPOSITORY" --workflow daily.yml --event workflow_dispatch \
                   --created ">=$since" --json status,conclusion \
                   --jq 'map(select(.status != "completed" or .conclusion == "success")) | length')
@@ -60,7 +64,7 @@ jobs:
   daily:
     needs: gate
     if: needs.gate.outputs.skip != '1'
-    runs-on: macos-15
+    runs-on: ${{ inputs.runner || 'macos-15' }}
     timeout-minutes: 330
     env:
       TZ: Asia/Tokyo
@@ -104,7 +108,7 @@ jobs:
         uses: actions/cache@v4
         with:
           path: .venv
-          key: venv-${{ runner.os }}-${{ steps.py.outputs.python-version }}-${{ hashFiles('cloud/requirements.txt') }}
+          key: venv-${{ runner.os }}-${{ runner.arch }}-${{ steps.py.outputs.python-version }}-${{ hashFiles('cloud/requirements.txt') }}
 
       - name: Python の環境を作る
         if: steps.venv.outputs.cache-hit != 'true'
