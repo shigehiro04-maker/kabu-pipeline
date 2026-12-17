@@ -91,7 +91,7 @@ fetch('./live_indices.json?'+Date.now(),{cache:'no-store'}).then(function(r){ret
  DATA.forEach(function(x){var v=L.tiles[LVK[x.key]||x.key];if(!v||x.missing||x.monthly||!x.m||!(v.prev>0))return;
   var mm;try{mm=x.d&&x.c?lvMet(x,today,v.close,v.prev):null}catch(e){mm=null}
   if(!mm)mm={close:v.close,chg:v.close-v.prev,chgPct:(v.close/v.prev-1)*100};
-  x.m=Object.assign({},x.m,mm,{stale:false,date:'<span class="lvdot"></span>'+t+' 時点'});
+  x.m=Object.assign({},x.m,mm,{stale:false,lday:day,date:'<span class="lvdot"></span>'+t+' 時点'});
   if(LVB[x.key]&&x.m.band){var z=LVB[x.key].find(function(r){return v.close<r[0]});if(z){x.m.band=z[1];x.m.bandStatus=z[2]}}
   n++});
  if(!n)return;renderCards();

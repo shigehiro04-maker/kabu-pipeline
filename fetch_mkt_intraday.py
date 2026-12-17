@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""マーケット概況の指数タイルに描く「日中の動き」（5分足）を取る（Yahoo Finance・無料。2026-11-25 作成）
+"""マーケット概況と主要指数ダッシュボードの指数タイルに描く「日中の動き」（5分足）を取る（Yahoo Finance・無料。2026-11-25 作成）
 
 東証版・米国版で同じファイル（フォルダ名 米国株分析＝米国、それ以外＝東証）。
   出力: data/market/intraday.json  {"built":…, "s": {キー: {日付: {"v":[値…], "t0":"9:30", "t1":"16:00"}}}}
@@ -23,12 +23,16 @@ NY, JST, UTC = ZoneInfo("America/New_York"), ZoneInfo("Asia/Tokyo"), datetime.ti
 if US:
     KEYS = {"dow": ("^DJI", "ny"), "sp500": ("^GSPC", "ny"), "nasdaq": ("^IXIC", "ny"), "ndx": ("^NDX", "ny"),
             "sox": ("^SOX", "ny"), "rut": ("^RUT", "ny"), "vix": ("^VIX", "nyreg"), "us10y": ("^TNX", "ny"),
-            "usdjpy": ("JPY=X", "utc"), "wti": ("CL=F", "fut"), "gold": ("GC=F", "fut"), "btc": ("BTC-USD", "utc")}
+            "usdjpy": ("JPY=X", "utc"), "wti": ("CL=F", "fut"), "gold": ("GC=F", "fut"), "btc": ("BTC-USD", "utc"),
+            # 主要指数ダッシュボードのカード用（2026-12-17）
+            "nikkei225": ("^N225", "jst"), "nikkei_vi": ("^NKVI.OS", "jst")}
 else:
     KEYS = {"nikkei225": ("^N225", "jst"), "topix": ("1306.T", "jst"), "nikkei_vi": ("^NKVI.OS", "jst"),
             "usdjpy": ("JPY=X", "last24"), "dow": ("^DJI", "ny"), "sp500": ("^GSPC", "ny"), "nasdaq": ("^IXIC", "ny"),
             "sox": ("^SOX", "ny"), "us10y": ("^TNX", "ny"), "wti": ("CL=F", "fut"), "gold": ("GC=F", "fut"),
-            "btc": ("BTC-USD", "utc")}
+            "btc": ("BTC-USD", "utc"),
+            # 主要指数ダッシュボードのカード用（2026-12-17）
+            "ndx": ("^NDX", "ny"), "rut": ("^RUT", "ny"), "vix": ("^VIX", "nyreg")}
 MAXPT = 100
 
 
@@ -95,6 +99,13 @@ def main():
     OUT.parent.mkdir(parents=True, exist_ok=True)
     json.dump({"built": datetime.datetime.now(JST).strftime("%Y-%m-%d %H:%M"), "s": res},
               open(OUT, "w", encoding="utf-8"), ensure_ascii=False, separators=(",", ":"))
+    # 主要指数ダッシュボード（indices.html）が開いたときに読む公開用の写し（2026-12-17）
+    try:
+        pub = BASE / "data" / "charts" / "idx_intraday.json"
+        pub.parent.mkdir(parents=True, exist_ok=True)
+        pub.write_text(OUT.read_text(encoding="utf-8"), encoding="utf-8")
+    except Exception as ex:
+        print("idx_intraday.json の書き出しに失敗:", ex)
     return 1 if bad == len(KEYS) else 0
 
 

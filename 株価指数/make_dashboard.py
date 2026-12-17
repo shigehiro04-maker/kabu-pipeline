@@ -264,8 +264,19 @@ def build(outdir: Path, html: Path | None = None, home: str | None = None) -> Pa
             item["missing"] = True
         payload.append(item)
 
+    # 日中の動き（5分足。fetch_mkt_intraday.py の data/market/intraday.json）。ページを開いたときは
+    # 公開サイトの idx_intraday.json（新しい方）を読み直すので、ここで埋め込むのは予備
+    intra = {}
+    try:
+        ip = Path(html).parent.parent / "market" / "intraday.json" if html else None
+        S = json.load(open(ip, encoding="utf-8")).get("s", {}) if ip and ip.exists() else {}
+        IK = {"nasdaq100": "ndx", "russell2000": "rut"}
+        intra = {k: S[IK.get(k, k)] for k, *_ in INDICES if S.get(IK.get(k, k))}
+    except Exception:
+        intra = {}
     home_link = (f'<a class="home" href="{home}" title="トップへ">‹</a>' if home else "")
     page = (TEMPLATE.replace("__DATA__", json.dumps(payload, ensure_ascii=False, separators=(",", ":")))
+            .replace("__INTRA__", json.dumps(intra, ensure_ascii=False, separators=(",", ":")))
             .replace("__AD__", json.dumps(ad_all(outdir), ensure_ascii=False, separators=(",", ":")))
             .replace("__GENERATED__", datetime.now().strftime("%Y-%m-%d %H:%M"))
             .replace("__HOME__", home_link)
@@ -408,6 +419,36 @@ th{font-weight:800;letter-spacing:.04em;border-bottom:2px solid var(--ink)}
 .adp{font-size:13px;font-weight:800;padding:2px 10px;border-radius:6px;background:var(--wash);color:var(--ink)}
 .adp.hot{background:var(--up);color:var(--page)}.adp.warm{color:var(--up)}.adp.cool{color:var(--dn)}.adp.cold{background:var(--dn);color:var(--page)}
 @media (max-width:640px){h1{font-size:19px}.card .val{font-size:26px}.adv b{font-size:34px}}
+/* ===== 2026-12-17 指数カードをマーケット概況の指数タイルと同じ形に（現在値・前日比・日中グラフ・H/L） ===== */
+:root{--upb:#c8323a;--dnb:#0f7f63}
+.grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.card.mt{display:flex;flex-direction:column;gap:2px;padding:10px 12px 9px;border:1px solid var(--border);border-radius:12px;transition:background .15s}
+.card.mt[aria-pressed="true"]{outline:2px solid var(--ink);outline-offset:-1px}
+.mt .nm{display:flex;align-items:baseline;gap:6px;font-size:12px;font-weight:700;color:var(--ink2);white-space:nowrap;overflow:hidden}
+.mt .nm span.n{overflow:hidden;text-overflow:ellipsis}
+.mt .nm small{font-size:10.5px;color:var(--muted);font-weight:600}
+.mt .nm .badge{margin-left:auto;font-size:10px;padding:0 6px;font-weight:700}
+.mt .bv{font-size:22px;font-weight:800;letter-spacing:-.03em;line-height:1.2;white-space:nowrap}
+.mt .bv i{font-style:normal;font-size:14px;margin-left:1px}
+.mt .ch{display:flex;align-items:baseline;gap:0 8px;flex-wrap:wrap;font-size:12.5px;font-weight:700}
+.mt .ch.u{color:var(--up)}.mt .ch.d{color:var(--dn)}
+.mt .ch em{font-style:normal}
+.mt .ch .pc.x{color:#fff;border-radius:5px;padding:0 5px}.mt .ch.u .pc.x{background:var(--upb)}.mt .ch.d .pc.x{background:var(--dnb)}
+.mt svg{display:block;width:100%;height:auto;margin-top:4px;overflow:visible}
+.mt svg .fu{fill:var(--upb);fill-opacity:.22}.mt svg .fd{fill:var(--dnb);fill-opacity:.22}
+.mt svg .pv{stroke:var(--muted);stroke-width:1;stroke-dasharray:3 3}
+.mt svg .ln{fill:none;stroke:var(--ink);stroke-width:1.4;stroke-linejoin:round}.mt svg .dt{fill:var(--ink)}
+.mt svg .ln2{fill:none;stroke:var(--s1);stroke-width:1.4;stroke-linejoin:round}
+.mt .tm{display:flex;justify-content:space-between;padding-right:3%;font-size:9.5px;color:var(--muted);margin-top:1px}
+.mt .nos{height:52px;display:flex;align-items:center;justify-content:center;font-size:10.5px;color:var(--muted)}
+.mt .hl{display:flex;gap:0 10px;flex-wrap:wrap;font-size:9.5px;line-height:1.3;color:var(--muted);font-weight:600}
+.mt .hl b{color:var(--ink2);font-weight:700;margin-left:1px}
+.mt .dd{font-size:9.5px;color:var(--muted);font-weight:600;margin-top:1px}
+.mt .stale{font-size:9.5px}
+@media (max-width:900px){.grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media (max-width:700px){.grid{gap:4px}.card.mt{padding:5px 6px 5px;border-radius:9px;gap:0}.mt .nm{font-size:10.5px}.mt .nm small{font-size:9px}
+ .mt .nm .badge{display:none}.mt .bv{font-size:14.5px}.mt .bv i{font-size:10px}.mt .ch{font-size:9.5px;gap:0 4px}.mt .ch .pc.x{padding:0 3px;border-radius:4px}
+ .mt svg{margin-top:2px}.mt .tm{display:none}.mt .nos{height:30px;font-size:9px}.mt .hl{font-size:8px;gap:0 5px;line-height:1.25}.mt .dd{font-size:8px}}
 </style>
 </head>
 <body>
@@ -463,6 +504,13 @@ th{font-weight:800;letter-spacing:.04em;border-bottom:2px solid var(--ink)}
 
 <script>
 const DATA = __DATA__;
+let INTRA = __INTRA__;   // 日中の動き（5分足）キー→日付→{v,t0,t1}
+fetch("./idx_intraday.json?" + Date.now(), {cache: "no-store"}).then(r => r.ok ? r.json() : null).then(j => {
+  if (!j || !j.s) return;
+  const IK = {nasdaq100: "ndx", russell2000: "rut"};
+  DATA.forEach(x => { const v = j.s[IK[x.key] || x.key]; if (v) INTRA[x.key] = Object.assign({}, INTRA[x.key] || {}, v); });
+  renderCards();
+}).catch(() => {});
 const DAY = 86400000;
 DATA.forEach(x => { x.proxy = (x.src || "").includes("1306"); });   // TOPIXをETF(1306.T)から換算した日足
 const byKey = Object.fromEntries(DATA.map(x => [x.key, x]));
@@ -489,7 +537,7 @@ const toDate = n => new Date(n * DAY);
 const fmtD = n => { const d = toDate(n); return `${d.getUTCFullYear()}/${String(d.getUTCMonth()+1).padStart(2,"0")}/${String(d.getUTCDate()).padStart(2,"0")}`; };
 const decimals = x => x.kind === "fear" ? 2 : (x.m && x.m.close > 10000 ? 2 : 2);
 
-// ---------- cards
+// ---------- cards（2026-12-17：マーケット概況の指数タイルと同じ形。現在値を大きく、前日比は小さく、日中グラフとH/L）
 function renderCards() {
   const root = document.getElementById("cards");
   root.innerHTML = "";
@@ -499,32 +547,72 @@ function renderCards() {
     const g = document.createElement("div"); g.className = "grid"; root.appendChild(g);
     for (const x of items) {
       const b = document.createElement("button");
-      b.className = "card"; b.type = "button";
+      b.className = "card mt"; b.type = "button";
       if (x.missing) {
         b.disabled = true;
-        b.innerHTML = `<div class="top"><span class="name">${x.name}</span></div><div class="val na">—</div><div class="sub"><span>データ未取得</span></div>`;
+        b.innerHTML = `<div class="nm"><span class="n">${x.name}</span></div><div class="bv na">—</div><div class="nos">データ未取得</div>`;
         g.appendChild(b); continue;
       }
-      const m = x.m, dir = m.chg > 0 ? "up" : m.chg < 0 ? "dn" : "";
-      const deltaHtml = x.monthly ? `<span>月末値（世界統計データ）</span>`
-        : x.kind === "rate" ? `<span class="delta ${dir}"><span class="arw">${dir==="up"?"▲":dir==="dn"?"▼":""}</span>${sgn(m.chg,2,"pt")}</span>`
-        : `<span class="delta ${dir}"><span class="arw">${dir==="up"?"▲":dir==="dn"?"▼":""}</span>${sgn(m.chg,dec(x))}（${sgn(m.chgPct,2,"%")}）</span>`;
+      const m = x.m, rate = x.kind === "rate";
+      const pc = rate ? (m.chg != null ? m.chg : null) : m.chgPct;
+      const c = pc > 0 ? "u" : pc < 0 ? "d" : "";
+      const arw = pc > 0 ? "▲" : pc < 0 ? "▼" : "";
+      const big = !rate && pc != null && Math.abs(pc) >= 5 ? " x" : "";
+      const live = String(m.date || "").includes("lvdot");
+      const iday = live ? (m.lday || "") : String(m.date || "").slice(0, 10);
+      const dl = live ? "" : `<small>${+iday.slice(5,7)}/${+iday.slice(8,10)}</small>`;
       const badge = m.band ? `<span class="badge"><span class="dot ${m.bandStatus}"></span>${m.band}</span>`
         : x.proxy ? `<span class="badge" title="TOPIX連動ETF（1306.T）から換算した推定値">ETF換算</span>` : "";
+      let chs;
+      if (x.monthly) chs = `<span>月末値（世界統計データ）</span>`;
+      else if (rate) chs = `<span class="pc${big}">${arw}${nf(Math.abs(m.chg), 3)}pt</span>`;
+      else chs = `<span class="pc${big}">${arw}${nf(Math.abs(m.chgPct), 2)}%</span><em>${sgn(m.chg, dec(x))}</em>`;
       b.setAttribute("aria-pressed", x.key === state.key);
       b.innerHTML = `
-        <div class="top"><span class="name">${x.name}</span>${badge}</div>
-        <div class="val">${nf(m.close, dec(x))}${x.kind === "rate" ? "%" : ""}</div>
-        <div class="sub">
-          ${deltaHtml}
-          <span>${m.date.replaceAll("-","/")}${m.stale ? ' <span class="stale">更新停止?</span>' : ""}</span>
-        </div>
-        <svg class="spark" viewBox="0 0 100 40" preserveAspectRatio="none" aria-hidden="true"></svg>`;
+        <div class="nm"><span class="n">${x.name}</span>${dl}${badge}</div>
+        <div class="bv">${nf(m.close, dec(x))}${rate ? "<i>%</i>" : ""}</div>
+        <div class="ch ${c}">${chs}</div>
+        ${tileGraph(x, iday, live)}
+        ${live ? `<div class="dd">${m.date}</div>` : ""}${m.stale ? '<div class="dd stale">更新停止?</div>' : ""}`;
       b.onclick = () => { state.key = x.key; save(); renderCards(); renderMain(); b.focus(); document.getElementById("main").scrollIntoView({behavior:"smooth", block:"center"}); };
       g.appendChild(b);
-      spark(b.querySelector(".spark"), x);
     }
   }
+}
+// 日中の動き：前日終値の点線より上は上げの色、下は下げの色で塗る（make_home.py の _spark_tiles と同じ描き方）。
+// その日の5分足が無いとき（取引中・データ未取得）は直近3か月の終値の線で代える
+function tileGraph(x, iday, live) {
+  const m = x.m, prev = m.close - (m.chg || 0), d = dec(x);
+  const it = (INTRA[x.key] || {})[iday];
+  const W = 220, H = 50, R = 5, T = 4, B = 4;
+  if (it && it.v && it.v.length >= 3 && !x.monthly) {
+    let v = it.v.slice();
+    const r = v[v.length-1] ? m.close / v[v.length-1] : 1;
+    v = Math.abs(r - 1) > 0.02 ? v.map(a => a * r) : v.slice(0, -1).concat([m.close]);   // TOPIX は ETF の形を終値に合わせる
+    const hi = Math.max(...v), lo = Math.min(...v);
+    let y1 = Math.max(hi, prev), y0 = Math.min(lo, prev);
+    const pad = (y1 - y0) * 0.06 || Math.abs(prev) * 0.001 || 1; y1 += pad; y0 -= pad;
+    const Y = a => T + (y1 - a) / (y1 - y0) * (H - T - B), X = i => i / (v.length - 1) * (W - R);
+    const pts = v.map((a, i) => `${X(i).toFixed(1)},${Y(a).toFixed(1)}`).join(" ");
+    const yp = Y(prev).toFixed(1), k = x.key;
+    const area = `M0,${yp} L${pts.replaceAll(" ", " L")} L${X(v.length-1).toFixed(1)},${yp} Z`;
+    return `<svg viewBox="0 0 ${W} ${H}" aria-hidden="true"><defs>`
+      + `<clipPath id="ia_${k}"><rect width="${W}" height="${yp}"/></clipPath><clipPath id="ib_${k}"><rect y="${yp}" width="${W}" height="${H}"/></clipPath></defs>`
+      + `<path d="${area}" class="fu" clip-path="url(#ia_${k})"/><path d="${area}" class="fd" clip-path="url(#ib_${k})"/>`
+      + `<line x1="0" x2="${W-R}" y1="${yp}" y2="${yp}" class="pv"/><polyline points="${pts}" class="ln"/>`
+      + `<circle cx="${X(v.length-1).toFixed(1)}" cy="${Y(v[v.length-1]).toFixed(1)}" r="2.2" class="dt"/></svg>`
+      + `<div class="tm"><span>${it.t0 || ""}</span><span>${it.t1 || ""}</span></div>`
+      + `<div class="hl"><span>H:<b>${nf(hi, d)}</b></span><span>L:<b>${nf(lo, d)}</b></span></div>`;
+  }
+  // 5分足が無い：直近3か月（月末値だけの指数は2年）の終値の線
+  const end = x.d[x.d.length-1], i0 = lowerBound(x.d, end - (x.monthly ? 730 : 91));
+  const c = x.c.slice(i0);
+  if (c.length < 2) return `<div class="nos">${live ? "取引中" : "日中の動きなし"}</div>`;
+  const lo = Math.min(...c), hi = Math.max(...c), rr = hi - lo || 1;
+  const pts = c.map((a, i) => `${(i/(c.length-1)*(W-R)).toFixed(1)},${(T + (hi - a)/rr*(H-T-B)).toFixed(1)}`).join(" ");
+  return `<svg viewBox="0 0 ${W} ${H}" aria-hidden="true"><polyline points="${pts}" class="ln2"/></svg>`
+    + `<div class="tm"><span>${x.monthly ? "2年" : "3か月"}</span><span>${live ? "前日まで" : ""}</span></div>`
+    + `<div class="hl"><span>H:<b>${nf(hi, d)}</b></span><span>L:<b>${nf(lo, d)}</b></span></div>`;
 }
 function spark(svg, x) {
   const end = x.d[x.d.length-1], i0 = lowerBound(x.d, end - (x.monthly ? 730 : 91));
