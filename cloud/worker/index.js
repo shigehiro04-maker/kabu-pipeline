@@ -6,6 +6,8 @@
 // 2026-12-10: 起動の約50分後にもう一度起き、その回が GitHub 側で取り消されていたら（Mac のサーバーが
 //   空かず「runner を確保できない」で取り消されることがある）起動し直す「見回り」を追加。
 // 2026-12-11: 見回りで起動し直すときは Intel の Mac（macos-15-intel）を使う。
+// 2026-12-17: 主要指数の「いまの値」（live.yml）を15分おきに起動する。東証の取引時間か、米国の取引時間・時間外
+//   （先物が動いている間）だけ。wrangler.toml の定時実行を5分おきにした（毎時0・15・30・45分に当たるように）。
 const REPO = "shigehiro04-maker/kabu-pipeline";
 
 // Cloudflare 無料プランの定時実行は1アカウント5個までなので、10分おきの1個だけにして、
@@ -23,6 +25,25 @@ const SLOTS = {
   "21:30": { wf: "us_daily.yml", kind: "start", us: "winter" },
   "22:20": { wf: "us_daily.yml", kind: "check", us: "winter" }, // 冬 7:20 見回り
 };
+
+// 「いまの値」を更新する市場（live.yml の markets）。どちらも動いていなければ空
+//   東証：日本時間の月〜金 9:00〜15:45（fetch_live.py は 15:40 まで。祝日は fetch_live.py 側で送らない）
+//   米国：米東部時間 日曜18:00〜金曜17:00（毎日17:00〜18:00は休み）。取引時間中も時間外も fetch_live.py が判断する
+function liveMarkets(d) {
+  const parts = (tz) => {
+    const p = Object.fromEntries(new Intl.DateTimeFormat("en-US", {
+      timeZone: tz, weekday: "short", hour: "2-digit", minute: "2-digit", hourCycle: "h23",
+    }).formatToParts(d).map(x => [x.type, x.value]));
+    return { wd: p.weekday, min: Number(p.hour) * 60 + Number(p.minute), h: Number(p.hour) };
+  };
+  const m = [];
+  const jp = parts("Asia/Tokyo");
+  if (!["Sat", "Sun"].includes(jp.wd) && jp.min >= 9 * 60 && jp.min <= 15 * 60 + 45) m.push("jp");
+  const ny = parts("America/New_York");
+  const usOff = ny.wd === "Sat" || (ny.wd === "Sun" && ny.h < 18) || (ny.wd === "Fri" && ny.h >= 17) || ny.h === 17;
+  if (!usOff) m.push("us");
+  return m;
+}
 
 // いまニューヨークが夏時間（EDT）なら true
 function nyIsDST(d = new Date()) {
@@ -69,6 +90,18 @@ async function hasLiveRun(env, wf, minutes) {
 export default {
   async scheduled(event, env, ctx) {
     const t = new Date(event.scheduledTime);
+    // 「いまの値」：毎時0・15・30・45分に、動いている市場だけ起動（失敗しても日次更新の処理は続ける）
+    if (t.getUTCMinutes() % 15 === 0) {
+      const m = liveMarkets(t);
+      if (m.length) {
+        try {
+          const r = await gh(env, `/actions/workflows/live.yml/dispatches`, {
+            method: "POST", body: JSON.stringify({ ref: "main", inputs: { markets: m.join(",") } }),
+          });
+          console.log(r.status === 204 ? `いまの値を起動: ${m.join(",")}` : `いまの値の起動に失敗: ${r.status} ${await r.text()}`);
+        } catch (e) { console.log(`いまの値の起動に失敗: ${e.message}`); }
+      }
+    }
     const dow = t.getUTCDay();                       // 0=日 … 6=土
     if (dow === 0 || dow === 6) return;
     const key = `${String(t.getUTCHours()).padStart(2, "0")}:${String(t.getUTCMinutes()).padStart(2, "0")}`;

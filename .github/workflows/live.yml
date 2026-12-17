@@ -1,0 +1,71 @@
+# 主要指数の「いまの値」（live_indices.json）をクラウドで更新する（2026-12-17 追加）
+#   ・Cloudflare Workers（kabu-dispatch）が15分おきに、東証か米国（時間外を含む）が動いている間だけ起動する。
+#   ・取得は Mac と同じ fetch_live.py（米国版の us-pipeline にある新しい方。東証版としても動く）を --no-push で動かし、
+#     できた live_indices.json だけを公開サイトのリポジトリ（kabu-charts / us-charts）へ送る。
+#   ・鍵は日次更新と同じデプロイ鍵（PAGES_DEPLOY_KEY / US_PAGES_DEPLOY_KEY）。新しい鍵は不要。
+#   ・Mac の15分おき（launchd）はそのまま。両方動いても同じファイルを新しい値で上書きするだけ。
+#   ・公開リポジトリの ubuntu サーバーなので無料（1回1分ほど）。
+name: いまの値の更新
+
+on:
+  workflow_dispatch:
+    inputs:
+      markets:
+        description: 'どの市場を更新するか（jp,us のどちらかか両方。取引時間外の市場は何もしない）'
+        type: string
+        default: 'jp,us'
+      force:
+        description: '取引時間外でも作る（確認用）'
+        type: boolean
+        default: false
+
+concurrency:
+  group: live
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  live:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      MARKETS: ${{ inputs.markets || 'jp,us' }}
+      FORCE: ${{ inputs.force && '--force' || '' }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: pip
+          cache-dependency-path: cloud/requirements.txt
+
+      - name: 道具を入れる
+        run: |
+          v() { grep -iE "^$1==" cloud/requirements.txt || echo "$1"; }
+          pip install -q "$(v yfinance)" "$(v pandas)" "$(v requests)" "$(v curl_cffi)" "$(v beautifulsoup4)" "$(v lxml)"
+
+      - name: 取得の部品をそろえる
+        run: |
+          # 米国版の fetch_live.py（時間外の先物換算つき）を公開リポジトリ us-pipeline から取る
+          git clone -q --depth 1 https://github.com/shigehiro04-maker/us-pipeline.git "$RUNNER_TEMP/us-pipeline"
+          # fetch_live.py はフォルダ名で市場を決める（米国株分析＝米国、それ以外＝東証）
+          mkdir -p "$RUNNER_TEMP/米国株分析/data/charts" "$RUNNER_TEMP/株分析/data/charts" "$RUNNER_TEMP/株分析/株価指数"
+          cp "$RUNNER_TEMP/us-pipeline/fetch_live.py" "$RUNNER_TEMP/米国株分析/"
+          cp "$RUNNER_TEMP/us-pipeline/fetch_live.py" "$RUNNER_TEMP/株分析/"
+          # 東証の TOPIX は Yahoo!ファイナンス（日本）から取る部品が要る
+          cp 株価指数/topix_yjp.py "$RUNNER_TEMP/株分析/株価指数/"
+
+      - name: 東証（kabu-charts）
+        if: contains(env.MARKETS, 'jp')
+        env:
+          DEPLOY_KEY: ${{ secrets.PAGES_DEPLOY_KEY }}
+        run: bash cloud/live_push.sh "$RUNNER_TEMP/株分析" kabu-charts
+
+      - name: 米国（us-charts）
+        if: contains(env.MARKETS, 'us')
+        env:
+          DEPLOY_KEY: ${{ secrets.US_PAGES_DEPLOY_KEY }}
+        run: bash cloud/live_push.sh "$RUNNER_TEMP/米国株分析" us-charts

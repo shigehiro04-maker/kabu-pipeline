@@ -45,7 +45,13 @@ if rsync -a \
      --exclude='/.chart_auth' --exclude='secret/' \
      "$WORK/tree/" "$DIR/" >> "$LOG" 2>&1; then
   echo "$LATEST" > "$STAMP_FILE"
-  note "取り込み完了: $LATEST（最新の日次ファイル $(ls "$DIR/data/daily" 2>/dev/null | sort | tail -1)）"
+  note "取り込み完了: ${LATEST}（最新の日次ファイル $(ls "$DIR/data/daily" 2>/dev/null | sort | tail -1)）"
+  # クオンツ運用の総資産を記録（保有銘柄.csv×最新終値＋現金。ポートフォリオ最適化/ はクラウドに無いので Mac で記録する）
+  if "$DIR/.venv/bin/python" "$DIR/record_assets.py" >> "$LOG" 2>&1; then
+    note "総資産の記録: 完了"
+  else
+    note "総資産の記録: 失敗（データの取り込みには影響なし）"
+  fi
 else
   note "取り込み失敗（コピー）"; exit 1
 fi

@@ -6,8 +6,9 @@ workers_dev = false
 preview_urls = false
 
 [triggers]
-# 10分おきに起き、index.js の SLOTS（UTC の時刻表）に当たったときだけ動く（無料プランは定時実行が5個までのため）
-crons = ["*/10 * * * *"]
+# 5分おきに起き、index.js の SLOTS（UTC の時刻表）に当たったときだけ日次更新を動かす（無料プランは定時実行が5個までのため）
+# 2026-12-17: 10分おき→5分おき。15分おき（毎時0・15・30・45分）の「いまの値」の起動を足したため（定時実行の数は1個のまま）
+crons = ["*/5 * * * *"]
 
 [observability]
 enabled = true
