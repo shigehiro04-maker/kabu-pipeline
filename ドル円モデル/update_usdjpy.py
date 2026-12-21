@@ -58,6 +58,7 @@ import pandas as pd
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 import fetch_data as fd          # noqa: E402  （同じフォルダの取得部品を再利用）
+import fallback_sources          # noqa: E402  （FRED が取れないときの予備）
 import auto_inputs               # noqa: E402  （会合日程・市場予想・織り込み確率）
 
 JST = timezone(timedelta(hours=9))
@@ -129,7 +130,7 @@ def tighten_fetch_data() -> None:
             # FRED は続けて取ると一時的に 403 を返す。間隔を空け、だめなら少し待って取り直す。
             # FRED は素の python・curl を受け付けない（黙って切る）ので、従来の方法は試さない（2026-12-21）
             fred = "stlouisfed.org" in url
-            waits = (5, 15, 30) if fred else (1,) * HTTP_RETRIES
+            waits = (4, 10) if fred else (1,) * HTTP_RETRIES
             if fred:
                 time.sleep(1)
             for i in range(len(waits) + 1):
@@ -146,6 +147,23 @@ def tighten_fetch_data() -> None:
 
     patched.uses_cffi = cffi_get is not None      # ログ表示用
     fd.http_get = patched
+
+    # FRED が拒否したら公式の予備の取得元に切り替える（fallback_sources.py。2026-12-21）
+    one = fd._fetch_one_series
+
+    def series(sid, colname, start, end, transport):
+        try:
+            return one(sid, colname, start, end, transport)
+        except Exception as e:
+            try:
+                d = fallback_sources.fetch(sid, colname, start, end, lambda u: patched(u))
+            except Exception as e2:
+                log(f"      {sid}: 予備の取得元も失敗（{type(e2).__name__}: {str(e2)[:80]}）")
+                raise e
+            log(f"      {sid}: FRED が取れないため予備の取得元を使いました（{d['date'].max():%Y-%m-%d} まで）")
+            return d
+
+    fd._fetch_one_series = series
 
     if cffi_get is None:
         # ここに来ると FRED と Yahoo はほぼ確実に取得できない。
@@ -708,7 +726,7 @@ def main() -> int:
         try:
             update_data_csv(jgb_file, ohlc)
             ok += 1
-        except Exception as e:
+        except (Exception, SystemExit) as e:   # fetch_data.py は失敗時に SystemExit を出す
             warn(f"data.csv の更新に失敗: {type(e).__name__}: {str(e)[:200]}")
 
         log("  3/4 政策金利と市場金利（policy.json）")

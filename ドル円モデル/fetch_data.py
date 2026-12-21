@@ -255,7 +255,7 @@ def _fetch_one_series(sid: str, colname: str, start: str, end: str,
          lambda r: _parse_fred_csv(r).rename(columns={sid: colname})[["date", colname]]),
     ]
     errs = []
-    for label, url, parse in attempts:
+    for label, url, parse in attempts[1:]:   # テキスト版は配信が終わり、必ず失敗するので使わない（2026-12-21）
         try:
             raw = http_get(url, timeout=90, transport=transport, quiet=True)
             return parse(raw)
