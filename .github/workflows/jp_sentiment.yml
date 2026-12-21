@@ -1,0 +1,126 @@
+# 東証株のセンチメント（2026-12-21。米国版 us_sentiment.yml と同じ作り）
+#   毎日 18:30（日本時間）… 日経225・読売333 の採用銘柄（約430）を4台で分担
+#   土曜 10:00（日本時間）… 全銘柄（約3,700）を12台で分担（米国版の日曜とずらす）
+#   各台：Google ニュース（日本語）の見出し → 日本語の言語モデル（CPU）で点数化。
+#         決算短信の文章（TDnet の qualitative.htm）は TDnet・JPX への負担を考えて最初の4台だけで取る。
+#   まとめ：各台の結果を合わせてリリース「jp-sentiment」に暗号化して保存。
+#   市場の心理とページは東証版の日次更新（daily.yml → run_daily.sh）で作る。
+name: 東証株センチメント
+
+on:
+  schedule:
+    - cron: '30 9 * * *'    # UTC 9:30 = 日本時間 18:30（毎日）
+    - cron: '0 1 * * 6'     # UTC 1:00 = 日本時間 土曜 10:00（全銘柄）
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: 'daily（日経225・読売333）か all（全銘柄）'
+        type: choice
+        options: [daily, all]
+        default: daily
+
+concurrency:
+  group: jp-sentiment
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+
+env:
+  GH_TOKEN: ${{ github.token }}
+  KABU_STATE_PASS: ${{ secrets.KABU_STATE_PASS }}
+  SENT_MARKET: jp
+  PYTHONUNBUFFERED: '1'
+  TRANSFORMERS_VERBOSITY: error
+  HF_HUB_DISABLE_PROGRESS_BARS: '1'
+
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    outputs:
+      mode: ${{ steps.p.outputs.mode }}
+      shards: ${{ steps.p.outputs.shards }}
+      n: ${{ steps.p.outputs.n }}
+    steps:
+      - id: p
+        run: |
+          mode="${{ inputs.mode }}"
+          if [ -z "$mode" ]; then
+            [ "${{ github.event.schedule }}" = "0 1 * * 6" ] && mode=all || mode=daily
+          fi
+          n=4; [ "$mode" = all ] && n=12
+          echo "mode=$mode" >> "$GITHUB_OUTPUT"; echo "n=$n" >> "$GITHUB_OUTPUT"
+          echo "shards=$(python3 -c "import json;print(json.dumps(list(range($n))))")" >> "$GITHUB_OUTPUT"
+          echo "mode=$mode shards=$n"
+
+  fetch:
+    needs: plan
+    runs-on: ubuntu-latest
+    timeout-minutes: 345
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: ${{ fromJson(needs.plan.outputs.shards) }}
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 1 }
+      - name: Mac と同じ場所に見えるようにする
+        run: ln -s "$GITHUB_WORKSPACE" "$HOME/株分析"
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.12' }
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cache/pip
+            ~/.cache/huggingface
+          key: sentiment-jp-${{ runner.os }}-v1
+      - name: 道具を入れる（torch は CPU 版、日本語の分かち書き）
+        run: |
+          pip install -q torch --index-url https://download.pytorch.org/whl/cpu
+          pip install -q transformers pandas requests fugashi unidic-lite ipadic
+      - name: 銘柄一覧・決算短信の一覧と、これまでのセンチメントのデータを取り出す
+        run: bash cloud/sentiment_io.sh restore lists
+      - name: ニュースと決算短信（分担 ${{ matrix.shard }}/${{ needs.plan.outputs.n }}）
+        run: |
+          cd "$HOME/株分析/sentiment"
+          touch "$RUNNER_TEMP/start"
+          export SENT_DEADLINE=$(( $(date +%s) + 19200 ))   # ジョブ開始から5時間20分で止める
+          S="${{ matrix.shard }}/${{ needs.plan.outputs.n }}"
+          python jp_fetch_news_sentiment.py --set ${{ needs.plan.outputs.mode }} --shard "$S" | tee "$RUNNER_TEMP/news.log" | grep -v '^ ' || true
+          # 決算短信は最初の4台だけ（TDnet・JPX へ同時に多く取りに行かない）
+          if [ "${{ matrix.shard }}" -lt 4 ]; then
+            python jp_fetch_filing_sentiment.py --set ${{ needs.plan.outputs.mode }} --shard "${{ matrix.shard }}/4" | tee "$RUNNER_TEMP/fil.log" | tail -3 || true
+          fi
+          { echo "### 分担 $S"; tail -1 "$RUNNER_TEMP/news.log"; tail -1 "$RUNNER_TEMP/fil.log" 2>/dev/null; } >> "$GITHUB_STEP_SUMMARY"
+          cd "$HOME/株分析"
+          find data/sentiment/news data/sentiment/filings -name '*.json' -newer "$RUNNER_TEMP/start" > "$RUNNER_TEMP/changed.txt" 2>/dev/null || true
+          echo "書き換えた銘柄ファイル: $(wc -l < "$RUNNER_TEMP/changed.txt")"
+          tar -czf "$RUNNER_TEMP/part.tgz" -T "$RUNNER_TEMP/changed.txt"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: jp-part-${{ matrix.shard }}
+          path: ${{ runner.temp }}/part.tgz
+          retention-days: 2
+
+  merge:
+    needs: [plan, fetch]
+    if: always() && needs.plan.result == 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 1 }
+      - name: Mac と同じ場所に見えるようにする
+        run: ln -s "$GITHUB_WORKSPACE" "$HOME/株分析"
+      - name: これまでのデータを取り出す
+        run: bash cloud/sentiment_io.sh restore lists
+      - uses: actions/download-artifact@v4
+        with:
+          path: ${{ runner.temp }}/parts
+          pattern: jp-part-*
+      - name: 各台の結果を合わせる
+        run: |
+          n=0; for f in "$RUNNER_TEMP"/parts/*/part.tgz; do [ -f "$f" ] || continue; tar -xzf "$f" -C "$HOME/株分析"; n=$((n+1)); done
+          echo "合わせた分担: $n / ${{ needs.plan.outputs.n }}（ニュース $(ls "$HOME/株分析/data/sentiment/news" | wc -l) 銘柄・決算短信 $(ls "$HOME/株分析/data/sentiment/filings" 2>/dev/null | wc -l) 銘柄）" | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: 保存する（リリース jp-sentiment）
+        run: bash cloud/sentiment_io.sh save

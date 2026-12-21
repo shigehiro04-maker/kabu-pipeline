@@ -209,6 +209,27 @@ html.kbz-open{overflow:hidden}
 .angrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-areas:"t b" "c s";gap:12px 26px;align-items:start}
 .angrid>div{min-width:0}#an-t{grid-area:t}#an-b{grid-area:b}#an-cw{grid-area:c}#an-c{grid-area:s}
 #an-det{margin-top:8px}
+/* センチメント（2026-12-21） */
+#sncard{margin-top:10px}#sncard h2{display:flex;align-items:baseline;gap:4px 8px;flex-wrap:wrap}
+.sngrid{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr) minmax(0,.8fr);gap:12px 26px;align-items:start}
+.sngrid>div{min-width:0}
+#sncard h5{margin:0 0 4px;font-size:12px;font-weight:700;color:var(--fg);display:flex;justify-content:space-between;gap:0 8px;align-items:baseline;flex-wrap:wrap}
+#sncard h5 small{font-weight:400;color:var(--mut);font-size:11px}
+.snbig{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap;margin:2px 0 6px}.snbig b{font-size:24px;font-weight:800}
+.snbig span{font-size:12.5px;font-weight:800}.snbig small{font-size:11.5px;color:var(--mut)}
+.snsub{font-size:11.5px;color:var(--fg2);display:flex;gap:4px 12px;flex-wrap:wrap;margin-bottom:6px}
+.snbars{display:block;width:100%;height:46px;margin:2px 0 8px}
+.snh{list-style:none;margin:0;padding:0}.snh li{display:grid;grid-template-columns:44px 1fr;gap:8px;padding:5px 0;border-top:1px solid var(--line);font-size:12px;line-height:1.45}
+.snh li .s{font-weight:800;text-align:right;font-size:11.5px}.snh a{color:var(--fg);text-decoration:none}.snh a:hover{text-decoration:underline}
+.snh li small{display:block;color:var(--mut);font-size:10.5px}
+.snq{font-size:11.5px;line-height:1.5;color:var(--fg2);border-left:3px solid var(--line);padding:2px 0 2px 8px;margin:6px 0}
+.snq b{display:block;font-size:10.5px;color:var(--mut);font-weight:600}
+.sndoc{width:100%;border-collapse:collapse;font-size:11.5px}.sndoc td{padding:4px 2px;border-top:1px solid var(--line);white-space:nowrap}
+.sndoc td:last-child,.sndoc td:nth-child(3){text-align:right}.sndoc a{color:var(--fg2);text-decoration:none}.sndoc a:hover{text-decoration:underline}
+.snmeter{position:relative;height:6px;border-radius:3px;background:linear-gradient(90deg,var(--candleD),color-mix(in srgb,var(--fg) 22%,var(--card)) 50%,var(--candleU));margin:6px 0 2px}
+.snmeter i{position:absolute;top:-4px;width:3px;height:14px;border-radius:2px;background:var(--fg);transform:translateX(-1px)}
+.snmore{margin-top:4px}
+@media (max-width:1100px){.sngrid{grid-template-columns:minmax(0,1fr)}}
 .anfoot .sp{display:none}
 @media (min-width:1101px){#ancard.nou .anfoot{display:none}}
 @media (max-width:1100px){.angrid{grid-template-columns:minmax(0,1fr);grid-template-areas:"t" "c" "b" "s"}
@@ -500,6 +521,10 @@ header .sp{align-self:center}
   <div class="angrid"><div id="an-t"></div><div id="an-b"></div><div class="ancs" id="an-cw"><div id="an-cs"></div><div id="an-ct"></div></div><div id="an-c"></div></div>
   <div class="anfoot"><button class="tgl" id="an-tgl" aria-expanded="false"><span class="tri">▾</span> <span class="pc">アナリストごとの目標株価・投資判断</span><span class="sp">業績予想・決算サプライズ・アナリスト別</span></button></div>
   <div id="an-det" hidden><div id="an-u"></div></div>
+</section>
+<section class="card" id="sncard" hidden>
+  <h2><span style="white-space:nowrap">センチメント</span> <span class="hint" id="sn-hint"></span><a class="jklink" href="../sentiment.html#rk">センチメントランキング ›</a></h2>
+  <div class="sngrid"><div id="sn-n"></div><div id="sn-f"></div><div id="sn-r"></div></div>
 </section>
 <section class="card" id="cocard" hidden>
   <h2><span style="white-space:nowrap">同業他社・関連企業</span> <span class="hint" id="co-hint"></span></h2>
@@ -1405,6 +1430,55 @@ matchMedia('(prefers-color-scheme: dark)').addEventListener('change',redraw);
  $('jkf').innerHTML=`<span>買残 <b>${sh(J.buy)}株</b>（前日比 ${sg(J.dbuy)}）</span><span>売残 <b>${sh(J.sell)}株</b>（前日比 ${sg(J.dsell)}）</span>`+
   `<span>買残の重さ <b>${J.days!=null?fmt(J.days,1)+'日分':'―'}</b></span><span>買い方の損益 ${sg(J.pl,1,'%')}</span>`+
   (J.short!=null?`<span>大口空売り <b>${fmt(J.short,2)}%</b></span>`:'')+(J.flag?`<span>印 <b>${esc(J.flag)}</b></span>`:'');
+})();
+/* ---------- センチメント（sentiment/make_sentiment.py → data/sentiment/per/<コード>.json） ---------- */
+(function(){const S=DATA.sn,card=$('sncard');if(!card||!S||(!S.news&&!S.filings&&!S.reddit))return;card.hidden=false;
+ const U='var(--candleU)',Dn='var(--candleD)',col=v=>v==null?'var(--mut)':v>=0.1?U:v<=-0.1?Dn:'var(--fg2)';
+ const sg=(v,d=2)=>v==null?'<span style="color:var(--mut)">―</span>':`<span style="color:${col(v)}">${v>0?'+':v<0?'−':''}${fmt(Math.abs(v),d)}</span>`;
+ const word=v=>v==null?'―':v>=0.3?'強気':v>=0.1?'やや強気':v>-0.1?'中立':v>-0.3?'やや弱気':'弱気';
+ const md=s=>s?s.slice(5,10).replace('-','/'):'';
+ const esc=s=>(s||'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+ $('sn-hint').textContent='ニュース見出し・決算の文章を'+(S.noReddit?'日本語の言語モデル':' FinBERT ')+'で −1（弱気）〜＋1（強気）に点数化'+(S.news?'・ニュース '+(S.news.built||'').slice(5,10).replace('-','/')+' 更新':'');
+ // ニュース
+ const N=S.news;
+ if(N){const d7=N.d7||{},dl=N.daily||[];
+  let bars='';if(dl.length){const w=300,h=46,bw=w/30;const today=new Date();
+   bars=`<svg class="snbars" viewBox="0 0 ${w} ${h}" preserveAspectRatio="none"><line x1="0" x2="${w}" y1="${h/2}" y2="${h/2}" stroke="var(--line)"/>`+
+   dl.map(([d,a,k])=>{const age=Math.round((today-new Date(d+'T12:00:00'))/864e5);if(age>29||age<0)return '';const x=w-(age+1)*bw,hh=Math.min(1,Math.abs(a)/0.5)*(h/2-2);
+    return `<rect x="${x+1}" width="${bw-2}" y="${a>=0?h/2-hh:h/2}" height="${Math.max(hh,1)}" fill="${a>=0?U:Dn}" opacity="${Math.min(1,.35+k/10)}"><title>${d} 平均${a} ${k}件</title></rect>`}).join('')+'</svg>';}
+  const H=N.h||[];
+  const li=x=>`<li><span class="s" style="color:${col(x.s)}">${x.s>0?'+':x.s<0?'−':''}${fmt(Math.abs(x.s),2)}</span><span><a href="${esc(x.url)}" target="_blank" rel="noopener">${esc(x.t)}</a><small>${esc(x.src)}・${md(x.ts)}</small></span></li>`;
+  $('sn-n').innerHTML=`<h5><span>ニュース見出し</span><small>直近7日・Google ニュース</small></h5>
+  <div class="snbig"><b style="color:${col(d7.avg)}">${d7.avg==null?'―':(d7.avg>0?'+':d7.avg<0?'−':'')+fmt(Math.abs(d7.avg),2)}</b><span style="color:${col(d7.avg)}">${word(d7.avg)}</span><small>前週比 ${sg(d7.avg!=null&&N.pw!=null?d7.avg-N.pw:null)}</small></div>
+  <div class="snsub"><span>見出し ${fmt(d7.n||0)}件</span><span>強気 <b style="color:${U}">${d7.pos||0}</b>・弱気 <b style="color:${Dn}">${d7.neg||0}</b></span><span>今日 ${sg((N.d1||{}).avg)}（${(N.d1||{}).n||0}件）</span><span>30日 ${sg((N.d30||{}).avg)}</span></div>
+  ${bars?'<div style="font-size:10.5px;color:var(--mut)">日ごとの平均（直近30日、右が今日）</div>'+bars:''}
+  <ul class="snh" id="sn-hl">${H.slice(0,5).map(li).join('')||'<li><span></span><span style="color:var(--mut)">見出しなし</span></li>'}</ul>
+  ${H.length>5?'<button type="button" class="tgl snmore" id="sn-more">残りの見出しを表示（'+(H.length-5)+'件）</button>':''}`;
+  const mb=$('sn-more');if(mb)mb.onclick=()=>{$('sn-hl').innerHTML=H.map(li).join('');mb.remove();};
+ }else $('sn-n').innerHTML='<h5><span>ニュース見出し</span></h5><div class="kbempty">データなし</div>';
+ // 決算の文章
+ const F=S.filings;
+ if(F&&F.docs&&F.docs.length){const er=F.er||{},mdn=F.md||{},docs=F.docs,last=docs.find(d=>d.form==='8-K')||docs[0];
+  const JPF=!!F.erLabel&&F.erLabel==='決算短信';   // 東証版（TDnet の決算短信）
+  $('sn-f').innerHTML=`<h5><span>${JPF?'決算短信の文章の論調':'決算の文章の論調'}</span><small>${JPF?'TDnet':'SEC EDGAR'}</small></h5>
+  <div class="snsub"><span>${F.erLabel||'決算発表文'} <b>${sg(er.last)}</b> 前回比 ${sg(er.chg)}</span>${mdn.last!=null?`<span>MD&amp;A <b>${sg(mdn.last)}</b> 前回比 ${sg(mdn.chg)}</span>`:''}</div>
+  <table class="sndoc">${docs.map(d=>`<tr><td>${(d.date||'').replace(/-/g,'/')}</td><td>${d.url?`<a href="${esc(d.url)}" target="_blank" rel="noopener">${d.kind}</a>`:d.kind}</td><td>${sg(d.tone)}</td><td><span style="color:${U}">${fmt(d.pos,0)}%</span>・<span style="color:${Dn}">${fmt(d.neg,0)}%</span></td></tr>`).join('')}</table>
+  <div style="font-size:10.5px;color:var(--mut);margin-top:2px">右端は前向きな文・後ろ向きな文の割合</div>
+  ${last.tp?`<div class="snq"><b>最新の${last.kind}で最も前向きな文</b>${esc(last.tp)}</div>`:''}${last.tn?`<div class="snq"><b>最も後ろ向きな文</b>${esc(last.tn)}</div>`:''}`;
+ }else $('sn-f').innerHTML='<h5><span>決算の文章の論調</span></h5><div class="kbempty">データなし</div>';
+ // Reddit と市場全体
+ const R=S.reddit,M=S.mkt||{};let rh='';
+ if(!S.noReddit){rh='<h5><span>Reddit の話題度</span><small>ApeWisdom</small></h5>';   // 東証版は Reddit なし
+  if(R){const ch=R.m24?(R.m/R.m24-1)*100:null;
+   rh+=`<div class="snbig"><b>${fmt(R.rank)}位</b><small>言及 ${fmt(R.m)}件${ch==null?'':'（24時間前比 '+sg(ch,0).replace('</span>','%</span>')+'）'}・賛成 ${fmt(R.up)}</small></div>`;
+  }else rh+='<div class="snsub" style="color:var(--mut)">上位（約600銘柄）に入っていません</div>';}
+ const ml=v=>v==null?'―':v<25?'極度の恐怖':v<45?'恐怖':v<=55?'中立':v<=75?'強欲':'極度の強欲';
+ const mc=v=>v==null?'var(--mut)':v>=55?U:v<45?Dn:'var(--fg2)';
+ rh+=`<h5${rh?' style="margin-top:14px"':''}><span>市場全体の心理</span><small>${(M.asof||'').slice(5).replace('-','/')} 引け</small></h5>
+  <div class="snbig"><b style="color:${mc(M.total)}">${fmt(M.total,0)}</b><span style="color:${mc(M.total)}">${ml(M.total)}</span></div>
+  <div class="snmeter"><i style="left:${M.total==null?50:M.total}%"></i></div><div style="display:flex;justify-content:space-between;font-size:10px;color:var(--mut)"><span>恐怖 0</span><span>100 強欲</span></div>
+  <a class="jklink" style="display:inline-block;margin-top:6px" href="../sentiment.html#mk">市場の心理の詳細 ›</a>`;
+ $('sn-r').innerHTML=rh;
 })();
 /* ---------- アナリスト予想（fetch_analyst.py → fundamentals/analyst.json） ---------- */
 (function(){const A=DATA.an,card=$('ancard');if(!card||!A)return;card.hidden=false;

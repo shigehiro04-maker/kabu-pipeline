@@ -1,0 +1,285 @@
+<!doctype html><html lang="ja"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>センチメント | __SITE__</title>
+__HEAD__
+<style>
+.tabs{display:flex;gap:4px;margin-top:18px;overflow-x:auto;scrollbar-width:none}.tabs::-webkit-scrollbar{display:none}
+.tab{flex:0 0 auto;border:0;border-radius:10px 10px 0 0;padding:10px 16px 9px;font:inherit;font-size:13.5px;font-weight:700;cursor:pointer;color:var(--mut);background:color-mix(in srgb,var(--fg) 9%,var(--bg));box-shadow:inset 0 3px 0 transparent}
+.tab:hover{color:var(--fg)}.tab.on{background:var(--card);color:var(--fg);box-shadow:inset 0 3px 0 var(--fg)}
+.pane{background:var(--card);border-radius:0 14px 14px 14px;padding:14px 16px 14px}
+/* Fear & Greed 風 */
+.fgbox{border:1px solid var(--line);border-radius:14px;padding:10px 14px 12px}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:999px;padding:3px;gap:2px;margin-bottom:6px}
+.seg button{border:0;background:transparent;color:var(--fg2);border-radius:999px;padding:5px 16px;font:inherit;font-size:12.5px;font-weight:800;cursor:pointer}
+.seg button.on{background:var(--fg);color:var(--bg)}
+.tlhd{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;justify-content:space-between;margin:2px 0 8px}
+[hidden]{display:none!important}
+@media(max-width:760px){.fgbox{padding:6px 6px 8px;border-radius:10px}.seg{margin-bottom:2px}.seg button{padding:3px 12px;font-size:11.5px}.tlhd{margin:0 0 4px}}
+.fgtop{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:10px 34px;align-items:center;padding:6px 4px 4px}
+.fgg svg{display:block;width:100%;max-width:520px;margin:0 auto}
+.fgg .cap{text-align:center;font-size:11.5px;color:var(--mut);margin-top:-4px}
+.fgp h4{margin:0 0 6px;font-size:13px;color:var(--fg2)}
+.fgp .row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 2px;border-top:1px solid var(--line)}
+.fgp .row:first-of-type{border-top:0}
+.fgp .row small{display:block;font-size:11.5px;color:var(--mut)}.fgp .row b{font-size:15px;font-weight:800}
+.bdg{flex:0 0 auto;width:46px;height:46px;border-radius:50%;border:2px solid;display:grid;place-items:center;font-size:17px;font-weight:800}
+h3{font-size:14px;margin:26px 0 10px;color:var(--fg);display:flex;align-items:baseline;gap:6px 10px;flex-wrap:wrap}
+h3 small{font-weight:400;color:var(--mut);font-size:11.5px}
+.rng{display:flex;gap:4px;margin-left:auto}
+.rng button,.ck2{border:1px solid var(--line);background:transparent;color:var(--fg2);border-radius:999px;padding:3px 10px;font:inherit;font-size:12px;font-weight:700;cursor:pointer}
+.rng button.on{background:var(--fg);border-color:var(--fg);color:var(--bg)}
+.ck2{display:inline-flex;gap:5px;align-items:center;font-weight:400}
+.chartbox{position:relative}.chartbox svg{display:block;width:100%;height:auto}
+.tip{position:absolute;pointer-events:none;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:5px 8px;font-size:11.5px;white-space:nowrap;box-shadow:0 2px 8px rgba(0,0,0,.12);display:none}
+.ind{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.ic{border:1px solid var(--line);border-radius:12px;padding:12px 14px 8px}
+.ic .h{display:flex;justify-content:space-between;align-items:center;gap:8px}.ic .h b{font-size:14px}
+.pill{font-size:11.5px;font-weight:800;padding:3px 10px;border-radius:999px;color:#fff;white-space:nowrap}
+.ic .ds{font-size:11.5px;color:var(--fg2);line-height:1.6;margin:6px 0 2px}
+.ic .rw{font-size:12px;color:var(--mut);margin-bottom:2px}.ic .rw b{color:var(--fg);font-weight:800}
+.ic .lg{font-size:10.5px;color:var(--mut);display:flex;gap:10px;margin-top:2px}
+.ic svg{display:block;width:100%;height:auto}
+.ref{display:flex;flex-wrap:wrap;gap:8px 18px;font-size:12.5px;color:var(--fg2)}.ref b{font-weight:800;color:var(--fg)}
+/* ランキング */
+.ctl{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;margin-bottom:10px}
+.chip{border:1px solid var(--line);background:transparent;color:var(--fg2);border-radius:999px;padding:5px 12px;font:inherit;font-size:12.5px;font-weight:700;cursor:pointer}
+.chip small{font-weight:400;margin-left:5px;color:var(--mut)}.chip:hover{border-color:var(--fg);color:var(--fg)}
+.chip.on{background:var(--fg);border-color:var(--fg);color:var(--bg)}.chip.on small{color:var(--bg);opacity:.8}
+#q{font:inherit;font-size:13px;height:32px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--fg);padding:0 10px;width:170px}
+.ck{display:flex;gap:5px;align-items:center;font-size:12.5px;cursor:pointer}
+.tw{overflow-x:auto;-webkit-overflow-scrolling:touch;margin:0 -16px}
+table{border-collapse:collapse;width:100%;font-size:13px;white-space:nowrap}
+th,td{padding:9px 11px;text-align:right;border-top:1px solid var(--line)}
+th{font-size:11.5px;font-weight:600;color:var(--mut);cursor:pointer;user-select:none;-webkit-user-select:none;vertical-align:bottom}
+th small{display:block;font-weight:400;font-size:10.5px}
+th:hover{color:var(--fg)}th.on{color:var(--fg);font-weight:800}
+td{font-weight:600}td small{font-weight:400;font-size:11px;color:var(--mut)}
+th:first-child,td:first-child{position:sticky;left:0;z-index:1;text-align:left;background:var(--card);padding-left:16px}
+tbody tr:hover td{background:color-mix(in srgb,var(--fg) 5%,var(--card))}
+td.nm{max-width:240px;overflow:hidden;text-overflow:ellipsis}td.nm a{color:var(--fg);text-decoration:none}td.nm a:hover span{text-decoration:underline}
+td.nm b{font-weight:800;margin-right:6px}
+.u{color:var(--up)}.d{color:var(--dn)}.na{color:var(--mut);font-weight:400}
+.sb{display:inline-block;width:46px;height:7px;border-radius:2px;background:color-mix(in srgb,var(--fg) 10%,var(--card));position:relative;vertical-align:middle;margin-left:6px}
+.sb i{position:absolute;top:0;bottom:0;border-radius:2px}
+.more{display:flex;justify-content:center;padding:12px}.more button{border:1px solid var(--line);background:transparent;color:var(--fg2);border-radius:8px;padding:6px 14px;font:inherit;font-size:12.5px;cursor:pointer}
+.note{margin-top:20px;color:var(--mut);font-size:11.5px;line-height:1.75}
+@media(max-width:860px){.fgtop{grid-template-columns:1fr}.ind{grid-template-columns:1fr}}
+@media(max-width:760px){
+/* 携帯：余白を詰めて小さく（2026-12-21 利用者の依頼） */
+.wrap{padding:10px 6px 28px}header h1{font-size:19px}header .sub{font-size:11px}
+.tabs{margin-top:10px;gap:3px}.tab{padding:7px 11px 6px;font-size:12.5px}
+.pane{padding:8px 8px 10px;border-radius:0 10px 10px 10px}
+.fgtop{gap:2px;padding:0}.fgg svg{max-width:330px}.fgg .pill{font-size:12.5px!important;padding:2px 12px!important}
+.fgg .cap{font-size:10px;margin-top:3px!important}
+.fgp h4{display:none}
+#prev{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;margin-top:6px}
+.fgp .row{flex-direction:column-reverse;justify-content:flex-end;gap:3px;padding:5px 0;border:0;text-align:center}
+.fgp .row small{font-size:10px}.fgp .row b{font-size:10.5px}
+.bdg{width:34px;height:34px;font-size:13.5px;border-width:1.5px}
+h3{font-size:13px;margin:14px 0 6px}h3 small{font-size:10.5px}
+.rng{margin-left:0;gap:3px}.rng button{padding:2px 8px;font-size:11px}.ck2{font-size:11px;padding:2px 8px}
+.ind{gap:6px}.ic{padding:7px 9px 4px;border-radius:9px}.ic .h b{font-size:12.5px}
+.pill{font-size:10.5px;padding:2px 8px}.ic .ds{font-size:10.5px;line-height:1.5;margin:3px 0 1px}
+.ic .rw{font-size:11px;margin-bottom:0}.ic .lg{font-size:9.5px;margin-top:0}
+.ref{font-size:11px;gap:4px 12px}.note{font-size:10.5px;line-height:1.6;margin-top:12px}
+.ctl{gap:6px 8px;margin-bottom:6px}.chip{padding:3px 9px;font-size:11.5px}#q{width:120px;height:28px;font-size:16px}.ck{font-size:11.5px}
+.tw{margin:0 -8px}table{font-size:12px}th,td{padding:6px 7px}th{font-size:10.5px}th:first-child,td:first-child{padding-left:8px}
+td.nm{max-width:118px}td.nm b{display:block}td small{font-size:10px}.sb{width:30px}}
+</style>
+</head><body><div class="wrap">
+<header><div><h1><a href="./index.html" title="トップへ" style="text-decoration:none;color:inherit;margin-right:8px">‹</a>センチメント</h1>
+<div class="sub" id="sub"></div></div>
+<button class="btn" id="theme" type="button">明暗</button></header>
+<div class="tabs"><button class="tab" data-p="mk">市場の心理</button><button class="tab" data-p="rk">銘柄ランキング</button><button class="tab" data-p="rd">Reddit の話題</button></div>
+
+<div class="pane" id="p-mk">
+ <div class="fgbox">
+  <div class="seg" id="seg"><button type="button" data-v="ov">Overview</button><button type="button" data-v="tl">Timeline</button></div>
+  <div id="v-ov" class="fgtop">
+   <div class="fgg" id="gauge"></div>
+   <div class="fgp"><h4>これまでの値</h4><div id="prev"></div></div>
+  </div>
+  <div id="v-tl" hidden>
+   <div class="tlhd"><div class="rng" id="hrng"></div><label class="ck2"><input type="checkbox" id="hsp"> <span id="hspl">S&amp;P500</span> を重ねる</label></div>
+   <div class="chartbox" id="hist"><div class="tip" id="htip"></div></div>
+  </div>
+ </div>
+ <h3>7つの材料<small>それぞれ直近1年の中での位置（0＝最も恐怖、100＝最も強欲）。市場の心理はこの平均です</small></h3>
+ <div class="ind" id="comp"></div>
+ <h3>参考<small>市場の心理には入れていない指標</small></h3>
+ <div class="ref" id="ref"></div>
+</div>
+
+<div class="pane" id="p-rk" hidden>
+ <div class="ctl">
+  <div id="grp" style="display:flex;gap:4px;flex-wrap:wrap"></div>
+  <input id="q" type="search" placeholder="ティッカー・社名">
+  <label class="ck"><input type="checkbox" id="min5" checked> 見出し5件以上</label>
+ </div>
+ <div class="tw"><table id="tb"><thead></thead><tbody></tbody></table></div>
+ <div class="more" id="more"></div>
+</div>
+
+<div class="pane" id="p-rd" hidden>
+ <div class="tw"><table id="rt"><thead></thead><tbody></tbody></table></div>
+</div>
+
+<div class="note"><span id="note"></span> 投資判断の材料の一つとしてご覧ください。<span id="built"></span></div>
+</div>
+<script>
+const D=__DATA__,$=id=>document.getElementById(id),M=D.mkt||{},H=M.hist||{};
+/* 市場ごとの設定（make_sentiment.py の CFG。米国版・東証版で同じ型を使う） */
+const CF=Object.assign({key:'us',reddit:true,md:true,idx:'S&P500',groups:[['all','すべて']],note:'',erLabel:'決算発表文',mdLabel:'MD&A'},D.cfg||{});
+const LS=k=>(CF.key==='us'?'sent-':'sent-'+CF.key+'-')+k;   // 2つのサイトは同じドメインなので保存名を分ける
+$('note').innerHTML=CF.note;$('hspl').textContent=CF.idx;
+if(!CF.reddit){document.querySelector('.tab[data-p="rd"]').remove();$('p-rd').remove();}
+const fmt=(v,d=0)=>v==null||!isFinite(v)?'―':Number(v).toLocaleString('ja-JP',{minimumFractionDigits:d,maximumFractionDigits:d});
+const Z=[[0,25,'極度の恐怖','var(--dn)'],[25,45,'恐怖','color-mix(in srgb,var(--dn) 60%,var(--card))'],[45,55,'中立','color-mix(in srgb,var(--fg) 40%,var(--card))'],[55,75,'強欲','color-mix(in srgb,var(--up) 60%,var(--card))'],[75,100.01,'極度の強欲','var(--up)']];
+const zi=v=>v==null?2:Z.findIndex(z=>v>=z[0]&&v<z[1]);
+const lab=v=>v==null?'―':Z[zi(v)][2],zc=v=>v==null?'var(--mut)':Z[zi(v)][3];
+const col1=v=>v==null?'na':v>=0.1?'u':v<=-0.1?'d':'';
+const sg=(v,d=2)=>v==null?'<span class="na">―</span>':`<span class="${col1(v)}">${v>0?'+':v<0?'−':''}${fmt(Math.abs(v),d)}</span>`;
+$('sub').textContent=(M.asof?M.asof.replace(/-/g,'/')+' 引け時点':'')+' ・ 作成 '+(D.built||'').slice(5).replace('-','/');
+$('built').textContent=' 作成 '+D.built;
+
+/* タブ */
+const tabs=[...document.querySelectorAll('.tab')];
+const PANES=tabs.map(t=>t.dataset.p);
+function show(p){tabs.forEach(t=>t.classList.toggle('on',t.dataset.p===p));PANES.forEach(k=>$('p-'+k).hidden=k!==p);
+ try{localStorage.setItem(LS('tab'),p)}catch(e){} if(location.hash!=='#'+p)history.replaceState(null,'','#'+p);
+ if(p==='mk'&&!$('v-tl').hidden)drawHist();}
+tabs.forEach(t=>t.onclick=()=>show(t.dataset.p));
+
+/* ゲージ（Fear & Greed 風：現在の区分だけ色、区分名は弧の中、針と中央の値） */
+(function(){const g=$('gauge');if(M.total==null){g.innerHTML='<div class="na">データなし</div>';return;}
+ const W=440,Hh=276,cx=220,cy=222,R1=196,R0=122,gap=0.012,v=M.total,cur=zi(v);
+ const P=(t,r)=>{const a=Math.PI*(1-t/100);return [cx+r*Math.cos(a),cy-r*Math.sin(a)]};
+ const arc=(a,b)=>{const t0=Math.PI*(1-a/100)-gap,t1=Math.PI*(1-Math.min(b,100)/100)+gap,p=(t,r)=>[cx+r*Math.cos(t),cy-r*Math.sin(t)];
+  const [x0,y0]=p(t0,R1),[x1,y1]=p(t1,R1),[x2,y2]=p(t1,R0),[x3,y3]=p(t0,R0);
+  return `M${x0} ${y0}A${R1} ${R1} 0 0 1 ${x1} ${y1}L${x2} ${y2}A${R0} ${R0} 0 0 0 ${x3} ${y3}Z`;};
+ let s='';
+ Z.forEach((z,i)=>{const on=i===cur;
+  s+=`<path d="${arc(z[0],z[1])}" fill="${on?z[3]:'color-mix(in srgb,var(--fg) 7%,var(--card))'}" stroke="${on?'none':'var(--line)'}"/>`;
+  const m=(z[0]+Math.min(z[1],100))/2,[tx,ty]=P(m,(R0+R1)/2),two=z[2].startsWith('極度');
+  s+=`<text x="${tx}" y="${ty+(two?-2:4)}" font-size="${two?11.5:13}" font-weight="800" text-anchor="middle" fill="${on?'#fff':'var(--mut)'}">${two?'<tspan x="'+tx+'">極度の</tspan><tspan x="'+tx+'" dy="14">'+z[2].slice(3)+'</tspan>':z[2]}</text>`;});
+ [0,25,50,75,100].forEach(t=>{const [x,y]=P(t,R1+12);s+=`<text x="${x}" y="${y+4}" font-size="11" text-anchor="middle" fill="var(--mut)">${t}</text>`;});
+ for(let t=0;t<=100;t+=5){const [a,b]=P(t,R0-4),[c,d]=P(t,R0-(t%25?9:14));s+=`<line x1="${a}" y1="${b}" x2="${c}" y2="${d}" stroke="var(--mut)" stroke-width="${t%25?1:1.6}"/>`;}
+ const [nx,ny]=P(v,R0-2),[bx1,by1]=P(v+50,10),[bx2,by2]=P(v-50,10);  // 針は区分名にかからない長さ
+ s+=`<path d="M${nx} ${ny}L${bx1} ${by1}L${bx2} ${by2}Z" fill="var(--fg)"/>`;
+ s+=`<circle cx="${cx}" cy="${cy}" r="46" fill="var(--card)" stroke="var(--fg)" stroke-width="3"/>`;
+ s+=`<text x="${cx}" y="${cy+12}" font-size="38" font-weight="800" text-anchor="middle" fill="var(--fg)">${fmt(v)}</text>`;
+ g.innerHTML=`<svg viewBox="0 0 ${W} ${Hh}">${s}</svg><div style="text-align:center;margin-top:2px"><span class="pill" style="background:${zc(v)};font-size:14px;padding:4px 16px">${lab(v)}</span></div><div class="cap" style="margin-top:6px">市場の心理（0＝極度の恐怖 〜 100＝極度の強欲）・${(M.asof||'').replace(/-/g,'/')} 引け</div>`;
+ const nm={'前日':'前日の終値','1週間前':'1週間前','1か月前':'1か月前','1年前':'1年前'};
+ $('prev').innerHTML=Object.entries(M.prev||{}).map(([k,x])=>`<div class="row"><div><small>${nm[k]||k}</small><b style="color:${zc(x)}">${lab(x)}</b></div><div class="bdg" style="border-color:${zc(x)};color:${zc(x)}">${fmt(x)}</div></div>`).join('');
+})();
+
+/* 推移（区分の帯つき・期間の切り替え・指数を重ねる） */
+const RNG=[['1か月',21],['3か月',63],['6か月',126],['1年',252],['全期間',1e9]];let RN=252;try{RN=+localStorage.getItem(LS('rng'))||252}catch(e){}
+$('hrng').innerHTML=RNG.map(([t,n])=>`<button type="button" data-n="${n}">${t}</button>`).join('');
+$('hrng').onclick=e=>{const b=e.target.closest('button');if(!b)return;RN=+b.dataset.n;try{localStorage.setItem(LS('rng'),RN)}catch(x){}drawHist();};
+$('hsp').onchange=drawHist;
+function drawHist(){if(!H.d)return;[...$('hrng').children].forEach(b=>b.classList.toggle('on',+b.dataset.n===RN));
+ const n=H.d.length,k0=Math.max(0,n-RN),d=H.d.slice(k0),t=H.total.slice(k0),sp=(H.sp||[]).slice(k0),showSp=$('hsp').checked;
+ const box=$('hist'),W=Math.max(320,box.clientWidth||700),Hh=W<500?160:240,pl=4,pr=showSp?(W<500?44:58):(W<500?64:82),pt=8,pb=24;
+ const X=i=>pl+(W-pl-pr)*i/Math.max(1,d.length-1),Y=v=>pt+(Hh-pt-pb)*(1-v/100);
+ let s='';
+ Z.forEach(z=>{s+=`<rect x="${pl}" y="${Y(Math.min(z[1],100))}" width="${W-pl-pr}" height="${Y(z[0])-Y(Math.min(z[1],100))}" fill="${z[3]}" opacity=".13"/>`;
+  if(!showSp)s+=`<text x="${W-pr+5}" y="${(Y(z[0])+Y(Math.min(z[1],100)))/2+4}" font-size="${W<500?9.5:10.5}" fill="var(--mut)">${z[2]}</text>`;});
+ [0,25,50,75,100].forEach(v=>s+=`<line x1="${pl}" x2="${W-pr}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--line)" stroke-width="${v%50?0.6:1}"/>`);
+ if(showSp){const spv=sp.filter(v=>v!=null),lo=Math.min(...spv),hi=Math.max(...spv),YS=v=>pt+(Hh-pt-pb)*(1-(v-lo)/(hi-lo||1));
+  s+=`<polyline fill="none" stroke="var(--mut)" stroke-width="1.3" points="${sp.map((v,i)=>v==null?'':X(i)+','+YS(v)).join(' ')}"/>`;
+  s+=`<text x="${W-pr+6}" y="${YS(hi)+4}" font-size="10" fill="var(--mut)">${fmt(hi)}</text><text x="${W-pr+6}" y="${YS(lo)+4}" font-size="10" fill="var(--mut)">${fmt(lo)}</text>`;}
+ s+=`<polyline fill="none" stroke="var(--fg)" stroke-width="2" stroke-linejoin="round" points="${t.map((v,i)=>v==null?'':X(i)+','+Y(v)).join(' ')}"/>`;
+ const last=t.length-1;s+=`<circle cx="${X(last)}" cy="${Y(t[last])}" r="4" fill="${zc(t[last])}" stroke="var(--card)" stroke-width="1.5"/>`;
+ const step=Math.max(1,Math.ceil(d.length/(W<520?4:6)));for(let i=0;i<d.length;i+=step)s+=`<text x="${X(i)}" y="${Hh-6}" font-size="10" text-anchor="${i?'middle':'start'}" fill="var(--mut)">${RN<=126?d[i].slice(5).replace('-','/'):d[i].slice(2,7).replace('-','/')}</text>`;
+ s+=`<line id="hcur" x1="0" x2="0" y1="${pt}" y2="${Hh-pb}" stroke="var(--fg)" stroke-dasharray="3 3" opacity="0"/><rect id="hov" x="${pl}" y="${pt}" width="${W-pl-pr}" height="${Hh-pt-pb}" fill="transparent"/>`;
+ const tip=$('htip');box.querySelector('svg')?.remove();box.insertAdjacentHTML('afterbegin',`<svg viewBox="0 0 ${W} ${Hh}">${s}</svg>`);
+ const sv=box.querySelector('svg'),cur=sv.querySelector('#hcur');
+ const mv=e=>{const r=sv.getBoundingClientRect(),px=(e.touches?e.touches[0].clientX:e.clientX)-r.left,x=px*W/r.width,i=Math.max(0,Math.min(d.length-1,Math.round((x-pl)/(W-pl-pr)*(d.length-1))));
+  cur.setAttribute('x1',X(i));cur.setAttribute('x2',X(i));cur.setAttribute('opacity',.6);
+  tip.style.display='block';tip.innerHTML=`${d[i].replace(/-/g,'/')}　<b style="color:${zc(t[i])}">${fmt(t[i])} ${lab(t[i])}</b>${showSp&&sp[i]!=null?'　'+CF.idx+' '+fmt(sp[i],0):''}`;
+  const tl=Math.min(r.width-tip.offsetWidth-4,Math.max(4,px+12));tip.style.left=tl+'px';tip.style.top='6px';};
+ sv.querySelector('#hov').addEventListener('mousemove',mv);sv.querySelector('#hov').addEventListener('touchmove',mv,{passive:true});
+ sv.querySelector('#hov').addEventListener('mouseleave',()=>{tip.style.display='none';cur.setAttribute('opacity',0);});
+}
+window.addEventListener('resize',()=>{if(!$('p-mk').hidden&&!$('v-tl').hidden)drawHist();});
+/* Overview / Timeline の切り替え（選んだ方を覚える） */
+let VW='ov';try{VW=localStorage.getItem(LS('view'))||'ov'}catch(e){}
+{const q=new URLSearchParams(location.search).get('view');if(q==='ov'||q==='tl')VW=q;}  // ?view=tl で Timeline を開く
+function setView(v){VW=v;[...$('seg').children].forEach(b=>b.classList.toggle('on',b.dataset.v===v));
+ $('v-ov').hidden=v!=='ov';$('v-tl').hidden=v!=='tl';try{localStorage.setItem(LS('view'),v)}catch(e){}
+ if(v==='tl')drawHist();}
+$('seg').onclick=e=>{const b=e.target.closest('button');if(b)setView(b.dataset.v);};
+setView(VW);
+
+/* 7つの材料（グラフの描き方は各材料の chart に書く：lines の s は hist の中の系列名、例 "sp"・"r.above50"） */
+(function(){const N=252,n=(H.d||[]).length,k0=Math.max(0,n-N),dd=(H.d||[]).slice(k0),cut=a=>(a||[]).slice(k0);
+ const get=p=>p.split('.').reduce((o,k)=>o==null?undefined:o[k],H);
+ const COL={fg:'var(--fg)',mut:'var(--mut)',up:'var(--up)',dn:'var(--dn)'};
+ function chart(lines,o={}){const W=420,Hh=innerWidth<=760?108:130,pl=4,pr=58,pt=6,pb=18,all=lines.flatMap(l=>l.v.filter(v=>v!=null)).concat(o.ref!=null?[o.ref]:[]);
+  if(!all.length)return '';
+  let lo=Math.min(...all),hi=Math.max(...all);if(o.lo!=null)lo=Math.min(lo,o.lo);if(o.hi!=null)hi=Math.max(hi,o.hi);const pad=(hi-lo)*.06||1;lo-=pad;hi+=pad;
+  const X=i=>pl+(W-pl-pr)*i/Math.max(1,dd.length-1),Y=v=>pt+(Hh-pt-pb)*(1-(v-lo)/(hi-lo));let s='';
+  if(o.ref!=null)s+=`<line x1="${pl}" x2="${W-pr}" y1="${Y(o.ref)}" y2="${Y(o.ref)}" stroke="var(--mut)" stroke-dasharray="3 3"/><text x="${W-pr+4}" y="${Y(o.ref)+3}" font-size="9.5" fill="var(--mut)">${o.refl||fmt(o.ref,o.d||0)}</text>`;
+  lines.forEach(l=>{if(l.bar){const bw=(W-pl-pr)/dd.length;s+=l.v.map((v,i)=>v?`<rect x="${X(i)-bw/2}" width="${Math.max(bw,1)}" y="${Math.min(Y(0),Y(v))}" height="${Math.abs(Y(v)-Y(0))}" fill="${l.c==='sign'?(v>0?COL.up:COL.dn):l.c}"/>`:'').join('');return;}
+   s+=`<polyline fill="none" stroke="${l.c}" stroke-width="${l.w||1.6}" ${l.dash?'stroke-dasharray="4 3"':''} points="${l.v.map((v,i)=>v==null?'':X(i)+','+Y(v)).join(' ')}"/>`;});
+  s+=`<text x="${W-pr+4}" y="${pt+8}" font-size="9.5" fill="var(--mut)">${fmt(hi-pad,o.d||0)}${o.u||''}</text><text x="${W-pr+4}" y="${Hh-pb}" font-size="9.5" fill="var(--mut)">${fmt(lo+pad,o.d||0)}${o.u||''}</text>`;
+  for(let i=0;i<dd.length;i+=Math.ceil(dd.length/4))s+=`<text x="${X(i)}" y="${Hh-4}" font-size="9.5" text-anchor="${i?'middle':'start'}" fill="var(--mut)">${dd[i].slice(2,7).replace('-','/')}</text>`;
+  return `<svg viewBox="0 0 ${W} ${Hh}">${s}</svg>`;}
+ $('comp').innerHTML=(M.comp||[]).map(c=>{const g=c.chart||{};let svg='';
+  if(g.lines){const lines=g.lines.map(l=>({v:cut(get(l.s)||[]).map(v=>v==null?null:(l.neg?-v:v)*(l.mul||1)),c:l.c==='sign'?'sign':(COL[l.c]||l.c),dash:l.dash,bar:l.bar}));
+   let ref=g.ref,refl=g.refl;
+   if(ref==='avg'){const a=lines[0].v.filter(v=>v!=null);ref=a.reduce((x,y)=>x+y,0)/Math.max(1,a.length);refl='平均'+fmt(ref,g.d||0);}
+   svg=chart(lines,{ref,refl,lo:g.lo,hi:g.hi,u:g.u,d:g.d});}
+  return `<div class="ic"><div class="h"><b>${c.t}</b><span class="pill" style="background:${zc(c.s)}">${lab(c.s)}　${fmt(c.s)}</span></div>
+  <div class="ds">${c.desc||''}</div><div class="rw">いま：<b>${c.raw}</b></div>${svg}<div class="lg">${g.leg||''}</div></div>`;}).join('');
+ // 参考の指標：refs（[{t,v,d,note}]）。古い形（米国版の ref）にも対応
+ let refs=M.refs;
+ if(!refs&&M.ref){const r=M.ref,term=r.vix_term;refs=[{t:'VIX期間構造（VIX÷VIX3M）',v:term,d:2,note:term==null?'':term>1?'1超＝目先の不安が強い（逆転）':'1未満＝平常（順イールド）'},
+  {t:'VIX9D',v:r.vix9d,d:1},{t:'VIX',v:r.vix,d:1},{t:'VIX3M',v:r.vix3m,d:1},{t:'SKEW',v:r.skew,d:1,note:'急落への備え（高いほど警戒）'}];}
+ $('ref').innerHTML=(refs||[]).map(x=>`<div>${x.t} <b>${fmt(x.v,x.d||0)}${x.u||''}</b>${x.note?' <small class="na">'+x.note+'</small>':''}</div>`).join('');
+})();
+
+/* 銘柄ランキング */
+const R=D.rows||[];// [code,name,n7avg,n7,pos,neg,wchg,rdM,rdRank,er,erChg,md,mdChg,lists,built]
+const GR=CF.groups.concat(CF.reddit?[['reddit','Reddit で話題']]:[]);
+let G=(CF.groups[1]||CF.groups[0])[0],SK=2,SD=-1,LIM=200;try{G=localStorage.getItem(LS('grp'))||G}catch(e){}
+if(!GR.some(g=>g[0]===G))G=GR[0][0];
+const inG=r=>G==='all'||(G==='reddit'?r[7]!=null:(r[13]||'').split(',').includes(G));
+$('grp').innerHTML=GR.map(([k,t])=>`<button class="chip" data-g="${k}">${t}<small>${R.filter(r=>k==='all'||(k==='reddit'?r[7]!=null:(r[13]||'').split(',').includes(k))).length}</small></button>`).join('');
+$('grp').onclick=e=>{const b=e.target.closest('.chip');if(!b)return;G=b.dataset.g;try{localStorage.setItem(LS('grp'),G)}catch(x){}LIM=200;draw();};
+$('q').oninput=()=>{LIM=200;draw()};$('min5').onchange=()=>{LIM=200;draw()};
+function bar(v){if(v==null)return '';const x=Math.max(-1,Math.min(1,v));return `<span class="sb"><i style="left:${x<0?50+x*50:50}%;width:${Math.abs(x)*50}%;background:${x<0?'var(--dn)':'var(--up)'}"></i></span>`;}
+const COLS=[['銘柄','',0,r=>`<td class="nm"><a href="./one/${r[0]}.html"><b>${r[0]}</b><span>${r[1]}</span></a></td>`],
+ ['ニュース','7日平均',2,r=>`<td>${sg(r[2])}${bar(r[2])}</td>`],
+ ['件数','強気・弱気',3,r=>`<td>${r[3]||'<span class="na">0</span>'} <small><span class="u">${r[4]}</span>・<span class="d">${r[5]}</span></small></td>`],
+ ['前週比','',6,r=>`<td>${sg(r[6])}</td>`]]
+ .concat(CF.reddit?[['Reddit','言及数',7,r=>`<td>${r[7]==null?'<span class="na">―</span>':fmt(r[7])+' <small>'+r[8]+'位</small>'}</td>`]]:[])
+ .concat([[CF.erLabel,'論調',9,r=>`<td>${sg(r[9])}</td>`],['変化','前回比',10,r=>`<td>${sg(r[10])}</td>`],
+  [CF.mdLabel,'論調',11,r=>`<td>${sg(r[11])}</td>`],['変化','前回比',12,r=>`<td>${sg(r[12])}</td>`]]);
+if(!CF.md)COLS.splice(-2,2);   // 東証版は決算短信だけ（MD&A に当たるものは同じ書類）
+function draw(){[...$('grp').children].forEach(b=>b.classList.toggle('on',b.dataset.g===G));
+ const q=$('q').value.trim().toLowerCase(),m5=$('min5').checked;
+ let L=R.filter(r=>inG(r)&&(!q||r[0].toLowerCase().startsWith(q)||r[1].toLowerCase().includes(q))&&(!m5||G==='reddit'||r[3]>=5));
+ L.sort((a,b)=>{const x=a[SK],y=b[SK];if(SK===0)return SD*(x<y?-1:x>y?1:0);if(x==null)return 1;if(y==null)return -1;return SD*(x-y);});
+ $('tb').querySelector('thead').innerHTML='<tr>'+COLS.map(([t,s,k])=>`<th data-k="${k}" class="${k===SK?'on':''}">${t}${k===SK?(SD<0?' ▼':' ▲'):''}${s?'<small>'+s+'</small>':''}</th>`).join('')+'</tr>';
+ $('tb').querySelector('tbody').innerHTML=L.slice(0,LIM).map(r=>'<tr>'+COLS.map(c=>c[3](r)).join('')+'</tr>').join('')||`<tr><td class="na" colspan="${COLS.length}">該当なし</td></tr>`;
+ $('more').innerHTML=L.length>LIM?`<button type="button">残り ${L.length-LIM} 件を表示</button>`:'';
+ const mb=$('more').querySelector('button');if(mb)mb.onclick=()=>{LIM+=500;draw()};}
+$('tb').querySelector('thead').onclick=e=>{const th=e.target.closest('th');if(!th)return;const k=+th.dataset.k;if(k===SK)SD=-SD;else{SK=k;SD=k===0?1:-1;}draw();};
+draw();
+
+/* Reddit（米国版だけ） */
+if(CF.reddit)(function(){const L=M.reddit||[],have=new Set(R.map(r=>r[0]));
+ $('rt').querySelector('thead').innerHTML='<tr><th>銘柄</th><th>順位<small>24時間前</small></th><th>言及数<small>24時間前</small></th><th>賛成数</th></tr>';
+ $('rt').querySelector('tbody').innerHTML=L.map(x=>{const ch=x.mentions_24h_ago?(x.mentions/x.mentions_24h_ago-1)*100:null;
+  const nm=(x.name||'').replace(/&amp;/g,'&');
+  return `<tr><td class="nm">${have.has(x.ticker)?`<a href="./one/${x.ticker}.html"><b>${x.ticker}</b><span>${nm}</span></a>`:`<b>${x.ticker}</b><span>${nm}</span>`}</td>
+  <td>${x.rank} <small>${x.rank_24h_ago??'―'}位</small></td><td>${fmt(x.mentions)} <small>${x.mentions_24h_ago??'―'}${ch==null?'':' <span class="'+(ch>0?'u':'d')+'">'+(ch>0?'+':'')+fmt(ch)+'%</span>'}</small></td><td>${fmt(x.upvotes)}</td></tr>`}).join('');
+})();
+
+/* 最初の付箋（最後に置く：グラフの関数が揃ってから） */
+let first=(location.hash||'').slice(1);if(!PANES.includes(first)){try{first=localStorage.getItem(LS('tab'))}catch(e){}}
+show(PANES.includes(first)?first:'mk');
+</script>
+</body></html>

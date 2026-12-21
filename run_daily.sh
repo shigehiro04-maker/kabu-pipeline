@@ -189,6 +189,9 @@ if [ "$(date +%u)" = "3" ]; then CO_AGE=6; else CO_AGE=9999; fi
   || echo "[$(date '+%F %T')] 同業他社（Yahoo）の取得に失敗（logs/company_info.log）" >> logs/run_daily.log
 "$PY" make_company_links.py --market jp >> logs/company_info.log 2>&1 \
   || echo "[$(date '+%F %T')] 会社情報の作成に失敗（logs/company_info.log）" >> logs/run_daily.log
+# センチメントの銘柄ごとの要約（ダッシュボードのカード用。ニュース・決算短信はクラウドの jp_sentiment.yml が作る。2026-12-21）
+"$PY" sentiment/make_sentiment.py >> logs/sentiment.log 2>&1 \
+  || echo "[$(date '+%F %T')] センチメントの要約の作成に失敗（logs/sentiment.log）" >> logs/run_daily.log
 "$PY" make_one_screen.py >> logs/one_screen.log 2>&1 \
   || echo "[$(date '+%F %T')] 株式分析ダッシュボードの再生成に失敗（logs/one_screen.log）" >> logs/run_daily.log
 
@@ -246,6 +249,12 @@ retry_step "ドル円ページの更新に失敗" bash "$DIR/run_usdjpy.sh"
 retry_step "株価指数ダッシュボードの更新に失敗" bash "$DIR/株価指数/run_indices.sh"
 retry_step "セクターローテーションの更新に失敗" sh -c "\"$PY\" sector_rotation/sector_rotation.py >> logs/sector.log 2>&1"
 retry_step "マネーフローの更新に失敗" bash "$DIR/run_moneyflow.sh"
+
+# 3b-7b) 市場の心理（Fear & Greed 風。TOPIX・日経VI・需給を使うので株価指数の更新の後。通信なし・数十秒）とセンチメントのページ（2026-12-21）
+"$PY" sentiment/jp_fetch_market_sentiment.py >> logs/sentiment.log 2>&1 \
+  || echo "[$(date '+%F %T')] 市場の心理の計算に失敗（logs/sentiment.log）" >> logs/run_daily.log
+"$PY" sentiment/make_sentiment.py >> logs/sentiment.log 2>&1 \
+  || echo "[$(date '+%F %T')] センチメントのページの作成に失敗（logs/sentiment.log）" >> logs/run_daily.log
 
 # 3b-2) 監視銘柄の初期設定の一覧表＝指数の採用銘柄（日経225・TOPIX・読売333。入れ替えを自動で反映。数秒）
 "$PY" fetch_index_members.py >> logs/index_members.log 2>&1 \

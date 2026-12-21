@@ -127,6 +127,23 @@ jobs:
           rm -f logs/cloud_result.env logs/cloud_notify.txt
           rmdir logs/run_daily.lock 2>/dev/null || true
 
+      - name: センチメントのデータを取り出す（jp_sentiment.yml が保存したもの）
+        continue-on-error: true
+        run: |
+          W="$RUNNER_TEMP/sent"; mkdir -p "$W"
+          if gh release download jp-sentiment -R "$GITHUB_REPOSITORY" -p sentiment_latest.enc -D "$W"; then
+            OPENSSL=/opt/homebrew/opt/openssl@3/bin/openssl
+            [ -x "$OPENSSL" ] || OPENSSL=/usr/local/opt/openssl@3/bin/openssl
+            [ -x "$OPENSSL" ] || OPENSSL=$(command -v openssl)
+            mkdir -p data
+            # 市場の心理（market_*）はこの日次更新で作り直すので、ニュース・決算短信だけ使う
+            "$OPENSSL" enc -d -aes-256-cbc -pbkdf2 -iter 200000 -pass env:KABU_STATE_PASS < "$W/sentiment_latest.enc" \
+              | tar -xzf - -C data sentiment/news sentiment/filings 2>/dev/null || true
+            echo "センチメント: ニュース $(ls data/sentiment/news 2>/dev/null | wc -l) 銘柄・決算短信 $(ls data/sentiment/filings 2>/dev/null | wc -l) 銘柄"
+          else
+            echo "センチメントのデータがまだありません"
+          fi
+
       - name: 公開中のサイトを取り出す
         env:
           DEPLOY_KEY: ${{ secrets.PAGES_DEPLOY_KEY }}

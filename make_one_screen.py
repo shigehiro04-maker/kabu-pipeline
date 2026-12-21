@@ -280,7 +280,15 @@ def build(code, T):
                   frev=g("予想_売上高"), fop=g("予想_営業利益"), fodp=g("予想_経常利益"), fpbt=g("予想_税引前利益"),
                   fni=g("予想_純利益"), fdps=g("予想_年間配当"), fdate=k.get("予想修正日", ""),
                   rl=revenue_label(k.get("要素", "")))
-    return dict(info=info, px=px, fy=fy, extra=extra, kb=kb, ks=ks, srow=T["sigrows"].get(code), smeta=T["sigmeta"], jk=jk, val=vl, shape=shape, an=an, co=co_block(code, T),
+    # センチメント（sentiment/make_sentiment.py → data/sentiment/per/<コード>.json。2026-12-21 追加、米国版と同じ）
+    sn = None
+    try:
+        p = BASE / "data" / "sentiment" / "per" / f"{code}.json"
+        if p.exists():
+            sn = json.loads(p.read_text(encoding="utf-8"))
+    except Exception:
+        sn = None
+    return dict(info=info, px=px, fy=fy, extra=extra, kb=kb, ks=ks, srow=T["sigrows"].get(code), smeta=T["sigmeta"], jk=jk, val=vl, shape=shape, an=an, co=co_block(code, T), sn=sn,
                 gen=datetime.datetime.now().strftime("%Y-%m-%d %H:%M"))
 
 
