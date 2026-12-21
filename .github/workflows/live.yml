@@ -31,7 +31,9 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     env:
-      MARKETS: ${{ inputs.markets || 'jp,us' }}
+      # 2026-12-21：どちらの市場が動いていても両サイトを更新する（東証版の米国の指数・米国版の日本の指数も15分ごと）。
+      #   起動元（Cloudflare）が渡す markets は使わない。時間外の判断は fetch_live.py がする
+      MARKETS: 'jp,us'
       FORCE: ${{ inputs.force && '--force' || '' }}
     steps:
       - uses: actions/checkout@v4

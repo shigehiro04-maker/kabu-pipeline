@@ -1,13 +1,18 @@
 #!/usr/bin/env python3
-"""主要指数の「いまの値」を取り直して公開する（取引時間中に15分おき。2026-11-24 作成。東証版・米国版で同じファイル）
+"""主要指数の「いまの値」を取り直して公開する（15分おき。2026-11-24 作成。東証版・米国版で同じファイル）
 
-フォルダ名で市場を切り替える（~/米国株分析＝米国、それ以外＝東証）。
-- Yahoo（yfinance・無料）から指数の最新値と前日終値だけを取り、data/charts/live_indices.json に書く。
-- そのファイルだけを GitHub Pages のリポジトリに送る（gh api。サイト全体は公開し直さない）。
-- 取引時間外は何もしないで終わる。米国＝米東部時間の平日 9:25〜16:20（夏時間・冬時間は自動）、
-  東証＝日本時間の平日 9:00〜15:40（祝日は日経平均の日足に当日が無いので送らない）。
-- --force で時間外も実行。--no-push で送らずにファイルだけ作る（確認用）。
-ページ側は add_live.py（このファイルの日付がページの株価データの日付より新しいときだけ値を書き換える）。
+フォルダ名で公開先を切り替える（~/米国株分析＝米国版 us-charts、それ以外＝東証版 kabu-charts）。
+2026-12-21：東証版・米国版とも、主要指数ダッシュボードの全指数を取り、動いているものは全部15分ごとに出すように変更
+（利用者の依頼：東証版を開くと米国の指標が、米国版を開くと東証の指標が止まっていた）。値ごとに属する取引日（"day"）を持つ。
+- 日本の指数（日経平均・TOPIX・日経平均VI）：東証の取引時間（日本時間 平日 9:00〜15:40）は Yahoo の現在値。
+  それ以外で米国の先物が動いている間は、日経平均だけ CME の日経平均先物（NIY=F・円建て）の「東証の大引けからの値動き」を
+  日経平均の終値に掛けた換算値（"fut": true。属する日は次の東証の取引日）。TOPIX・日経平均VI は終値のまま。
+- 米国の指数・金利・VIX：米国の取引時間（米東部 平日 9:25〜16:20）は Yahoo の現在値。時間外（先物が動いている間＝
+  米東部 日曜18:00〜金曜17:00、毎日17:00〜18:00は休み）は、ダウ・S&P500・NASDAQ100 を先物（YM=F・ES=F・NQ=F）の
+  前日比で終値から換算（"fut": true。属する日は trade_day）。NASDAQ総合・SOX・ラッセル2000・VIX・10年金利は終値のまま。
+- ドル円・原油・金・ビットコイン：どちらかの市場が動いている間はいつでも現在値。
+- どの市場も動いていないとき（土日など）は何もしない。--force で時間外も実行。--no-push で送らずにファイルだけ作る。
+ページ側は add_live.py（各値の "day" がページのその指数の最終日より新しいときだけ書き換える）。
 """
 import base64, csv, datetime, json, subprocess, sys
 from pathlib import Path
@@ -19,24 +24,21 @@ OUT = SITE / "live_indices.json"
 JST = ZoneInfo("Asia/Tokyo")
 US = BASE.name == "米国株分析"
 
+REPO = "shigehiro04-maker/us-charts" if US else "shigehiro04-maker/kabu-charts"
+NYT = ZoneInfo("America/New_York")
+JPK = {"nikkei225": "^N225", "topix": "1306.T", "nikkei_vi": "^NKVI.OS"}
+USK = {"dow": "^DJI", "sp500": "^GSPC", "nasdaq": "^IXIC", "ndx": "^NDX", "sox": "^SOX", "rut": "^RUT",
+       "vix": "^VIX", "us10y": "^TNX"}
+H24 = {"usdjpy": "JPY=X", "wti": "CL=F", "gold": "GC=F", "btc": "BTC-USD"}
 if US:
-    REPO, TZ = "shigehiro04-maker/us-charts", ZoneInfo("America/New_York")
-    OPEN, CLOSE = (9, 25), (16, 20)
-    # make_market.py のタイルと同じ12枚
-    KEYS = {"dow": "^DJI", "sp500": "^GSPC", "nasdaq": "^IXIC", "ndx": "^NDX", "sox": "^SOX", "rut": "^RUT",
-            "vix": "^VIX", "us10y": "^TNX", "usdjpy": "JPY=X", "wti": "CL=F", "gold": "GC=F", "btc": "BTC-USD"}
-else:
-    REPO, TZ = "shigehiro04-maker/kabu-charts", JST
-    OPEN, CLOSE = (9, 0), (15, 40)
-    # 東京の取引時間に動くものだけ（米国の指数・金利・VIXは東京時間に新しい値が無いので今の表示のまま）
-    # TOPIX は Yahoo(米) に無いので、Yahoo!ファイナンス（日本）の現在値を使う（2026-11-25〜。取れないときは ETF（1306.T）の前日比で前日の TOPIX 終値を換算）
-    # 日経平均VI は Yahoo の ^NKVI.OS（前日終値が日経の公式CSVと一致することを確認、2026-11-24）
-    KEYS = {"nikkei225": "^N225", "topix": "1306.T", "nikkei_vi": "^NKVI.OS", "usdjpy": "JPY=X", "wti": "CL=F", "gold": "GC=F", "btc": "BTC-USD"}
-
+    JPK.pop("topix")           # 米国版の主要指数ダッシュボードには TOPIX が無い
+KEYS = {**JPK, **USK, **H24}
+EXT_FUT = {"dow": "YM=F", "sp500": "ES=F", "ndx": "NQ=F"}   # 米国の時間外：指数 → 先物
+NK_FUT = "NIY=F"                                             # 東証の時間外：日経平均 → CME 日経平均先物（円建て）
+TZ = NYT if US else JST
 
 DAILY_PREV = ("JPY=X", "BTC-USD")   # 日足の1本前の終値
 FUT_PREV = ("CL=F", "GC=F")         # 先物：取引所の区切り（米東部 17:00）より前の最後の値（＝前日の清算に近い終値）
-NYT = ZoneInfo("America/New_York")
 
 
 def fut_prev(yf, sym):
@@ -51,11 +53,98 @@ def fut_prev(yf, sym):
     return float(h.iloc[-1]) if len(h) else float("nan")
 
 
-def in_session(now):
+def _within(now, o, c):
     if now.weekday() >= 5:
         return False
     t = now.hour * 60 + now.minute
-    return OPEN[0] * 60 + OPEN[1] <= t <= CLOSE[0] * 60 + CLOSE[1]
+    return o[0] * 60 + o[1] <= t <= c[0] * 60 + c[1]
+
+
+def jp_session(jst):
+    return _within(jst, (9, 0), (15, 40))
+
+
+def us_session(ny):
+    return _within(ny, (9, 25), (16, 20))
+
+
+def in_extended(now):
+    """米国の時間外で先物が動いている間（now は米東部時間）。日曜18:00〜金曜17:00、毎日17:00〜18:00は休み"""
+    wd, h = now.weekday(), now.hour
+    if wd == 5:                     # 土曜
+        return False
+    if wd == 6:                     # 日曜は 18:00 から
+        return h >= 18
+    if h == 17:                     # 毎日の休み
+        return False
+    if wd == 4 and h >= 17:         # 金曜は 17:00 まで
+        return False
+    return True
+
+
+def trade_day(now):
+    """時間外の値が属する取引日（米東部 16:00 以降と日曜は次の平日）"""
+    d = now.date()
+    if now.weekday() >= 5 or now.hour >= 16:
+        d += datetime.timedelta(days=1)
+        while d.weekday() >= 5:
+            d += datetime.timedelta(days=1)
+    return d.strftime("%Y-%m-%d")
+
+
+def next_jp_day(jst):
+    """東証の時間外の値が属する取引日（15:40 以降と土日は次の平日。祝日は考えない）"""
+    d = jst.date()
+    if jst.weekday() >= 5 or jst.hour * 60 + jst.minute > 15 * 60 + 40:
+        d += datetime.timedelta(days=1)
+        while d.weekday() >= 5:
+            d += datetime.timedelta(days=1)
+    return d.strftime("%Y-%m-%d")
+
+
+def fut_tile(base, close, fsym):
+    diff = close - base
+    return {"close": round(close, 4), "prev": round(base, 4), "chg": round(diff / base * 100, 4),
+            "dir": 1 if diff > 0 else -1 if diff < 0 else 0, "nd": 2, "suf": "", "csuf": "%",
+            "fut": True, "fsym": fsym}
+
+
+def fetch_us_ext():
+    """米国の時間外：ダウ・S&P500・NASDAQ100 は先物の前日比で終値から換算"""
+    import yfinance as yf
+    tiles = {}
+    for k, fsym in EXT_FUT.items():
+        try:
+            base = float(yf.Ticker(KEYS[k]).fast_info["last_price"])      # 指数の直近の終値（時間外は動かない）
+            flast = float(yf.Ticker(fsym).fast_info["last_price"])
+            fprev = fut_prev(yf, fsym)
+        except Exception as ex:
+            print(f"  {k}（{fsym}）取れませんでした: {ex}")
+            continue
+        if base > 0 and flast > 0 and fprev > 0:
+            tiles[k] = fut_tile(base, base * flast / fprev, fsym)
+    return tiles
+
+
+def fetch_nk_ext():
+    """東証の時間外：日経平均を CME 日経平均先物（NIY=F）の「日経平均の大引け（15:30）時点からの値動き」で換算"""
+    import yfinance as yf
+    try:
+        d = yf.Ticker("^N225").history(period="10d", interval="1d")["Close"].dropna()
+        base, bday = float(d.iloc[-1]), d.index[-1].date()
+        f = yf.Ticker(NK_FUT).history(period="5d", interval="5m")["Close"].dropna()
+        cut = datetime.datetime.combine(bday, datetime.time(15, 30), JST)
+        fb = f[f.index <= cut]
+        if not len(fb) or not len(f) or f.index[-1] <= cut:
+            print(f"  nikkei225（{NK_FUT}）大引け後の先物の値がありません")
+            return {}
+        fprev, flast = float(fb.iloc[-1]), float(f.iloc[-1])
+    except Exception as ex:
+        print(f"  nikkei225（{NK_FUT}）取れませんでした: {ex}")
+        return {}
+    if not (base > 0 and fprev > 0 and flast > 0):
+        return {}
+    return {"nikkei225": fut_tile(base, base * flast / fprev, NK_FUT)}
 
 
 def topix_prev(today):
@@ -73,10 +162,12 @@ def topix_prev(today):
     return last
 
 
-def fetch(today):
+def fetch(today, only=None):
     import yfinance as yf
     tiles = {}
     for k, sym in KEYS.items():
+        if only is not None and k not in only:
+            continue
         try:
             fi = yf.Ticker(sym).fast_info
             last = float(fi["last_price"])
@@ -146,24 +237,55 @@ def push(text):
 
 def main():
     force, nopush = "--force" in sys.argv, "--no-push" in sys.argv
-    now = datetime.datetime.now(TZ)
-    today = now.strftime("%Y-%m-%d")
-    if not force and not in_session(now):
+    jst, ny = datetime.datetime.now(JST), datetime.datetime.now(NYT)
+    jp_on = jp_session(jst)
+    if jp_on and not force and not jp_trading_today(jst.strftime("%Y-%m-%d")):
+        print(f"{jst:%m/%d %H:%M} 東証は休場のようです（日本の指数は先物換算か終値のまま）")
+        jp_on = False
+    us_on = us_session(ny)
+    us_ext = not us_on and in_extended(ny)
+    if not force and not (jp_on or us_on or us_ext):
         return
-    jst = datetime.datetime.now(JST)
-    if not US and not force and not jp_trading_today(today):
-        print(f"{jst:%m/%d %H:%M} 東証は休場のようなので送りません")
-        return
-    tiles = fetch(today)
-    if len(tiles) < len(KEYS) // 2:
+    tiles, notes = {}, []
+    # 日本の指数
+    jday = jst.strftime("%Y-%m-%d")
+    if jp_on or force:
+        for k, v in fetch(jday, only=tuple(JPK)).items():
+            tiles[k] = dict(v, day=jday)
+        notes.append("東証")
+    elif us_on or us_ext:
+        for k, v in fetch_nk_ext().items():
+            tiles[k] = dict(v, day=next_jp_day(jst))
+        notes.append("日経先物")
+    # 米国の指数・金利・VIX
+    if us_on or (force and not us_ext):
+        uday = ny.strftime("%Y-%m-%d")
+        for k, v in fetch(uday, only=tuple(USK)).items():
+            tiles[k] = dict(v, day=uday)
+        notes.append("米国")
+    elif us_ext:
+        uday = trade_day(ny)
+        for k, v in fetch_us_ext().items():
+            tiles[k] = dict(v, day=uday)
+        notes.append("米国先物")
+    # ドル円・原油・金・ビットコイン（属する日は、東証版は日本の日付、米国版は米国の取引日）
+    hday = (ny.strftime("%Y-%m-%d") if us_on else trade_day(ny)) if US else jday
+    for k, v in fetch(hday, only=tuple(H24)).items():
+        tiles[k] = dict(v, day=hday)
+    if len(tiles) < 4:
         print(f"{jst:%m/%d %H:%M} 取れた指数が少ないので送りません（{len(tiles)}件）")
         return
-    data = {"at": jst.strftime("%Y-%m-%d %H:%M"), "day": today, "ny": now.strftime("%Y-%m-%d %H:%M"),
-            "market": "us" if US else "jp", "open": in_session(now), "tiles": tiles}
+    own = (jp_on or force) if not US else us_on
+    data = {"at": jst.strftime("%Y-%m-%d %H:%M"), "day": max(v["day"] for v in tiles.values()),
+            "ny": ny.strftime("%Y-%m-%d %H:%M"), "market": "us" if US else "jp", "open": bool(own),
+            "session": "regular" if own else "extended", "jp": "regular" if jp_on else "fut",
+            "us": "regular" if us_on else "extended" if us_ext else "closed", "tiles": tiles}
     text = json.dumps(data, ensure_ascii=False, separators=(",", ":"))
+    SITE.mkdir(parents=True, exist_ok=True)
     OUT.write_text(text, encoding="utf-8")
     ok = True if nopush else push(text)
-    print(f"{jst:%m/%d %H:%M}（現地 {now:%H:%M}）{len(tiles)}指数 " + ("作成のみ" if nopush else "公開" if ok else "公開失敗"))
+    print(f"{jst:%m/%d %H:%M}（米東部 {ny:%H:%M}・{'/'.join(notes)}）{len(tiles)}指数 " + ("作成のみ" if nopush else "公開" if ok else "公開失敗")
+          + "  " + " ".join(f"{k}={v['close']}{'*' if v.get('fut') else ''}@{v['day'][5:]}" for k, v in tiles.items()))
 
 
 if __name__ == "__main__":

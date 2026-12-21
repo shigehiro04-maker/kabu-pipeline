@@ -5,7 +5,7 @@
  トップ画面（index.html）：相場ウィジェット（TradingView の無料ティッカー帯）だけを目次の上（銘柄を探すの上）に置く。
    マーケット概況はその日の終値の話なので、タイルの数値は書き換えない（利用者の指定、2026-11-24）。
  主要指数ダッシュボード（indices.html）：相場ウィジェット＋指数カードと騰落率・テクニカルの表を live_indices.json（fetch_live.py が取引時間中に
-   15分おきに公開）の値で計算し直す。ページの株価データの日付より新しい取引日の値のときだけ。グラフは終値のまま。
+   15分おきに公開）の値で計算し直す。値ごとの取引日がページのその指数の最終日より新しいときだけ（2026-12-21〜、両市場の指数とも）。グラフは終値のまま。
 """
 import json, re
 from pathlib import Path
@@ -23,7 +23,7 @@ if US:
         ("TVC:USOIL", "WTI原油"), ("TVC:GOLD", "金"), ("BITSTAMP:BTCUSD", "ビットコイン"),
         ("OANDA:JP225USD", "日経225"),
     ]
-    SESSION = "米国の取引時間中に15分ごとに更新"
+    SESSION = "15分ごとに更新"
     IDX_KEY = "sp500"
 else:
     TV_SYMBOLS = [
@@ -31,7 +31,7 @@ else:
         ("FOREXCOM:SPXUSD", "S&P500"), ("FOREXCOM:NSXUSD", "NASDAQ100"),
         ("TVC:USOIL", "WTI原油"), ("TVC:GOLD", "金"), ("BITSTAMP:BTCUSD", "ビットコイン"),
     ]
-    SESSION = "東証の取引時間中に15分ごとに更新。TOPIXはETF（1306）の値動きで換算"
+    SESSION = "15分ごとに更新"
     IDX_KEY = "nikkei225"
 # ダッシュボードのキー → live_indices.json のキー（同じ名前のものは省略）
 LVK = {"nasdaq100": "ndx", "russell2000": "rut"}
@@ -83,28 +83,34 @@ function lvMet(x,today,close,prevClose){
   m.chgPct=m.chg;m.r1w=df(close,vob(today-7));m.r1m=df(close,vob(shift(today,0,1)));m.ytd=df(close,pye);m.r1y=df(close,vob(shift(today,1,0)));m.fromHi=close-hi}
  return m}
 fetch('./live_indices.json?'+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.json():null}).then(function(L){
- var day=String(L&&(L.day||L.ny)||'').slice(0,10);
- if(!L||!L.tiles||!(day>ASOF))return;
+ // 2026-12-21：値ごとの取引日（v.day）が、ページのその指数の最終日より新しいときだけ書き換える（東証版の米国の指数、米国版の日本の指数も15分ごと）
+ if(!L||!L.tiles)return;
  if(typeof DATA==='undefined'||typeof renderCards!=='function')return;
- var today=Math.round(Date.UTC(+day.slice(0,4),+day.slice(5,7)-1,+day.slice(8,10))/86400000);
- var t=L.at.slice(11),n=0;
+ var gday=String(L.day||L.ny||'').slice(0,10);
+ var dnum=function(s){return Math.round(Date.UTC(+s.slice(0,4),+s.slice(5,7)-1,+s.slice(8,10))/86400000)};
+ var t=L.at.slice(11),n=0,nf=0;
  DATA.forEach(function(x){var v=L.tiles[LVK[x.key]||x.key];if(!v||x.missing||x.monthly||!x.m||!(v.prev>0))return;
+  var vday=String(v.day||gday).slice(0,10);if(!/^\d{4}-\d\d-\d\d$/.test(vday))return;
+  var today=dnum(vday);
+  if(x.d&&x.d.length&&!(today>x.d[x.d.length-1]))return;   // ページの日足のほうが新しい（同じ日）なら終値のまま
   var mm;try{mm=x.d&&x.c?lvMet(x,today,v.close,v.prev):null}catch(e){mm=null}
   if(!mm)mm={close:v.close,chg:v.close-v.prev,chgPct:(v.close/v.prev-1)*100};
-  x.m=Object.assign({},x.m,mm,{stale:false,lday:day,date:'<span class="lvdot"></span>'+t+' 時点'});
+  x.m=Object.assign({},x.m,mm,{stale:false,lday:vday,date:'<span class="lvdot"></span>'+t+(v.fut?' 時点（先物換算）':' 時点')});
   if(LVB[x.key]&&x.m.band){var z=LVB[x.key].find(function(r){return v.close<r[0]});if(z){x.m.band=z[1];x.m.bandStatus=z[2]}}
-  n++});
+  n++;if(v.fut)nf++});
  if(!n)return;renderCards();
  if(typeof renderTable==='function'){renderTable();   // 表の日付欄は先頭を切り取って出すので、目印の欄だけ描き直す
   document.querySelectorAll('#perf td').forEach(function(td){if(td.textContent.indexOf('lvdot')>=0)td.innerHTML='<span class="lvdot"></span>'+t+' 時点'})}
+ var ext=nf?'取引時間外の日経平均・ダウ・S&P500・NASDAQ100は、先物（日経平均は CME の日経平均先物）の値動きを終値に当てはめた換算値です。TOPIX・日経平均VI・NASDAQ総合・SOX・ラッセル2000・VIX・米10年金利は取引時間外は終値のままです。':'';
  var d=L.at.slice(5,10).replace('-','/').replace(/^0/,'');
  var nt=document.getElementById('lvn');if(nt)nt.innerHTML='<span class="lvdot"></span>印の指数は <b>'+d+' '+t+'</b> 時点の値（__SESSION__）。'
-  +'カードと「騰落率・テクニカル」の表をこの値で計算し直しています。終値は次の日次更新で確定します。グラフは前日までの終値です。'}).catch(function(){});
+  +ext+'カードと「騰落率・テクニカル」の表をこの値で計算し直しています。終値は次の日次更新で確定します。グラフは前日までの終値です。'}).catch(function(){});
 """.replace("__LVK__", json.dumps(LVK)).replace("__SESSION__", SESSION)
 
 
 def script(asof, body):
-    return f'<!--live:v1--><script>(function(){{var ASOF={json.dumps(asof)};{JS_WIDGET}{body}}})();</script><!--/live-->'
+    # 2026-12-21：TradingView の相場ウィジェットは外した（全指数を15分ごとに更新するようになったため。利用者の指定）
+    return f'<!--live:v1--><script>(function(){{var ASOF={json.dumps(asof)};{body}}})();</script><!--/live-->'
 
 
 def clean(h):
@@ -120,11 +126,9 @@ def do_home():
     k = h.find('<div class="search">')
     if k < 0:
         return "index.html の検索欄が見つからない（変更せず）"
-    h = h[:k] + '<!--live:v1--><div class="tvw tvtop" id="tvw"></div><!--/live-->' + h[k:]
-    h = h.replace("</head>", CSS + "</head>", 1)
-    h = h.replace("</body>", script("", "") + "</body>", 1)
+    # 2026-12-21：相場ウィジェットは外した（前に足したものを消すだけ）
     p.write_text(h, encoding="utf-8")
-    return "index.html（相場ウィジェット）"
+    return "index.html（相場ウィジェットなし）"
 
 
 def do_indices():
@@ -137,7 +141,7 @@ def do_indices():
     tag = '<div id="cards"></div>'
     if tag not in h:
         return "indices.html の目印なし（変更せず）"
-    h = h.replace(tag, '<!--live:v1--><div class="tvw" id="tvw"></div><div class="lvn" id="lvn"></div><!--/live-->' + tag, 1)
+    h = h.replace(tag, '<!--live:v1--><div class="lvn" id="lvn"></div><!--/live-->' + tag, 1)
     h = h.replace("</head>", CSS + "</head>", 1)
     h = h.replace("</body>", script(asof, JS_IDX) + "</body>", 1)
     p.write_text(h, encoding="utf-8")
