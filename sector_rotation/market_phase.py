@@ -51,7 +51,7 @@ SCALE = {"P": 8.0, "E": 5.0, "V": 8.0, "R_long": 0.40, "R_policy": 0.25}
 # 日銀の政策金利（誘導目標。0〜0.1%は0.05%として扱う）
 BOJ_POLICY = [
     ("2016-02-16", -0.10), ("2024-03-19", 0.05), ("2024-07-31", 0.25), ("2025-01-24", 0.50),
-    ("2025-12-19", 0.75), ("2026-06-16", 1.00), ("2026-09-18", 1.25),
+    ("2025-12-19", 0.75), ("2026-06-16", 1.00), ("2026-09-18", 1.25), ("2026-12-18", 1.50),
 ]
 
 # 局面ごとに教科書的に強い業種（目安）
@@ -154,7 +154,14 @@ def jp_forecast_aggregate(start="2024-09-30"):
     """J-Quants 決算短信サマリーから、プライム銘柄の会社予想純利益合計（月末時点）と時価総額合計を作る。
     同じ銘柄群で比較するため、全期間で予想がある銘柄だけを使う（バランスド・パネル）。"""
     jdir = os.path.join(BASE, "fundamentals", "jq_summary")
-    files = sorted(glob.glob(os.path.join(jdir, "*.json")))
+    try:                                      # J-Quants（12週遅れ）の続きは TDnet の決算短信でつなぐ（2026-12-21）
+        import sys
+        sys.path.insert(0, BASE)
+        import jq_files
+        files = [str(x) for x in jq_files.files()]
+    except Exception as e:
+        print("  TDnet の決算短信を使えません（J-Quants だけで計算）:", e)
+        files = sorted(glob.glob(os.path.join(jdir, "*.json")))
     if not files:
         return None
     rows = []
@@ -203,7 +210,9 @@ def jp_forecast_aggregate(start="2024-09-30"):
     today_m = pd.Timestamp(C.index.max()) + pd.offsets.MonthEnd(0)
     months_full = pd.date_range(start, today_m, freq="ME")
     fnp_f = fnp_m[panel].reindex(months_full).ffill()
-    shs_f = shs_m[panel].reindex(months_full).ffill()
+    # 株価は分割調整済みなので、株数も最新の値で全期間そろえる（途中で株数だけ増えると、分割のたびに時価総額が水増しされる。2026-12-21）
+    last_sh = shs[panel].ffill().iloc[-1]
+    shs_f = pd.DataFrame({c: last_sh[c] for c in panel}, index=months_full)
     C_f = C.reindex(C.index.union(months_full)).ffill().reindex(months_full)[panel]
     C_f.iloc[-1] = C[panel].ffill().iloc[-1]          # 最新月は最新の終値
     mcap = (C_f * shs_f).sum(axis=1)
@@ -263,12 +272,43 @@ def transition_signals(phase, m, daily_price):
     return [{"条件": t, "点灯": bool(v)} for t, v in sig]
 
 
+def extend_sp500_eps(eps):
+    """multpl.com の EPS（公表が遅い）の続きを、採用銘柄の四半期利益の伸び（米国版の sp500_eps.json）で延ばす。"""
+    import requests
+    p = os.path.join(CACHE, "sp500_eps.json")
+    d = None
+    try:
+        r = requests.get("https://shigehiro04-maker.github.io/us-charts/sp500_eps.json", headers=UA, timeout=30)
+        r.raise_for_status()
+        d = r.json()
+        json.dump(d, open(p, "w", encoding="utf-8"))
+    except Exception as e:
+        print("  米国版の利益データ取得失敗（手元・前回の保存分を使用）:", e)
+        for q in (os.path.expanduser("~/米国株分析/data/charts/sp500_eps.json"), p):
+            if os.path.exists(q):
+                d = json.load(open(q, encoding="utf-8"))
+                break
+    if not d:
+        return eps, None
+    eps, used = eps.dropna().copy(), None
+    for q, v in sorted(d["q"].items()):
+        end, last = pd.Timestamp(q), eps.index[-1]
+        # 四半期末どうしが隣り合うときだけ延ばす（multpl がその四半期を公表したら、そちらを優先）
+        if (end.to_period("M") - last.to_period("M")).n != 3 or last.month % 3:
+            continue
+        a, b = float(eps.iloc[-1]), float(eps.iloc[-1]) * v["g"]
+        for i in (1, 2, 3):
+            eps[last + pd.offsets.MonthEnd(i)] = a + (b - a) * i / 3
+        used = v
+    return eps, used
+
+
 def build_monthly_us(px):
     price = px["^GSPC"].dropna().resample("ME").last()
     eps = fetch_multpl("earnings")
     if eps is None:
         return None
-    eps = eps.resample("ME").last()
+    eps, ext = extend_sp500_eps(eps.resample("ME").last())
     stale_from = eps.dropna().index[-1]
     idx = price.index
     m = pd.DataFrame(index=idx)
@@ -279,7 +319,7 @@ def build_monthly_us(px):
     m["r_policy"] = px["^IRX"].dropna().resample("ME").last().reindex(idx).ffill()
     m = m.dropna()
     m.attrs["eps_last"] = str(stale_from.date())
-    m.attrs["eps_note"] = "S&P500 12ヶ月実績EPS（multpl.com）"
+    m.attrs["eps_note"] = "S&P500 12ヶ月実績EPS（multpl.com" + (f"、直近の四半期は採用{ext['n']}社の決算から延長した推計" if ext else "") + "）"
     return m
 
 
@@ -298,7 +338,7 @@ def build_monthly_jp(px):
     m["r_policy"] = boj_policy(idx)
     m = m.dropna(subset=["price", "eps", "per", "r_long"])
     m.attrs["eps_last"] = agg.attrs["last_disclosure"]
-    m.attrs["eps_note"] = f"プライム{agg.attrs['n']}社の会社予想純利益合計（J-Quants、兆円）"
+    m.attrs["eps_note"] = f"プライム{agg.attrs['n']}社の会社予想純利益合計（J-Quants・TDnet、兆円）"
     return m
 
 

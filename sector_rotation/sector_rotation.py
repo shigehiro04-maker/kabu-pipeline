@@ -71,7 +71,8 @@ FACTOR_LABEL = {
 }
 BETA_WEEKS = 156      # 3年分の週次データでベータ推定
 
-# 3ヶ月シナリオ（初期値。Excelの「シナリオ」シートで自由に変更可）
+# 3ヶ月シナリオ。"auto"＝scenarios.py が毎回計算して SCENARIOS を置き換える（2026-12-21）。"fixed"＝下の値のまま
+SCENARIO_MODE = "auto"
 SCENARIOS = {
     "S1 ベース：高金利で横ばい・AI主導継続": {"rate": 0.00, "oil": -5.0, "fx": 0.0, "cuau": 2.0, "mkt": 3.0, "prob": 0.50},
     "S2 強気：インフレ鈍化・利上げ打ち止め": {"rate": -0.50, "oil": -15.0, "fx": -3.0, "cuau": 3.0, "mkt": 6.0, "prob": 0.25},
@@ -97,7 +98,11 @@ def download(tickers, period="6y"):
     df.index = pd.to_datetime(df.index).tz_localize(None)
     df = df[df.index.dayofweek < 5]          # 土日のクォート（為替など）は除外
     from market_phase import clean_prices
-    return clean_prices(df.sort_index())      # 異常値（1/10の値など）を除去
+    df = df.sort_index()
+    out = clean_prices(df)                   # 異常値（1/10の値など）を除去
+    if "^VIX" in df:                         # VIX は数日で35%以上動くのが普通なので除去の対象にしない
+        out["^VIX"] = df["^VIX"]
+    return out
 
 
 def build_jp33(days=1600):
@@ -340,7 +345,7 @@ def write_excel(path, results, macro_p, sig, regime, phases=None):
         "",
         "■ このExcelでできること",
         "1) 「シナリオ」シートの黄色セル（3ヶ月後のマクロ変化と確率）を書き換える",
-        "   → 各セクターシートの S1〜S3（シナリオ別の対市場超過リターン予想）と期待値が再計算されます",
+        "   → 各セクターシートの S1〜（シナリオ別の対市場超過リターン予想）と期待値が再計算されます",
         "2) 「シナリオ」シートの重み（黄色）を変えると、総合スコアと順位が再計算されます",
         "",
         "■ 列の意味（各セクターシート）",
@@ -351,7 +356,7 @@ def write_excel(path, results, macro_p, sig, regime, phases=None):
         "局面 … Leading(先導) → Weakening(減速) → Lagging(劣後) → Improving(改善) と時計回りに回るのが典型",
         "β(金利)… 米10年金利が1%pt上がった週に、対市場で何%動いたか（過去3年の週次回帰）",
         "β(原油)/β(ドル円)/β(銅金)/β(市場) … それぞれ1%動いた週の対市場の動き",
-        "S1〜S3 … シナリオのマクロ変化 × β の合計＝そのシナリオでの3ヶ月対市場リターン予想(%)",
+        "S1〜 … シナリオのマクロ変化 × β の合計＝そのシナリオでの3ヶ月対市場リターン予想(%)",
         "",
         "■ 注意",
         "・βは過去の平均的な関係で、将来も同じとは限りません。R²が低い業種は説明力が弱い点に注意。",
@@ -376,10 +381,10 @@ def write_excel(path, results, macro_p, sig, regime, phases=None):
             c.fill = INP
         c = sc.cell(row=r, column=7, value=s["prob"])
         c.fill, c.number_format = INP, "0%"
-    sc["A7"] = "確率合計"
-    sc["G7"] = "=SUM(G4:G6)"
-    sc["G7"].number_format = "0%"
-    sc["A8"] = "※『市場 変化率』は各市場のベンチマーク（米:SPY、日:TOPIX）に共通で適用。β(市場)が1より大きい業種は上昇相場で有利。"
+    ns = len(SCENARIOS)
+    sc.cell(row=4 + ns, column=1, value="確率合計")
+    sc.cell(row=4 + ns, column=7, value=f"=SUM(G4:G{3 + ns})").number_format = "0%"
+    sc["A9"] = "※『市場 変化率』は各市場のベンチマーク（米:SPY、日:TOPIX）に共通で適用。β(市場)が1より大きい業種は上昇相場で有利。"
     header(sc, 10, ["スコアの重み", "重み"])
     for i, (k, w) in enumerate(WEIGHTS.items()):
         sc.cell(row=11 + i, column=1, value=k)
@@ -396,7 +401,7 @@ def write_excel(path, results, macro_p, sig, regime, phases=None):
     cols = ["コード", "業種", "1ヶ月\n対市場%", "3ヶ月\n対市場%", "6ヶ月\n対市場%", "12ヶ月\n対市場%",
             "12-1ヶ月\nモメンタム%", "RS-Ratio", "RS-\nMomentum", "局面",
             "β 金利", "β 原油", "β ドル円", "β 銅金", "β 市場", "R²",
-            "S1", "S2", "S3", "期待値%", "z RS-R", "z RS-M", "z 12-1", "z 期待値", "総合スコア", "順位"]
+            *[f"S{k + 1}" for k in range(ns)], "期待値%", "z RS-R", "z RS-M", "z 12-1", "z 期待値", "総合スコア", "順位"]
     sheet_names = {"us": "米国11セクター", "jp17": "日本17業種", "jp33": "日本33業種"}
     for key, sname in sheet_names.items():
         if key not in results:
@@ -406,7 +411,7 @@ def write_excel(path, results, macro_p, sig, regime, phases=None):
         ws = wb.create_sheet(sname)
         ws["A1"] = f"{res['label']}（基準日 {res['asof']}）"
         ws["A1"].font = Font(bold=True, size=13)
-        ws["A2"] = "S1〜S3 = シナリオ別の3ヶ月対市場リターン予想（%）。シナリオ名は『シナリオ』シート参照。"
+        ws["A2"] = "S1〜 = シナリオ別の3ヶ月対市場リターン予想（%）。シナリオ名は『シナリオ』シート参照。"
         header(ws, 4, cols)
         ws.row_dimensions[4].height = 34
         n0, n1 = 5, 4 + len(t)
@@ -418,30 +423,31 @@ def write_excel(path, results, macro_p, sig, regime, phases=None):
             for j, v in enumerate(vals):
                 v = None if (isinstance(v, float) and np.isnan(v)) else v
                 ws.cell(row=row, column=1 + j, value=v)
-            for k in range(3):
+            for k in range(ns):
                 ws.cell(row=row, column=17 + k,
                         value=f"=SUMPRODUCT($K{row}:$O{row},シナリオ!$B${4+k}:$F${4+k})")
-            ws.cell(row=row, column=20, value=f"=Q{row}*シナリオ!$G$4+R{row}*シナリオ!$G$5+S{row}*シナリオ!$G$6")
-            for k, src in enumerate(["H", "I", "G", "T"]):
-                ws.cell(row=row, column=21 + k,
+            ws.cell(row=row, column=17 + ns, value="=" + "+".join(f"{L(17 + k)}{row}*シナリオ!$G${4 + k}" for k in range(ns)))
+            for k, src in enumerate(["H", "I", "G", L(17 + ns)]):
+                ws.cell(row=row, column=18 + ns + k,
                         value=f"=IFERROR(STANDARDIZE({src}{row},AVERAGE({src}${n0}:{src}${n1}),STDEV({src}${n0}:{src}${n1})),0)")
-            ws.cell(row=row, column=25,
-                    value=f"=U{row}*シナリオ!$B$11+V{row}*シナリオ!$B$12+W{row}*シナリオ!$B$13+X{row}*シナリオ!$B$14")
-            ws.cell(row=row, column=26, value=f"=RANK(Y{row},Y${n0}:Y${n1})")
-            for j in range(1, 27):
+            ws.cell(row=row, column=22 + ns,
+                    value="=" + "+".join(f"{L(18 + ns + k)}{row}*シナリオ!$B${11 + k}" for k in range(4)))
+            cy = L(22 + ns)
+            ws.cell(row=row, column=23 + ns, value=f"=RANK({cy}{row},{cy}${n0}:{cy}${n1})")
+            for j in range(1, 24 + ns):
                 c = ws.cell(row=row, column=j)
                 c.border = BOX
-                if 3 <= j <= 9 or 17 <= j <= 25:
+                if 3 <= j <= 9 or 17 <= j <= 22 + ns:
                     c.number_format = "0.0"
                 if 11 <= j <= 16:
                     c.number_format = "0.00"
-        for colL in ["C", "D", "E", "F", "G", "T", "Y"]:
+        for colL in ["C", "D", "E", "F", "G", L(17 + ns), L(22 + ns)]:
             ws.conditional_formatting.add(f"{colL}{n0}:{colL}{n1}", ColorScaleRule(
                 start_type="min", start_color="F8696B", mid_type="num", mid_value=0,
                 mid_color="FFFFFF", end_type="max", end_color="63BE7B"))
         ws.column_dimensions["B"].width = 18
         ws.column_dimensions["J"].width = 18
-        for j in list(range(3, 10)) + list(range(11, 27)):
+        for j in list(range(3, 10)) + list(range(11, 24 + ns)):
             ws.column_dimensions[L(j)].width = 9
         ws.freeze_panes = "C5"
 
@@ -512,7 +518,7 @@ def html_table(res):
     sn = list(SCENARIOS.keys())
     h = ["<table class='tbl'><thead><tr><th>順位</th><th>業種</th><th>局面</th><th>1ヶ月</th><th>3ヶ月</th>"
          "<th class='d'>6ヶ月</th><th class='d'>12-1M</th><th class='d'>RS-R</th><th class='d'>RS-M</th>"
-         f"<th class='d' title='{sn[0]}'>S1</th><th class='d' title='{sn[1]}'>S2</th><th class='d' title='{sn[2]}'>S3</th>"
+         + "".join(f"<th class='d' title='{s}'>S{i + 1}</th>" for i, s in enumerate(sn)) +
          "<th>期待値</th><th>スコア</th></tr></thead><tbody>"]
     for code, r in t.iterrows():
         q = r["局面"]
@@ -523,7 +529,7 @@ def html_table(res):
             + "".join(f"<td class='{cls(r[k])}'>{fmt(r[k])}</td>" for k in ["1ヶ月_対市場", "3ヶ月_対市場"])
             + "".join(f"<td class='d {cls(r[k])}'>{fmt(r[k])}</td>" for k in ["6ヶ月_対市場", "12-1ヶ月モメンタム"])
             + f"<td class='d'>{fmt(r['RS-Ratio'],1,False)}</td><td class='d'>{fmt(r['RS-Momentum'],1,False)}</td>"
-            + "".join(f"<td class='d {cls(r[k])}'>{fmt(r[k])}</td>" for k in ["S1", "S2", "S3"])
+            + "".join(f"<td class='d {cls(r[k])}'>{fmt(r[k])}</td>" for k in [f"S{i + 1}" for i in range(len(SCENARIOS))])
             + f"<td class='{cls(r['シナリオ期待値'])}'>{fmt(r['シナリオ期待値'])}</td>"
             + f"<td class='{cls(r['総合スコア'])}'><b>{fmt(r['総合スコア'],2)}</b></td></tr>")
     h.append("</tbody></table>")
@@ -593,14 +599,13 @@ def write_html(path, results, macro_p, sig, regime, today, phases=None, home="./
     except Exception as e:
         print("  ヒートマップの表示に失敗:", e)
         heat_block = ""
-    comm_path = os.path.join(HERE, "commentary.html")
-    commentary = open(comm_path, encoding="utf-8").read() if os.path.exists(comm_path) else ""
+    commentary = COMMENT.get("html", "")           # auto_comment.py が計算結果から組み立てた解説（2026-12-21）
     if commentary:
-        import re
-        m = re.search(r"<h2[^>]*>.*?<small>(.*?)</small>", commentary, flags=re.S)
-        when = m.group(1) if m else ""
-        commentary = (f"<p class='note'>解説（手動で更新：{when}）。数値は作成時点のもので、下の各セクションは毎日自動更新されます。</p>"
+        commentary = ("<p class='note'>解説は、計算結果から毎回自動で組み立てています（数値は下の各セクションと同じ時点）。</p>"
                       + _commentary_details(commentary))
+    memo = os.path.join(HERE, "memo.html")         # 手書きの補足（任意）
+    if os.path.exists(memo):
+        commentary = open(memo, encoding="utf-8").read() + commentary
     asof = max(r["asof"] for r in results.values())
     built = pd.Timestamp.now().strftime("%Y-%m-%d %H:%M")
     nav = [("sum", "概要"), ("phase", "相場の四季"), ("heat", "ヒートマップ")] + \
@@ -716,11 +721,11 @@ nav.chips a{{border:0;font-weight:600}}
 <div class="card"><div class="regime">{regime['regime']}</div><p>教科書的に有利：{regime['favored']}</p>
 <table class="tbl"><tbody>{srows}</tbody></table>
 <p class="note">判定ルール：景気＝銅/金レシオの3ヶ月変化&gt;0、インフレ＝原油と米10年金利の3ヶ月変化がともに&gt;0</p></div></div>
-<h2>3ヶ月シナリオ <small>Excelで変更可</small></h2>
+<h2>3ヶ月シナリオ <small>{'毎回自動で計算・' if SCENARIO_MODE == 'auto' else ''}Excelで変更可</small></h2>
 <div class="card scroll"><table class="tbl"><thead><tr><th>シナリオ</th>{''.join(f'<th>{FACTOR_LABEL[f]}</th>' for f in FACTORS)}<th>確率</th></tr></thead><tbody>{scen}</tbody></table>
-<p class="note">S1〜S3：各シナリオのマクロ変化 × 業種の感応度(β) から計算した3ヶ月の対市場リターン予想(%)。期待値は確率加重。スコア＝RS-Ratio・RS-Momentum・12-1ヶ月モメンタム・期待値のzスコア加重和。</p></div>
+<p class="note">S1〜S{len(SCENARIOS)}：各シナリオのマクロ変化 × 業種の感応度(β) から計算した3ヶ月の対市場リターン予想(%)。期待値は確率加重。スコア＝RS-Ratio・RS-Momentum・12-1ヶ月モメンタム・期待値のzスコア加重和。</p></div>
 </section>
-<p class="note">データ：Yahoo Finance、multpl.com、財務省、J-Quants。33業種はプライム銘柄を売買代金加重で合成した自作指数。投資判断はご自身の責任で。</p>
+<p class="note">データ：Yahoo Finance、multpl.com、財務省、日本銀行、ニューヨーク連銀、J-Quants、TDnet。33業種はプライム銘柄を売買代金加重で合成した自作指数。投資判断はご自身の責任で。</p>
 </main>
 <script>
 (function(){{const b=document.getElementById('theme');b.onclick=()=>{{const r=document.documentElement;
@@ -757,6 +762,9 @@ scales:{{x:{{min:x0,max:x1,title:{{display:!MOB,text:'RS-Ratio（相対トレン
 SITE = os.path.join(BASE, "data", "charts")      # 東証株分析の公開フォルダ（GitHub Pages）
 
 
+COMMENT = {}
+
+
 def publish_site(results, macro_p, sig, regime, today, phases):
     """東証株分析の公開フォルダに sector.html と、トップ画面のカード用 sector_summary.json を置く。
     公開（GitHub Pagesへのpush）は run_daily.sh の deploy_github.sh が行う。"""
@@ -779,7 +787,7 @@ def publish_site(results, macro_p, sig, regime, today, phases):
 def main():
     today = date.today().isoformat()
     print("1/4 価格データ取得（Yahoo Finance）…")
-    tick = list(US) + [US_BENCH] + list(JP17) + [JP_BENCH] + list(MACRO) + ["^GSPC"]
+    tick = list(US) + [US_BENCH] + list(JP17) + [JP_BENCH] + list(MACRO) + ["^GSPC", "RSP"]
     px = download(tick)
     print(f"  取得 {px.shape[1]}銘柄 / 最終日 {px.index[-1].date()}")
     missing = [t for t in tick if t not in px or px[t].dropna().empty]
@@ -793,6 +801,27 @@ def main():
     macro = px[[t for t in MACRO if t in px]]
     spy_w = px[US_BENCH].ffill().resample("W-FRI").last()
     fac = factor_frame(macro, spy_w)
+    asof_all = str(px["^GSPC"].dropna().index[-1].date())
+    chg, meets, info = [], {}, {"mode": "fixed"}
+    try:
+        import market_phase
+        import policy
+        market_phase.BOJ_POLICY[:] = policy.boj_detect(market_phase.BOJ_POLICY)
+        asof_all = str(px.index[-1].date())
+        chg = policy.changes(market_phase.BOJ_POLICY, policy.fed_target(), asof_all)
+        meets = policy.next_meetings(asof_all)
+    except Exception as e:
+        print("  政策金利の取得に失敗:", e)
+    if SCENARIO_MODE == "auto":
+        try:
+            import scenarios
+            new, info = scenarios.build(px, fac, sorted({b for b, _, p, v in chg if v > p}))
+            SCENARIOS.clear()
+            SCENARIOS.update(new)
+            for k, s in SCENARIOS.items():
+                print("  ", k, s)
+        except Exception as e:
+            print("  シナリオの自動計算に失敗（固定の値を使用）:", e)
     results = {}
     us_px = px[[t for t in US if t in px]].dropna(how="all")
     results["us"] = add_scenarios(analyze(us_px, px[US_BENCH].dropna(), US, "米国 S&P500 11セクター"), fac)
@@ -822,6 +851,15 @@ def main():
     except Exception as e:
         print("  相場の四季の判定に失敗:", e)
         phases = {}
+
+    try:
+        import auto_comment
+        _, _, prev_regime = macro_panel(macro.ffill().iloc[:-21])
+        COMMENT["html"] = auto_comment.build(results, phases, macro_p, regime, prev_regime, SCENARIOS, info, px, chg, meets, asof_all)
+    except Exception as e:
+        import traceback
+        traceback.print_exc()
+        print("  解説の作成に失敗:", e)
 
     print("4/4 出力…")
     xl = os.path.join(OUT, f"sector_rotation_{today}.xlsx")
