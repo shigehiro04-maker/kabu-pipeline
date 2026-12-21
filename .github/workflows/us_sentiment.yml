@@ -1,0 +1,136 @@
+# 米国株のセンチメント（2026-12-21。Mac で動かしていたものをクラウドへ移した）
+#   毎日 18:00（日本時間）… S&P500・NASDAQ100・NYダウ・SOX の採用銘柄（約530）を4台で分担
+#   日曜 10:00（日本時間）… 全銘柄（約5,470）を12台で分担
+#   各台：Google ニュースの見出し → FinBERT（CPU）で点数化、SEC EDGAR の決算発表文・MD&A の論調
+#   まとめ：各台の結果を合わせ、市場の心理（0〜100）・Reddit の話題度を計算して、
+#           リリース「us-sentiment」に暗号化して保存（sentiment_latest.enc）。
+#   サイトへの反映は米国版の日次更新（us_daily.yml）で行う（組み込みは見た目の了承後）。
+#   SEC の連絡先は Secrets の SEC_CONTACT（公開リポジトリには置かない）。
+name: 米国株センチメント
+
+on:
+  schedule:
+    - cron: '0 9 * * *'     # UTC 9:00 = 日本時間 18:00（毎日）
+    - cron: '0 1 * * 0'     # UTC 1:00 = 日本時間 日曜 10:00（全銘柄）
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: 'daily（主要指数の採用銘柄）か all（全銘柄）'
+        type: choice
+        options: [daily, all]
+        default: daily
+
+concurrency:
+  group: us-sentiment
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+
+env:
+  GH_TOKEN: ${{ github.token }}
+  KABU_STATE_PASS: ${{ secrets.KABU_STATE_PASS }}
+  PYTHONUNBUFFERED: '1'
+  TRANSFORMERS_VERBOSITY: error
+  HF_HUB_DISABLE_PROGRESS_BARS: '1'
+
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    outputs:
+      mode: ${{ steps.p.outputs.mode }}
+      shards: ${{ steps.p.outputs.shards }}
+      n: ${{ steps.p.outputs.n }}
+    steps:
+      - id: p
+        run: |
+          mode="${{ inputs.mode }}"
+          if [ -z "$mode" ]; then
+            [ "${{ github.event.schedule }}" = "0 1 * * 0" ] && mode=all || mode=daily
+          fi
+          n=4; [ "$mode" = all ] && n=12
+          echo "mode=$mode" >> "$GITHUB_OUTPUT"; echo "n=$n" >> "$GITHUB_OUTPUT"
+          echo "shards=$(python3 -c "import json;print(json.dumps(list(range($n))))")" >> "$GITHUB_OUTPUT"
+          echo "mode=$mode shards=$n"
+
+  fetch:
+    needs: plan
+    runs-on: ubuntu-latest
+    timeout-minutes: 345
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: ${{ fromJson(needs.plan.outputs.shards) }}
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 1 }
+      - name: 米国版のプログラムを取り出す
+        run: git clone -q --depth 1 https://github.com/shigehiro04-maker/us-pipeline.git "$HOME/米国株分析"
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.12' }
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cache/pip
+            ~/.cache/huggingface
+          key: sentiment-${{ runner.os }}-v1
+      - name: 道具を入れる（torch は CPU 版）
+        run: |
+          pip install -q torch --index-url https://download.pytorch.org/whl/cpu
+          pip install -q transformers pandas requests yfinance
+      - name: 銘柄一覧と、これまでのセンチメントのデータを取り出す
+        run: bash "$GITHUB_WORKSPACE/cloud/sentiment_io.sh" restore lists
+      - name: ニュースと決算の文章（分担 ${{ matrix.shard }}/${{ needs.plan.outputs.n }}）
+        env:
+          SEC_CONTACT: ${{ secrets.SEC_CONTACT }}
+        run: |
+          cd "$HOME/米国株分析/sentiment"
+          touch "$RUNNER_TEMP/start"
+          # 6時間の上限より前に止めて、取れた分は残す（ジョブ開始から5時間20分）
+          export SENT_DEADLINE=$(( $(date +%s) + 19200 ))
+          S="${{ matrix.shard }}/${{ needs.plan.outputs.n }}"
+          python fetch_news_sentiment.py --set ${{ needs.plan.outputs.mode }} --shard "$S" | tee "$RUNNER_TEMP/news.log" | grep -v '^ ' || true
+          python fetch_filing_sentiment.py --set ${{ needs.plan.outputs.mode }} --shard "$S" | tee "$RUNNER_TEMP/fil.log" | tail -3 || true
+          { echo "### 分担 $S"; tail -1 "$RUNNER_TEMP/news.log"; tail -1 "$RUNNER_TEMP/fil.log"; } >> "$GITHUB_STEP_SUMMARY"
+          # この回で書き換えた銘柄のファイルだけをまとめ役に渡す
+          cd "$HOME/米国株分析"
+          find data/sentiment/news data/sentiment/filings -name '*.json' -newer "$RUNNER_TEMP/start" > "$RUNNER_TEMP/changed.txt" || true
+          echo "書き換えた銘柄ファイル: $(wc -l < "$RUNNER_TEMP/changed.txt")"
+          tar -czf "$RUNNER_TEMP/part.tgz" -T "$RUNNER_TEMP/changed.txt"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: part-${{ matrix.shard }}
+          path: ${{ runner.temp }}/part.tgz
+          retention-days: 2
+
+  merge:
+    needs: [plan, fetch]
+    if: always() && needs.plan.result == 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 1 }
+      - name: 米国版のプログラムを取り出す
+        run: git clone -q --depth 1 https://github.com/shigehiro04-maker/us-pipeline.git "$HOME/米国株分析"
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.12' }
+      - name: 道具を入れる
+        run: pip install -q pandas numpy requests yfinance
+      - name: これまでのデータと、市場の心理の計算に使う株価を取り出す
+        run: bash "$GITHUB_WORKSPACE/cloud/sentiment_io.sh" restore market
+      - uses: actions/download-artifact@v4
+        with:
+          path: ${{ runner.temp }}/parts
+          pattern: part-*
+      - name: 各台の結果を合わせる
+        run: |
+          n=0; for f in "$RUNNER_TEMP"/parts/*/part.tgz; do [ -f "$f" ] || continue; tar -xzf "$f" -C "$HOME/米国株分析"; n=$((n+1)); done
+          echo "合わせた分担: $n / ${{ needs.plan.outputs.n }}" | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: 市場の心理・Reddit の話題度・ページ用データ
+        run: |
+          cd "$HOME/米国株分析/sentiment"
+          python fetch_market_sentiment.py | tail -4 | tee -a "$GITHUB_STEP_SUMMARY"
+          python make_sentiment.py | tail -2 | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: 保存する（リリース us-sentiment）
+        run: bash "$GITHUB_WORKSPACE/cloud/sentiment_io.sh" save
