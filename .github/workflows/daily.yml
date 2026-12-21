@@ -144,6 +144,10 @@ jobs:
             echo "センチメントのデータがまだありません"
           fi
 
+      - name: ドル円の最新データを取り出す（usdjpy.yml が保存したもの。市場予想・発表日を引き継ぐ）
+        continue-on-error: true
+        run: bash cloud/usdjpy_io.sh restore
+
       - name: 公開中のサイトを取り出す
         env:
           DEPLOY_KEY: ${{ secrets.PAGES_DEPLOY_KEY }}

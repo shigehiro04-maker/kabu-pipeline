@@ -75,8 +75,22 @@ def _events(policy, macro, today: str) -> list[dict]:
                 if pd.notna(d) and f"{d:%Y-%m-%d}" >= today:
                     ev.append({"date": f"{d:%Y-%m-%d}", "end": f"{d:%Y-%m-%d}",
                                "kind": kind, "label": lab, "note": ref})
+    # 発表予定表（自動取得）の CPI・雇用統計。市場予想が出ていれば添える（2026-12-21）
+    have = {(e["date"], e["kind"]) for e in ev}
+    cons = (policy or {}).get("consensus", {})
+    for r in (policy or {}).get("releases", []):
+        if r["date"] < today or (r["date"], r["kind"]) in have:
+            continue
+        c = cons.get(r["ref"], {})
+        note = f"{int(r['ref'][5:])}月分"
+        if r["kind"] == "cpi" and c.get("cpi_yoy_f") is not None:
+            note += f"・予想 {c['cpi_yoy_f']:.1f}%"
+        if r["kind"] == "jobs" and c.get("payrolls_chg_f") is not None:
+            note += f"・予想 {c['payrolls_chg_f'] / 10:+.1f}万人"
+        ev.append({"date": r["date"], "end": r["date"], "kind": r["kind"],
+                   "label": "米CPI" if r["kind"] == "cpi" else "米雇用統計", "note": note})
     ev.sort(key=lambda e: e["date"])
-    return ev[:8]
+    return ev[:12]
 
 
 def _payload(df, sens, bt, grid, score, args, score_items):
@@ -142,7 +156,10 @@ def _payload(df, sens, bt, grid, score, args, score_items):
         "pass": _passthrough(grid), "step": float((policy or {}).get("step", 0.25)),
         "pF": float(getattr(args, "p_fomc_hike", 0.55)),
         "pB": float(getattr(args, "p_boj_hike", 0.60)),
-        "items": [{"name": n, "w": w, "note": note,
+        "srcF": getattr(args, "p_src", {}).get("fomc", ""), "srcB": getattr(args, "p_src", {}).get("boj", ""),
+        "excNote": getattr(args, "exception_basis", ""),
+        "asof": getattr(args, "spot_asof", None) or "",
+        "items": [{"name": n, "w": w, "note": getattr(args, "score_basis", {}).get(n) or note,
                    "v": float(args.score_inputs.get(n, 0))} for n, w, note in score_items],
         "exc": float(score.get("exception_factor", 1.0)),
         "today": f"{_now():%Y-%m-%d}",
@@ -373,6 +390,15 @@ def write_dashboard(df, sens, bt, grid, score, args, outdir, score_items) -> Pat
     events = _events(policy, macro, data["today"])
     data["events"] = events
 
+    # 開いたときに読み直す分（usdjpy_data.json）。ページより新しければ、この中身に差し替わる（2026-12-21）
+    upd = f"{_now():%Y-%m-%d %H:%M}"
+    data["at"] = upd
+    rng = f"{df['date'].iloc[0]:%Y-%m-%d} 〜 {df['date'].iloc[-1]:%Y-%m-%d}（{len(df)}営業日）"
+    lastfv = df.dropna(subset=["fair", "resid_sd"]).iloc[-1]
+    data["fv"] = {"fair": _r(lastfv["fair"]), "sd": _r(lastfv["resid_sd"])}
+    frag = {"kpis": _kpis(df, sens, args, spot, data["px"]), "zcard": _zcard(df),
+            "policy": _policy_card(policy, sens, spot), "macro": _macro_card(macro)}
+
     demo_banner = ('<div class="demo">DEMO — このページは合成デモデータで作られています。'
                    '実際の相場ではありません。</div>') if demo else ""
 
@@ -381,20 +407,23 @@ def write_dashboard(df, sens, bt, grid, score, args, outdir, score_items) -> Pat
             .replace("__JS__", JS)
             .replace("__DATA__", json.dumps(data, ensure_ascii=False, separators=(",", ":"))
                      .replace("</", "<\\/"))
-            .replace("__UPDATED__", f"{_now():%Y-%m-%d %H:%M} JST")
-            .replace("__RANGE__", f"{df['date'].iloc[0]:%Y-%m-%d} 〜 {df['date'].iloc[-1]:%Y-%m-%d}（{len(df)}営業日）")
+            .replace("__UPDATED__", f"{upd} JST")
+            .replace("__RANGE__", rng)
             .replace("__SRC__", "合成デモデータ" if demo else "実データ")
             .replace("__DEMO__", demo_banner)
-            .replace("__KPIS__", _kpis(df, sens, args, spot, data["px"]))
-            .replace("__ZCARD__", _zcard(df))
-            .replace("__POLICY__", _policy_card(policy, sens, spot))
-            .replace("__MACRO__", _macro_card(macro))
+            .replace("__KPIS__", frag["kpis"])
+            .replace("__ZCARD__", frag["zcard"])
+            .replace("__POLICY__", frag["policy"])
+            .replace("__MACRO__", frag["macro"])
             .replace("__HASMAC__", "" if data["mac"] else "hide"))
 
     outdir = Path(outdir)
     outdir.mkdir(parents=True, exist_ok=True)
     path = outdir / "index.html"
     path.write_text(page, encoding="utf-8")
+    (outdir / "usdjpy_data.json").write_text(
+        json.dumps({"at": upd, "range": rng, "frag": frag, "data": data},
+                   ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
     return path
 
 
@@ -514,7 +543,8 @@ header.top{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:spac
 .gverd{font-size:13px;font-weight:600;margin-top:4px}
 .sl{display:grid;grid-template-columns:minmax(0,1fr) 150px 40px;gap:4px 10px;align-items:center;padding:6px 0;border-top:1px solid var(--rule)}
 .sl label{font-size:12.5px;min-width:0}
-.sl label small{display:block;font-size:10.5px;color:var(--ink3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sl label small{display:block;font-size:10.5px;color:var(--ink3);line-height:1.4}
+.livedot{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--up);margin-right:5px;vertical-align:1px}
 .sl output{font-size:12.5px;font-weight:600;text-align:right;font-variant-numeric:tabular-nums}
 input[type=range]{width:100%;accent-color:var(--hl);min-height:28px}
 .rowbtn{display:flex;gap:8px;align-items:center;justify-content:space-between;margin-top:8px;flex-wrap:wrap;font-size:12px;color:var(--ink2)}
@@ -621,7 +651,7 @@ TEMPLATE = r"""<!doctype html>
   <div>
     <p class="kick">USD / JPY — Rate Differential Model</p>
     <h1>ドル円 ダッシュボード</h1>
-    <div class="meta"><span>更新 __UPDATED__</span><span>データ __RANGE__</span><span>__SRC__</span></div>
+    <div class="meta"><span id="uUpd">更新 __UPDATED__</span><span id="uRng">データ __RANGE__</span><span>__SRC__</span></div>
   </div>
   <div class="tools">
     <div class="seg" id="theme" role="group" aria-label="表示モード">
@@ -632,7 +662,7 @@ TEMPLATE = r"""<!doctype html>
 
 __DEMO__
 
-<section class="kpis">__KPIS__</section>
+<section class="kpis" id="fKpis">__KPIS__</section>
 
 <div class="grid">
 
@@ -655,7 +685,7 @@ __DEMO__
 
   <article class="card c4">
     <div class="ch"><h2>乖離メーター</h2><span class="tag">02 Deviation</span></div>
-    __ZCARD__
+    <div id="fZcard">__ZCARD__</div>
     <div class="ch" style="margin-top:14px"><h2>これからのイベント</h2><span class="tag">Calendar</span></div>
     <ul class="ev" id="events"></ul>
   </article>
@@ -673,14 +703,14 @@ __DEMO__
       <button id="reset" type="button">初期値に戻す</button>
     </div>
     <p class="cap">各材料を −2（強い円高）〜 +2（強い円安）で採点。|スコア| &lt; 20 の「方向感なし」も正しい結論です。
-    ここで動かした値は保存されません。毎回の初期値は usdjpy_model.py の <code>score_inputs</code> です。</p>
+    初期値は最新のデータから自動で採点しています（根拠は各材料の下の小さい字）。スライダーで動かした値は保存されません。<span id="excNote"></span></p>
   </article>
 
   <article class="card c6">
     <div class="ch"><h2>イベント・シナリオ</h2><span class="tag">04 FOMC × BOJ</span></div>
-    <div class="sl"><label>FOMC 利上げの織り込み確率<small>市場がどこまで価格に入れているか</small></label>
+    <div class="sl"><label>次のFOMC 利上げの織り込み確率<small id="srcF">市場がどこまで価格に入れているか</small></label>
       <input type="range" id="pF" min="0" max="1" step="0.05"><output id="oF"></output></div>
-    <div class="sl"><label>日銀 利上げの織り込み確率<small>同上</small></label>
+    <div class="sl"><label>次の日銀会合 利上げの織り込み確率<small id="srcB">同上</small></label>
       <input type="range" id="pB" min="0" max="1" step="0.05"><output id="oB"></output></div>
     <div class="mx" id="mx"></div>
     <div class="hint" id="shint"></div>
@@ -690,7 +720,7 @@ __DEMO__
 
   <article class="card c6">
     <div class="ch"><h2>金融政策の織り込み</h2><span class="tag">05 Policy</span></div>
-    __POLICY__
+    <div id="fPolicy">__POLICY__</div>
   </article>
 
   <article class="card c6 __HASMAC__">
@@ -700,7 +730,7 @@ __DEMO__
     <div class="chart" id="cCpi"></div>
     <div class="legend" style="margin-top:6px"><span><i class="box" style="background:var(--ink3)"></i>非農業部門雇用者数（前月差・千人）</span></div>
     <div class="chart" id="cJobs"></div>
-    __MACRO__
+    <div id="fMacro">__MACRO__</div>
   </article>
 
 </div>
@@ -708,7 +738,7 @@ __DEMO__
 <footer>
   本ページは教育・分析目的で自動生成されたものであり、投資助言ではありません。
   生成: usdjpy_model.py → html_dashboard.py ／ データ出典: Yahoo Finance（四本値・VIX）、FRED、
-  財務省 国債金利情報、BLS（CPI・雇用統計）、日本銀行、FRB。
+  財務省 国債金利情報、BLS（CPI・雇用統計）、日本銀行、FRB、Forex Factory（市場予想）。
 </footer>
 </div>
 <script id="payload" type="application/json">__DATA__</script>
@@ -720,7 +750,7 @@ __DEMO__
 JS = r"""
 (function(){
 'use strict';
-const D = JSON.parse(document.getElementById('payload').textContent);
+let D = JSON.parse(document.getElementById('payload').textContent);
 const $ = s => document.querySelector(s);
 const NS = 'http://www.w3.org/2000/svg';
 const css = v => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
@@ -796,7 +826,7 @@ function chart(host, cfg){
       const t=el('text',{x:x,y:H-6,class:'tick','text-anchor':'middle'},svg);
       t.textContent = (m.slice(5)==='01'||i<3 ? m.slice(2,4)+'/' : '') + (+m.slice(5))+'月'; } } });
   (cfg.refs||[]).forEach(r=>el('line',{x1:P.l,x2:W-P.r,y1:Y(r.y),y2:Y(r.y),class:'zl','stroke-dasharray':r.dash||'0',opacity:r.op||1},svg));
-  const path = (arr, Yf=Y) => { let s='', on=false; arr.forEach((v,i)=>{ if(v==null||!isFinite(v)){on=false;return;}
+  const path = (arr, Yf=Y, join=false) => { let s='', on=false; arr.forEach((v,i)=>{ if(v==null||!isFinite(v)){if(!join) on=false;return;}
     s += (on?'L':'M')+X(i).toFixed(1)+' '+Yf(v).toFixed(1); on=true; }); return s; };
   cfg.layers.forEach(L=>{
     if(L.type==='band'){
@@ -806,7 +836,7 @@ function chart(host, cfg){
       L.lo.forEach((v,i)=>{ if(v==null||L.hi[i]==null) flush(); else seg.push(i); }); flush();
       el('path',{d:s,fill:L.fill,stroke:'none'},svg);
     }
-    if(L.type==='line') el('path',{d:path(L.v,YA(L)),fill:'none',stroke:L.color,'stroke-width':L.w||2,'stroke-linejoin':'round','stroke-linecap':'round',opacity:L.op||1},svg);
+    if(L.type==='line') el('path',{d:path(L.v,YA(L),L.join),fill:'none',stroke:L.color,'stroke-width':L.w||2,'stroke-linejoin':'round','stroke-linecap':'round',opacity:L.op||1},svg);
     if(L.type==='bar'){ const y0=Y(Math.max(lo,Math.min(hi,0))), w=Math.max(1, Math.min(bw-(bw>4?1.5:0.4), 26));
       L.v.forEach((v,i)=>{ if(v==null) return; const y=Y(v), top=Math.min(y,y0), h=Math.max(Math.abs(y-y0),1);
         el('rect',{x:X(i)-w/2,y:top,width:w,height:h,fill:L.color(v,i),rx:Math.min(2,w/2)},svg); }); }
@@ -884,7 +914,7 @@ function drawPrice(){
 function drawMacro(){
   const M=D.mac; if(!M) return;
   const up=css('--up'), cc=css('--s10');
-  chart($('#cCpi'),{dates:M.date.map(d=>d+'-01'),h:150,xgap:52,layers:[{type:'line',v:M.cpi,color:up,w:2},{type:'line',v:M.core,color:cc,w:2}],
+  chart($('#cCpi'),{dates:M.date.map(d=>d+'-01'),h:150,xgap:52,layers:[{type:'line',v:M.cpi,color:up,w:2,join:true},{type:'line',v:M.core,color:cc,w:2,join:true}],
     refs:[{y:2,dash:'4 4',op:.7}],yfmt:v=>v.toFixed(1)+'%',label:'米CPIの推移',
     dots:[{v:M.cpi,color:up},{v:M.core,color:cc}],
     tip:i=>row(up,'総合',fmt(M.cpi[i],1)+'%')+row(cc,'コア',fmt(M.core[i],1)+'%')});
@@ -910,14 +940,17 @@ function drawZMeter(){
   el('rect',{x:X(z)-1.5,y:12,width:3,height:14,fill:css('--ink'),rx:1},s);
 }
 /* ---------- イベント ---------- */
-function kNext(){ const b=$('#kNext'); if(!b) return; const e=(D.events||[])[0]; if(!e){ b.textContent='予定なし'; return; }
-  const today=new Date(D.today+'T00:00:00+09:00'), d=new Date(e.date+'T00:00:00+09:00'), days=Math.round((d-today)/864e5);
+// 「今日」は開いた時点の日本の日付（ページを作った日ではなく）。終わった予定は出さない
+const today0=()=>new Date(new Date(Date.now()+9*36e5).toISOString().slice(0,10)+'T00:00:00+09:00');
+const evs=()=>(D.events||[]).filter(e=>new Date((e.end||e.date)+'T00:00:00+09:00')>=today0());
+function kNext(){ const b=$('#kNext'); if(!b) return; const e=evs()[0]; if(!e){ b.textContent='予定なし'; return; }
+  const today=today0(), d=new Date(e.date+'T00:00:00+09:00'), days=Math.round((d-today)/864e5);
   b.textContent=`${e.label}　${days<=0?'今日':days===1?'明日':'あと'+days+'日'}`;
   $('#kNextS').textContent=`${d.getMonth()+1}/${d.getDate()}（${'日月火水木金土'[d.getDay()]}）${e.note?'・'+e.note:''}`; }
 function drawEvents(){
-  const ul=$('#events'); kNext(); if(!D.events||!D.events.length){ ul.innerHTML='<li class="muted">予定が登録されていません（policy.json / us_macro.csv）</li>'; return; }
-  const today=new Date(D.today+'T00:00:00+09:00'), wd='日月火水木金土';
-  ul.innerHTML=D.events.slice(0,6).map(e=>{ const d=new Date(e.date+'T00:00:00+09:00'); const days=Math.round((d-today)/864e5);
+  const ul=$('#events'); kNext(); if(!evs().length){ ul.innerHTML='<li class="muted">予定が登録されていません（policy.json / us_macro.csv）</li>'; return; }
+  const today=today0(), wd='日月火水木金土';
+  ul.innerHTML=evs().slice(0,6).map(e=>{ const d=new Date(e.date+'T00:00:00+09:00'); const days=Math.round((d-today)/864e5);
     const cd=days<=0?'今日':days===1?'明日':'あと'+days+'日';
     return `<li><span class="dt">${d.getMonth()+1}/${d.getDate()}<small>(${wd[d.getDay()]})</small></span>
       <span class="nm"><span class="b ${e.kind}">${e.kind==='fomc'?'FOMC':e.kind==='boj'?'日銀':e.kind==='cpi'?'CPI':'雇用'}</span>${e.label}${e.note?'<small>'+e.note+'</small>':''}</span>
@@ -925,7 +958,7 @@ function drawEvents(){
 }
 
 /* ---------- 05 スコア ---------- */
-const items=D.items.map(x=>({...x}));
+let items=D.items.map(x=>({...x}));
 function verdict(v){ return v>=50?'強く円安寄り':v>=20?'円安寄り':v>-20?'方向感なし（無理に張らない）':v>-50?'円高寄り':'強く円高寄り'; }
 function buildSliders(){
   $('#sliders').innerHTML=items.map((it,k)=>`<div class="sl"><label for="s${k}">${it.name}<small>重み${it.w}%・${it.note}</small></label>
@@ -974,10 +1007,46 @@ function updScen(){
   const hi=Math.max(...cells.map(c=>c.dy)), lo=Math.min(...cells.map(c=>c.dy));
   $('#shint').innerHTML=`基準 ${D.spot.toFixed(2)}円 ／ 値幅 <b>${(D.spot+lo).toFixed(2)} 〜 ${(D.spot+hi).toFixed(2)}</b>（感応度 ${sgn(D.beta)}%/pt・伝わり方 ${Math.round(D.pass*100)}%）`;
 }
-function buildScen(){ $('#pF').value=D.pF; $('#pB').value=D.pB; $('#pF').oninput=updScen; $('#pB').oninput=updScen; updScen(); }
+function buildScen(){ if(D.srcF) $('#srcF').textContent=D.srcF; if(D.srcB) $('#srcB').textContent=D.srcB; if($('#excNote')) $('#excNote').textContent=D.excNote?' 例外フィルター：'+D.excNote+'。':''; $('#pF').value=D.pF; $('#pB').value=D.pB; $('#pF').oninput=updScen; $('#pB').oninput=updScen; updScen(); }
 
 function drawAll(){ drawPrice(); drawMacro(); drawZMeter(); updScore(); updScen(); }
 buildSliders(); buildScen(); drawEvents(); drawAll();
+
+/* ---------- 最新データへの差し替え（2026-12-21） ----------
+   usdjpy_data.json … 金利・指標・スコアなど一式（クラウドが1日に数回作り直す）。ページより新しければ差し替える
+   live_indices.json … 15分ごとのドル円。実勢・乖離・シナリオの基準・当日のローソク足に反映する */
+const jget=u=>fetch(u+'?'+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.json():null).catch(()=>null);
+function applyData(N){
+  if(!N||!N.data||!(N.at>(D.at||''))) return;
+  D=N.data; $('#uUpd').textContent='更新 '+N.at+' JST'; $('#uRng').textContent='データ '+N.range;
+  $('#fKpis').innerHTML=N.frag.kpis; $('#fZcard').innerHTML=N.frag.zcard; $('#fPolicy').innerHTML=N.frag.policy; $('#fMacro').innerHTML=N.frag.macro;
+  items=D.items.map(x=>({...x})); buildSliders(); buildScen(); drawEvents(); drawAll();
+}
+function applyLive(L,I){
+  const T=L&&L.tiles&&L.tiles.usdjpy; if(!T||!(T.close>0)||!(L.at>(D.asof||'').slice(0,16))) return;
+  const S=D.px, day=L.at.slice(0,10), wd=new Date(day+'T00:00:00Z').getUTCDay(); D.spot=T.close; D.asof=L.at;
+  if(S&&wd>0&&wd<6){
+    let k=S.date.indexOf(day);
+    if(k<0&&day>S.date[S.date.length-1]){ const p=S.c[S.c.length-1]; S.date.push(day); S.o.push(p); S.h.push(Math.max(p,T.close)); S.l.push(Math.min(p,T.close)); S.c.push(T.close);
+      ['fair','sd','s2','s10'].forEach(q=>{ if(S[q]&&S[q].length) S[q].push(S[q][S[q].length-1]); }); k=S.date.length-1; }
+    if(k===S.date.length-1){ const v=((((I||{}).s||{}).usdjpy||{})[day]||{}).v||[]; const a=v.filter(x=>x>0).concat(T.close);
+      S.c[k]=T.close; S.h[k]=Math.max(S.h[k],...a); S.l[k]=Math.min(S.l[k],...a); }
+    const p=S.c[k-1], dd=T.close-p, e=document.querySelector('.hbig');
+    if(e) e.innerHTML=`${T.close.toFixed(2)}<span class="dl ${dd>0?'up':dd<0?'dn':''}">${dd>0?'▲':dd<0?'▼':'—'} ${Math.abs(dd).toFixed(2)}</span>`;
+  }
+  const h=document.querySelector('.hsub'); if(h) h.innerHTML='<i class="livedot"></i>'+L.at+' JST 時点（15分ごとに更新）';
+  if(D.fv&&D.fv.sd){ const r=D.spot-D.fv.fair, z=r/D.fv.sd, az=Math.abs(z), up=z>0;
+    const lv=az<1?'金利差どおり（ほぼ妥当）':(az<2?'やや':'')+(up?'円安':'円高')+'に行き過ぎ', c=az<1?'':up?'up':'dn';
+    const box=document.querySelector('.con>div:first-child'); if(box){ const b=box.querySelector('b'); b.className=c; b.textContent=lv;
+      box.querySelector('small').innerHTML=`金利差から見た妥当水準 <b>${D.fv.fair.toFixed(2)}</b> より <b>${sgn(r)}円</b>（${sgn(z)}σ・${up?'円安':'円高'}側）`; }
+    const zb=document.querySelector('.zbox'); if(zb){ zb.dataset.z=z.toFixed(3); zb.querySelector('.zbig').innerHTML=`<span class="${up?'up':'dn'}">${sgn(z)}</span><small>σ</small>`;
+      zb.querySelector('.zmsg').innerHTML=az>=2?'金利差では説明できないほど<strong>行き過ぎ</strong>ています。ただし何か月も張り付くなら『金利差以外の力（介入・構造的な円売り）』のサインです。':az>=1?'やや乖離していますが、統計的には<strong>ふつうの範囲</strong>です。':'実勢は<strong>金利差でおおむね説明できる水準</strong>にあります。'; } }
+  drawPrice(); drawZMeter(); updScen();
+}
+function refresh(){ if(!/^http/.test(location.protocol)) return;
+  jget('./usdjpy_data.json').then(applyData).then(()=>Promise.all([jget('./live_indices.json'),jget('./idx_intraday.json')])).then(a=>applyLive(a[0],a[1])).catch(()=>{}); }
+refresh(); setInterval(()=>{ if(!document.hidden) refresh(); },5*60e3);
+document.addEventListener('visibilitychange',()=>{ if(!document.hidden) refresh(); });
 let rt; addEventListener('resize',()=>{ clearTimeout(rt); rt=setTimeout(drawAll,120); });
 if(window.matchMedia) matchMedia('(prefers-color-scheme: dark)').addEventListener('change',drawAll);
 })();

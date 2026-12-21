@@ -776,12 +776,12 @@ def main():
                     help="--spot の値をどの時点で取得したか。"
                          "例: --spot-asof '2026-09-09 23:20'。"
                          "省略すると実行時刻が使われます")
-    ap.add_argument("--p-fomc-hike", type=float, default=0.55,
-                    help="市場が織り込むFOMC利上げ確率 0〜1 (既定 0.55)")
-    ap.add_argument("--p-boj-hike", type=float, default=0.60,
-                    help="市場が織り込む日銀利上げ確率 0〜1 (既定 0.60)")
-    ap.add_argument("--exception", type=float, default=1.0,
-                    help="例外フィルターの割引係数 0〜1 (1.0=例外なし)")
+    ap.add_argument("--p-fomc-hike", type=float, default=None,
+                    help="市場が織り込むFOMC利上げ確率 0〜1 (省略時は policy.json の自動計算値)")
+    ap.add_argument("--p-boj-hike", type=float, default=None,
+                    help="市場が織り込む日銀利上げ確率 0〜1 (省略時は policy.json の自動計算値)")
+    ap.add_argument("--exception", type=float, default=None,
+                    help="例外フィルターの割引係数 0〜1 (1.0=例外なし。省略時は VIX 25以上で 0.5)")
     ap.add_argument("--method", choices=["beta", "level"], default="beta",
                     help="フェアバリューの推定方式 (既定 beta)。level は教科書的な"
                          "水準回帰で、壊れ方を見るためのもの")
@@ -838,6 +838,21 @@ def main():
     else:
         df = load_data(args.csv)
 
+    # 織り込み確率・方向性スコアの材料は最新のデータから自動で決める（auto_inputs.py。2026-12-21）
+    import auto_inputs
+    import html_report as _hr
+    _pol = None if args.demo else _hr.load_policy(args.csv)
+    _mac = None if args.demo else _hr.load_macro(args.csv)
+    _pr = (_pol or {}).get("prob", {})
+    args.p_src = {k: (_pr.get(k) or {}).get("src", "") for k in ("fomc", "boj")}
+    for k, a in (("fomc", "p_fomc_hike"), ("boj", "p_boj_hike")):
+        if getattr(args, a) is None:
+            p = (_pr.get(k) or {}).get("p")
+            setattr(args, a, 0.5 if p is None else min(max(float(p), 0.0), 1.0))
+    args.score_inputs, args.score_basis, _exc, args.exception_basis = auto_inputs.scores(df, _mac, _pol)
+    if args.exception is None:
+        args.exception = _exc
+
     df = add_features(df)
     df = fair_value(df, window=args.window, method=args.method,
                     use_trend=not args.no_trend, beta_mode=args.beta)
@@ -847,14 +862,6 @@ def main():
     spot = args.spot if args.spot else sens["spot"]
     grid = scenario_grid(spot, sens["pct_per_pt"], args.p_fomc_hike, args.p_boj_hike)
 
-    # 方向性スコアの入力。ここを手で書き換えて使ってください（-2〜+2）
-    args.score_inputs = {
-        "日米金利差の方向": -1.0,   # 縮小方向 → 円高寄り
-        "FRBのタカ派度":   +1.5,   # 利上げ観測 → 円安寄り
-        "日銀のタカ派度":  -1.5,   # 利上げ観測 → 円高寄り（符号が逆）
-        "米CPI":           -0.5,   # コアは鈍化 → やや円高寄り
-        "米雇用統計":      +1.5,   # 大幅上振れ → 円安寄り
-    }
     score = direction_score(args.score_inputs, args.exception)
 
     txt = report(df, sens, bt, grid, score, args)
@@ -890,6 +897,9 @@ def main():
                 dest = Path(args.publish).expanduser()
                 dest.parent.mkdir(parents=True, exist_ok=True)
                 dest.write_bytes(page.read_bytes())
+                dj = page.with_name("usdjpy_data.json")      # ページとトップ画面が開いたときに読む最新データ
+                if dj.exists():
+                    dest.with_name(dj.name).write_bytes(dj.read_bytes())
                 print(f"[公開] {dest} にコピーしました。")
                 print(f"       次に `bash ~/株分析/deploy_github.sh` を実行すると、")
                 print(f"       スマホから見られるURLに反映されます。")

@@ -25,6 +25,7 @@ concurrency:
 
 permissions:
   contents: read
+  actions: write      # ドル円ページの更新（usdjpy.yml）を起動するため（2026-12-21）
 
 jobs:
   live:
@@ -74,3 +75,14 @@ jobs:
         env:
           DEPLOY_KEY: ${{ secrets.US_PAGES_DEPLOY_KEY }}
         run: bash cloud/live_push.sh "$RUNNER_TEMP/米国株分析" us-charts
+
+      - name: ドル円ページの更新時刻なら usdjpy.yml を起動（2026-12-21）
+        if: always()
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          since=$(python3 cloud/usdjpy_due.py)
+          [ -n "$since" ] || { echo "更新の時刻ではありません"; exit 0; }
+          n=$(gh run list -R "$GITHUB_REPOSITORY" --workflow usdjpy.yml --created ">=$since" --json databaseId --jq length)
+          if [ "${n:-0}" -gt 0 ]; then echo "$since の分は起動済み"; else gh workflow run usdjpy.yml -R "$GITHUB_REPOSITORY" --ref main && echo "起動しました（$since の分）"; fi

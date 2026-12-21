@@ -595,7 +595,17 @@ def usd_card():
             rest += f'<span>次 <b>{ev.group(2)}</b> {ev.group(1)[5:].replace("-", "/")}</span>'
     except Exception:
         pass
-    return card("./usdjpy.html", "ドル円動向", "", big, rest, f"更新 {mtime(f)}")
+    # 開いたときに最新の値へ差し替える（usdjpy_data.json・live_indices.json。2026-12-21）
+    js = """<script>(function(){var c=document.getElementById('usdCard');if(!c||!window.fetch||!/^http/.test(location.protocol))return;
+var g=function(u){return fetch(u+'?'+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.json():null}).catch(function(){return null})};
+Promise.all([g('./usdjpy_data.json'),g('./live_indices.json')]).then(function(a){var N=a[0],L=a[1];if(!N||!N.data)return;var D=N.data,s=D.spot,at=N.at,T=L&&L.tiles&&L.tiles.usdjpy;
+if(T&&T.close>0&&L.at>at.slice(0,16)){s=T.close;at=L.at}
+var v=c.querySelector('.v');if(v)v.textContent=s.toFixed(2);var h='';
+if(D.fv&&D.fv.sd){var z=(s-D.fv.fair)/D.fv.sd,q=Math.abs(z);h+='<span>水準 <b class="'+(q<1?'':z>0?'u':'d')+'">'+(q<1?'金利差どおり（ほぼ妥当）':(q<2?'やや':'')+(z>0?'円安':'円高')+'に行き過ぎ')+'</b></span>'}
+var t=new Date(Date.now()+9*36e5).toISOString().slice(0,10),e=(D.events||[]).filter(function(x){return(x.end||x.date)>=t})[0];
+if(e)h+='<span>次 <b>'+e.label+'</b> '+e.date.slice(5).replace('-','/')+'</span>';
+var r=c.querySelector('.ixs');if(r&&h)r.innerHTML=h;var f=c.querySelector('.ft span');if(f)f.textContent='更新 '+at.slice(5).replace('-','/')})})();</script>"""
+    return card("./usdjpy.html", "ドル円動向", "", big, rest, f"更新 {mtime(f)}", cid="usdCard") + js
 
 
 def moneyflow_card():

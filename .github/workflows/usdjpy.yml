@@ -1,0 +1,44 @@
+# ドル円ページのデータを作り直す（2026-12-21 追加。1回1〜3分、公開リポジトリの ubuntu なので無料）
+#   ・起動は live.yml（15分おき）から。時刻は cloud/usdjpy_due.py（日本時間 8:15・12:00、米東部 9:15・10:30。平日）
+#   ・usdjpy_data.json だけを kabu-charts へ送る。ページ（usdjpy.html）とトップ画面のカードは、開いたときにこれを読む
+#   ・ページ本体は日次更新（daily.yml 15:40・20:40）が作る
+name: ドル円ページの更新
+on:
+  workflow_dispatch: {}
+concurrency:
+  group: usdjpy
+  cancel-in-progress: false
+permissions:
+  contents: write
+jobs:
+  usdjpy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      TZ: Asia/Tokyo
+      GH_TOKEN: ${{ github.token }}
+      KABU_STATE_REPO: ${{ github.repository }}
+      KABU_STATE_PASS: ${{ secrets.KABU_STATE_PASS }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: pip
+          cache-dependency-path: cloud/requirements.txt
+      - name: 道具を入れる
+        run: |
+          v() { grep -iE "^$1==" cloud/requirements.txt || echo "$1"; }
+          pip install -q "$(v numpy)" "$(v pandas)" "$(v curl_cffi)" "$(v matplotlib)"
+      - name: これまでのデータを取り出す
+        run: bash cloud/usdjpy_io.sh restore
+      - name: 取得してページのデータを作る
+        run: |
+          mkdir -p data/charts
+          MPLBACKEND=Agg python -u ドル円モデル/update_usdjpy.py
+      - name: 公開サイトへ送る
+        env:
+          DEPLOY_KEY: ${{ secrets.PAGES_DEPLOY_KEY }}
+        run: bash cloud/usdjpy_io.sh push
+      - name: データを保存する
+        run: bash cloud/usdjpy_io.sh save

@@ -20,9 +20,9 @@ run_daily.sh から毎営業日呼ばれます。手で実行することもで�
   policy.json       FRED（EFFR・1年債・2年債）／財務省（1年・2年）／日銀（コールO/N）
   us_macro.csv      FRED（CPI・雇用者数・失業率・平均時給）の**実績だけ**
 
-  ※ us_macro.csv の「市場予想」（_f で終わる列）と policy.json の「会合日程」
-    （meetings）は自動では触りません。出どころが無料で機械取得できないためです。
-    ここだけは手で更新してください。
+  policy.json       会合日程・CPI／雇用統計の発表日・市場予想・利上げの織り込み確率
+                    （auto_inputs.py。FRB・日銀・米労働統計局・Forex Factory・Yahoo の公開データ。2026-12-21）
+  ※ 市場予想は発表の週に取り込み、us_macro.csv の空欄だけに入れます（手で入れた値は変えません）。
 
 --------------------------------------------------------------------------------
  設計方針 — 毎日ほったらかしで回すために
@@ -58,6 +58,7 @@ import pandas as pd
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 import fetch_data as fd          # noqa: E402  （同じフォルダの取得部品を再利用）
+import auto_inputs               # noqa: E402  （会合日程・市場予想・織り込み確率）
 
 JST = timezone(timedelta(hours=9))
 
@@ -125,12 +126,20 @@ def tighten_fetch_data() -> None:
                 transport=None, quiet=True):
         t = min(timeout, HTTP_TIMEOUT)
         if cffi_get is not None and transport is None:
-            for i in range(HTTP_RETRIES + 1):
+            # FRED は続けて取ると一時的に 403 を返す。間隔を空け、だめなら少し待って取り直す。
+            # FRED は素の python・curl を受け付けない（黙って切る）ので、従来の方法は試さない（2026-12-21）
+            fred = "stlouisfed.org" in url
+            waits = (5, 15, 30) if fred else (1,) * HTTP_RETRIES
+            if fred:
+                time.sleep(1)
+            for i in range(len(waits) + 1):
                 try:
                     return cffi_get(url, t)
                 except Exception:
-                    if i < HTTP_RETRIES:
-                        time.sleep(1)
+                    if i < len(waits):
+                        time.sleep(waits[i])
+                    elif fred:
+                        raise
             # curl_cffi で駄目だったものは、従来の方法でも一応試す
         return orig(url, timeout=t, retries=min(retries, HTTP_RETRIES),
                     transport=transport, quiet=quiet)
@@ -513,6 +522,10 @@ def update_policy(jgb_raw: bytes | None) -> None:
     else:
         warn("日銀のコールレートは前回の値のままです")
 
+    # --- 会合日程・発表日・市場予想・織り込み確率（2026-12-21 自動化） ----------
+    changed += auto_inputs.refresh(
+        pol, lambda u: fd.http_get(u, timeout=HTTP_TIMEOUT, quiet=True), warn)
+
     # --- 会合日程の鮮度 ------------------------------------------------------
     today = date.today().isoformat()
     if not any(m.get("end", "") >= today for m in pol.get("meetings", [])):
@@ -601,6 +614,13 @@ def update_macro() -> None:
         if len(add):
             merged = pd.concat([merged, add], ignore_index=True)
         merged = merged.sort_values("date").reset_index(drop=True)
+
+    # 市場予想と発表日の空欄を policy.json から埋める（2026-12-21）
+    try:
+        merged = auto_inputs.fill_consensus(
+            merged, json.loads((HERE / "policy.json").read_text(encoding="utf-8")))
+    except Exception as e:
+        warn(f"市場予想の取り込みに失敗: {type(e).__name__}: {str(e)[:120]}")
 
     # 実績も予想も発表日も無い行は落とす（計算の都合で出る先頭の空行対策）
     keep = merged[MACRO_ACTUAL_COLS].notna().any(axis=1)
