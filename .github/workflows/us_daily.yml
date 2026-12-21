@@ -117,6 +117,22 @@ jobs:
           git -C "$HOME/米国株分析" checkout -f -- .
           rmdir "$HOME/米国株分析/logs/run_daily.lock" 2>/dev/null || true
 
+      - name: センチメントのデータを取り出す（us_sentiment.yml が保存したもの）
+        continue-on-error: true
+        run: |
+          W="$RUNNER_TEMP/sent"; mkdir -p "$W"
+          if gh release download us-sentiment -R "$GITHUB_REPOSITORY" -p sentiment_latest.enc -D "$W"; then
+            OPENSSL=/opt/homebrew/opt/openssl@3/bin/openssl
+            [ -x "$OPENSSL" ] || OPENSSL=/usr/local/opt/openssl@3/bin/openssl
+            [ -x "$OPENSSL" ] || OPENSSL=$(command -v openssl)
+            mkdir -p "$HOME/米国株分析/data"
+            "$OPENSSL" enc -d -aes-256-cbc -pbkdf2 -iter 200000 -pass env:KABU_STATE_PASS < "$W/sentiment_latest.enc" \
+              | tar -xzf - -C "$HOME/米国株分析/data"
+            echo "センチメント: ニュース $(ls "$HOME/米国株分析/data/sentiment/news" | wc -l) 銘柄"
+          else
+            echo "センチメントのデータがまだありません（ページは作られません）"
+          fi
+
       - name: 公開中のサイトを取り出す
         env:
           DEPLOY_KEY: ${{ secrets.US_PAGES_DEPLOY_KEY }}
