@@ -1,0 +1,82 @@
+# 米国株センチメントの試験（2026-12-21）。手動でだけ動かす。サイトの公開・作業データの保存はしない。
+#   確かめること：GitHub のサーバーから Google ニュースの RSS を取ったときの回数制限（429）と速さ、
+#   FinBERT（CPU）の速さ、SEC EDGAR の取得（連絡先は Secrets の SEC_CONTACT）。
+#   4つに分けて同時に動かし（サーバーごとに接続元が分かれる）、それぞれ limit 銘柄ずつ取る。
+name: 米国株センチメント（試験）
+
+on:
+  workflow_dispatch:
+    inputs:
+      limit:
+        description: '1つあたりの銘柄数'
+        type: string
+        default: '40'
+
+permissions:
+  contents: read
+
+jobs:
+  news:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [0, 1, 2, 3]
+    env:
+      GH_TOKEN: ${{ github.token }}
+      KABU_STATE_PASS: ${{ secrets.KABU_STATE_PASS }}
+      PYTHONUNBUFFERED: '1'
+      TRANSFORMERS_VERBOSITY: error
+      HF_HUB_DISABLE_PROGRESS_BARS: '1'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+
+      - name: 米国版のプログラムを取り出す
+        run: git clone -q --depth 1 https://github.com/shigehiro04-maker/us-pipeline.git "$HOME/米国株分析"
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: pip・FinBERT のモデルをキャッシュから戻す
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cache/pip
+            ~/.cache/huggingface
+          key: sentiment-${{ runner.os }}-v1
+
+      - name: 道具を入れる（torch は CPU 版）
+        run: |
+          pip install -q torch --index-url https://download.pytorch.org/whl/cpu
+          pip install -q transformers pandas requests yfinance
+
+      - name: 銘柄一覧と指数の採用銘柄だけを作業データから取り出す
+        run: |
+          W="$RUNNER_TEMP/st"; mkdir -p "$W"
+          gh release download us-state -R "$GITHUB_REPOSITORY" -p state_latest.enc -D "$W"
+          openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 -pass env:KABU_STATE_PASS < "$W/state_latest.enc" \
+            | gzip -dc | tar -xf - -C "$HOME/米国株分析" --wildcards '*tickers/us_tickers.csv' '*data/index_members.json'
+          rm -f "$W/state_latest.enc"
+          ls -la "$HOME/米国株分析/tickers" "$HOME/米国株分析/data"
+
+      - name: ニュースの見出しを取って点数化（試験）
+        run: |
+          cd "$HOME/米国株分析/sentiment"
+          python fetch_news_sentiment.py --set daily --shard ${{ matrix.shard }}/4 --limit ${{ inputs.limit }} | tee "$RUNNER_TEMP/news.log"
+          echo "### 分担 ${{ matrix.shard }}" >> "$GITHUB_STEP_SUMMARY"
+          tail -1 "$RUNNER_TEMP/news.log" >> "$GITHUB_STEP_SUMMARY"
+          grep -c '429' "$RUNNER_TEMP/news.log" || true
+
+      - name: 決算の文章（試験・分担0だけ）
+        if: matrix.shard == 0
+        env:
+          SEC_CONTACT: ${{ secrets.SEC_CONTACT }}
+        run: |
+          cd "$HOME/米国株分析/sentiment"
+          python fetch_filing_sentiment.py AAPL MSFT NVDA | tee "$RUNNER_TEMP/fil.log"
+          tail -1 "$RUNNER_TEMP/fil.log" >> "$GITHUB_STEP_SUMMARY"
+          python -c "import json;d=json.load(open('../data/sentiment/filings/AAPL.json'));print('AAPL', d['er'], d['md'])" | tee -a "$GITHUB_STEP_SUMMARY"
