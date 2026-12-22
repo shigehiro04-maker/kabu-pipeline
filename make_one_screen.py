@@ -27,6 +27,8 @@
 import csv, json, sys, datetime, statistics, html, time
 from pathlib import Path
 
+import one_index
+
 BASE = Path(__file__).resolve().parent
 FUND = BASE / "fundamentals"
 OUT = Path(__import__("os").environ["ONE_OUT"]) if __import__("os").environ.get("ONE_OUT") else BASE / "dashboards" / "one"
@@ -323,55 +325,8 @@ def split_template():
 
 
 def write_index(rows):
-    """銘柄一覧。rows = [コード, 銘柄名, 市場, 業種, 時価総額(億円)]。
-    検索欄に加えて、市場・業種での絞り込みと、時価総額・コード順の並べ替えができる。"""
-    items = json.dumps(rows, ensure_ascii=False, separators=(",", ":"))
-    page = f"""<!DOCTYPE html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>株式分析ダッシュボード | 銘柄一覧</title><link rel="stylesheet" href="assets/one.css">
-<style>.wrap{{max-width:900px}}
-#q,.flt select{{font:inherit;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--fg)}}
-#q{{width:100%;font-size:15px;padding:10px 12px;margin:8px 0 8px}}
-.flt{{display:grid;grid-template-columns:1fr 1.4fr 1.2fr auto;gap:8px;align-items:center;margin:0 0 8px}}
-.flt select{{font-size:13.5px;padding:7px 8px;min-width:0;width:100%}}
-.flt button{{font:inherit;font-size:12.5px;border:1px solid var(--line);background:var(--card);color:var(--fg2);border-radius:10px;padding:7px 10px;cursor:pointer;white-space:nowrap}}
-.cnt{{font-size:12px;color:var(--mut);margin:0 2px 6px}}
-.list a{{display:grid;grid-template-columns:56px 1fr auto auto;gap:10px;align-items:baseline;padding:7px 10px;border-bottom:1px solid var(--line);color:var(--fg);text-decoration:none}}
-.list a:hover{{background:var(--neubg)}}.list small{{color:var(--mut)}}
-.list .mc{{font-variant-numeric:tabular-nums;color:var(--fg2);font-size:13px;text-align:right;min-width:72px}}
-.list .nm{{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}}
-#more{{display:block;width:100%;margin:8px 0;font:inherit;font-size:13px;padding:8px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--fg2);cursor:pointer}}
-@media (max-width:600px){{.flt{{grid-template-columns:1fr 1fr}}.flt .srt{{grid-column:1/2}}
-.list a{{grid-template-columns:48px 1fr auto;row-gap:0}}.list a small{{grid-column:2/3}}.list .mc{{grid-row:1;grid-column:3/4}}}}</style></head>
-<body><div class="wrap"><header><h1><a href="../index.html" title="トップへ" style="text-decoration:none;color:inherit;margin-right:8px">‹</a>株式分析ダッシュボード</h1><span class="meta">{len(rows):,}銘柄 ・ 生成 {datetime.datetime.now():%Y-%m-%d %H:%M}</span></header>
-<input id="q" type="search" placeholder="コード・銘柄名で検索（例: 7203、トヨタ）" autocomplete="off" autofocus>
-<div class="flt"><select id="fm" aria-label="市場"></select><select id="fs" aria-label="業種"></select>
-<select id="so" class="srt" aria-label="並び順"><option value="mcap">時価総額が大きい順</option><option value="mcapa">時価総額が小さい順</option><option value="code">コード順</option></select>
-<button id="clr" type="button">条件をクリア</button></div>
-<div class="cnt" id="cnt"></div><div class="card list" id="list"></div><button id="more" type="button" hidden></button></div>
-<script>const R={items};const $=id=>document.getElementById(id);
-const L=$('list'),Q=$('q'),FM=$('fm'),FS=$('fs'),SO=$('so');const STEP=200;let lim=STEP;
-const KEY='oneIndexFilter';
-function opts(sel,label,vals){{const c={{}};R.forEach(x=>{{const v=x[vals];c[v]=(c[v]||0)+1;}});
- let ks=Object.keys(c);ks=vals===2?['プライム','スタンダード','グロース'].filter(k=>c[k]).concat(ks.filter(k=>!['プライム','スタンダード','グロース'].includes(k)).sort()):ks.sort((a,b)=>a==='―'?1:b==='―'?-1:a.localeCompare(b,'ja'));
- sel.innerHTML=`<option value="">${{label}}（すべて）</option>`+ks.map(k=>`<option value="${{k}}">${{k}}（${{c[k].toLocaleString()}}）</option>`).join('');}}
-opts(FM,'市場',2);opts(FS,'業種',3);
-function fmtMc(v){{if(v==null)return'―';if(v>=10000)return(v/10000).toFixed(v>=100000?1:2)+'兆円';return Math.round(v).toLocaleString()+'億円';}}
-function save(){{try{{localStorage.setItem(KEY,JSON.stringify({{m:FM.value,s:FS.value,o:SO.value}}));}}catch(e){{}}}}
-function load(){{try{{const v=JSON.parse(localStorage.getItem(KEY)||'null');if(v){{FM.value=v.m||'';FS.value=v.s||'';SO.value=v.o||'mcap';if(FM.value!==(v.m||''))FM.value='';if(FS.value!==(v.s||''))FS.value='';}}}}catch(e){{}}}}
-function show(){{const q=Q.value.trim().toLowerCase(),m=FM.value,s=FS.value,o=SO.value;
- let r=R.filter(x=>(!m||x[2]===m)&&(!s||x[3]===s)&&(!q||x[0].toLowerCase().startsWith(q)||x[1].toLowerCase().includes(q)));
- if(o==='code')r.sort((a,b)=>a[0].localeCompare(b[0]));
- else{{const d=o==='mcap'?-1:1;r.sort((a,b)=>a[4]==null?1:b[4]==null?-1:d*(a[4]-b[4]));}}
- const n=r.length;const v=r.slice(0,lim);
- $('cnt').textContent=n?`${{n.toLocaleString()}}銘柄`+(n>v.length?`（${{v.length.toLocaleString()}}件を表示）`:''):'';
- L.innerHTML=v.map(x=>`<a href="${{x[0]}}.html"><b>${{x[0]}}</b><span class="nm">${{x[1]}}</span><small>${{x[2]}}・${{x[3]}}</small><span class="mc">${{fmtMc(x[4])}}</span></a>`).join('')||'<p style="padding:10px;color:var(--mut)">見つかりません</p>';
- const mb=$('more');mb.hidden=n<=v.length;mb.textContent=`さらに表示（残り ${{(n-v.length).toLocaleString()}}件）`;}}
-function reset(){{lim=STEP;show();}}
-Q.oninput=reset;[FM,FS,SO].forEach(e=>e.onchange=()=>{{save();reset();}});
-$('more').onclick=()=>{{lim+=STEP;show();}};
-$('clr').onclick=()=>{{Q.value='';FM.value='';FS.value='';SO.value='mcap';save();reset();}};
-Q.onkeydown=e=>{{if(e.key==='Enter'){{const a=L.querySelector('a');if(a)location.href=a.href;}}}};load();show();</script></body></html>"""
-    (OUT / "index.html").write_text(page, encoding="utf-8")
+    """銘柄一覧（株価・時価総額・投資指標の表）。列と画面は one_index.py（両版共通。2026-12-22）。"""
+    (OUT / "index.html").write_text(one_index.render(rows), encoding="utf-8")
 
 
 def index_only(T):
@@ -381,10 +336,10 @@ def index_only(T):
     for code in codes:
         lt, sc = T["latest"].get(code, {}), T["score"].get(code, {})
         sr, tk = T["sigrows"].get(code) or {}, T["tickers"].get(code, {})
-        rows.append([code, lt.get("銘柄名") or sc.get("銘柄名") or sr.get("n") or tk.get("name") or code,
-                     lt.get("市場") or sc.get("市場") or sr.get("m") or tk.get("market") or "",
-                     lt.get("業種") or sc.get("業種") or sr.get("s") or "―",
-                     compact(num(sc.get("時価総額(億円)")))])
+        rows.append(one_index.row(
+            code, lt.get("銘柄名") or sc.get("銘柄名") or sr.get("n") or tk.get("name") or code,
+            lt.get("市場") or sc.get("市場") or sr.get("m") or tk.get("market") or "",
+            lt.get("業種") or sc.get("業種") or sr.get("s") or "―", lt, sc))
     write_index(rows)
     print(f"一覧のみ作成 {len(rows)} 銘柄 → {(OUT / 'index.html').relative_to(BASE)}")
 
@@ -413,7 +368,8 @@ def main(codes):
         title = html.escape(f"{d['info']['name']}（{code}）")
         data = json.dumps(d, ensure_ascii=False, separators=(",", ":")).replace("</", "<\\/")
         (OUT / f"{code}.html").write_text(page.replace("__TITLE__", title).replace("__DATA__", data), encoding="utf-8")
-        rows.append([code, d["info"]["name"], d["info"]["market"], d["info"]["sector"] or "―", compact(d["extra"]["mcap"])])
+        rows.append(one_index.row(code, d["info"]["name"], d["info"]["market"], d["info"]["sector"],
+                                  T["latest"].get(code, {}), T["score"].get(code, {})))
         ok += 1
     if full:
         write_index(rows)
