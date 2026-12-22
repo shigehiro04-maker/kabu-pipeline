@@ -1,0 +1,112 @@
+# AI予想の学習し直し（月1回。2026-12-22）
+#   毎月最初の日曜 12:17（日本時間）に、東証版・米国版それぞれ全期間の株価・材料で学習し直す。
+#   LightGBM（aip_predict.py --train）→ 深層学習（--train-nn、東証の MLP・1次元CNN。model.json で使う期間だけ）。
+#   学習済みモデルと確率の直し方はリリース ai-yosou に保存し、次の日次更新から使う。
+#   LightGBM と torch は同じプログラムで動かすと止まるため、別々に起動する。
+name: AI予想の学習し直し
+
+on:
+  schedule:
+    - cron: '17 3 * * 0'          # UTC 3:17 日曜 = 日本時間 12:17。最初の日曜だけ動く（gate）
+  workflow_dispatch:
+    inputs:
+      market:
+        description: 'jp・us・both'
+        default: 'both'
+      save:
+        description: '学習したモデルを保存する'
+        type: boolean
+        default: true
+
+permissions:
+  contents: write
+
+jobs:
+  gate:
+    runs-on: ubuntu-latest
+    outputs:
+      list: ${{ steps.g.outputs.list }}
+    steps:
+      - id: g
+        run: |
+          M="${{ inputs.market || 'both' }}"
+          if [ "${{ github.event_name }}" = schedule ] && [ "$(TZ=Asia/Tokyo date +%-d)" -gt 7 ]; then M=none; fi
+          case "$M" in both) L='["jp","us"]';; jp) L='["jp"]';; us) L='["us"]';; *) L='[]';; esac
+          echo "list=$L" >> "$GITHUB_OUTPUT"; echo "list=$L"
+
+  train:
+    needs: gate
+    if: needs.gate.outputs.list != '[]'
+    strategy:
+      fail-fast: false
+      matrix:
+        m: ${{ fromJson(needs.gate.outputs.list) }}
+    runs-on: macos-15
+    timeout-minutes: 180
+    env:
+      TZ: Asia/Tokyo
+      KABU_CLOUD: '1'
+      HOMEBREW_NO_AUTO_UPDATE: '1'
+      GH_TOKEN: ${{ github.token }}
+      KABU_STATE_REPO: ${{ github.repository }}
+      KABU_STATE_PASS: ${{ secrets.KABU_STATE_PASS }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+
+      - name: Mac と同じ場所に見えるようにする
+        run: |
+          ln -s "$GITHUB_WORKSPACE" "$HOME/株分析"
+          sudo ln -s "$HOME" /Users/shigenohiroto
+          if [ "${{ matrix.m }}" = us ]; then git clone -q --depth 1 https://github.com/shigehiro04-maker/us-pipeline.git "$HOME/米国株分析"; fi
+
+      - name: 道具を入れる（pigz）
+        run: brew install pigz
+
+      - uses: actions/setup-python@v5
+        id: py
+        with:
+          python-version: '3.12'
+
+      - name: Python の環境をキャッシュから戻す
+        id: venv
+        uses: actions/cache@v4
+        with:
+          path: .venv
+          key: venv-${{ runner.os }}-${{ runner.arch }}-${{ steps.py.outputs.python-version }}-${{ hashFiles('cloud/requirements.txt') }}
+
+      - name: Python の環境を作る
+        if: steps.venv.outputs.cache-hit != 'true'
+        run: |
+          python -m venv .venv
+          .venv/bin/pip install -q --upgrade pip
+          .venv/bin/pip install -q -r cloud/requirements.txt
+
+      - name: 作業データを取り出す
+        run: |
+          if [ "${{ matrix.m }}" = jp ]; then
+            bash cloud/restore_state.sh
+            git checkout -f -- .
+          else
+            KABU_STATE_TAG=us-state KABU_STATE_DIR="$HOME/米国株分析" bash cloud/restore_state.sh
+            git -C "$HOME/米国株分析" checkout -f -- .
+          fi
+          bash cloud/aip_io.sh restore ${{ matrix.m }}
+
+      - name: 学習し直す
+        run: |
+          cd AI予想
+          P="../.venv/bin/python -W ignore"
+          $P aip_predict.py ${{ matrix.m }} --train
+          $P aip_predict.py ${{ matrix.m }} --train-nn
+          $P aip_predict.py ${{ matrix.m }} --nn
+          $P aip_predict.py ${{ matrix.m }}
+
+      - name: 保存する
+        if: github.event_name == 'schedule' || inputs.save
+        run: bash cloud/aip_io.sh save ${{ matrix.m }}
+
+      - name: 動いていることを記録（60日で自動停止されないように）
+        if: always()
+        run: echo "学習し直し ${{ matrix.m }} $(date '+%F %T')"

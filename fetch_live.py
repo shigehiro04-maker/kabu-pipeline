@@ -41,13 +41,22 @@ DAILY_PREV = ("JPY=X", "BTC-USD")   # 日足の1本前の終値
 FUT_PREV = ("CL=F", "GC=F")         # 先物：取引所の区切り（米東部 17:00）より前の最後の値（＝前日の清算に近い終値）
 
 
-def fut_prev(yf, sym):
-    now = datetime.datetime.now(NYT)
+def fut_cut(now=None, ext=False):
+    """先物の値動きの起点（取引所の区切り 米東部 17:00）。ext=True は米国の指数の換算用：
+    引け後の 16:00〜17:00 は、その日の終値に前日からの値動きを二重に掛けないよう、当日 16:00 を起点にする（2026-12-22）"""
+    now = now or datetime.datetime.now(NYT)
+    if ext and now.weekday() < 5 and now.hour == 16:
+        return now.replace(hour=16, minute=0, second=0, microsecond=0)
     b = now.replace(hour=17, minute=0, second=0, microsecond=0)
     if now < b:
         b -= datetime.timedelta(days=1)
     while b.weekday() >= 5:            # 土日の区切りは金曜の 17:00
         b -= datetime.timedelta(days=1)
+    return b
+
+
+def fut_prev(yf, sym, b=None):
+    b = b or fut_cut()
     h = yf.Ticker(sym).history(period="5d", interval="1h")["Close"].dropna()
     h = h[h.index < b]
     return float(h.iloc[-1]) if len(h) else float("nan")
@@ -102,27 +111,28 @@ def next_jp_day(jst):
     return d.strftime("%Y-%m-%d")
 
 
-def fut_tile(base, close, fsym):
+def fut_tile(base, close, fsym, fprev, cut):
+    # fprev・cut（起点の先物の値と時刻）は fetch_mkt_intraday.py が日中グラフを同じ換算で描くのに使う（2026-12-22）
     diff = close - base
     return {"close": round(close, 4), "prev": round(base, 4), "chg": round(diff / base * 100, 4),
             "dir": 1 if diff > 0 else -1 if diff < 0 else 0, "nd": 2, "suf": "", "csuf": "%",
-            "fut": True, "fsym": fsym}
+            "fut": True, "fsym": fsym, "fprev": round(fprev, 4), "cut": cut.isoformat()}
 
 
 def fetch_us_ext():
     """米国の時間外：ダウ・S&P500・NASDAQ100 は先物の前日比で終値から換算"""
     import yfinance as yf
-    tiles = {}
+    tiles, cut = {}, fut_cut(ext=True)
     for k, fsym in EXT_FUT.items():
         try:
             base = float(yf.Ticker(KEYS[k]).fast_info["last_price"])      # 指数の直近の終値（時間外は動かない）
             flast = float(yf.Ticker(fsym).fast_info["last_price"])
-            fprev = fut_prev(yf, fsym)
+            fprev = fut_prev(yf, fsym, cut)
         except Exception as ex:
             print(f"  {k}（{fsym}）取れませんでした: {ex}")
             continue
         if base > 0 and flast > 0 and fprev > 0:
-            tiles[k] = fut_tile(base, base * flast / fprev, fsym)
+            tiles[k] = fut_tile(base, base * flast / fprev, fsym, fprev, cut)
     return tiles
 
 
@@ -144,7 +154,7 @@ def fetch_nk_ext():
         return {}
     if not (base > 0 and fprev > 0 and flast > 0):
         return {}
-    return {"nikkei225": fut_tile(base, base * flast / fprev, NK_FUT)}
+    return {"nikkei225": fut_tile(base, base * flast / fprev, NK_FUT, fprev, cut)}
 
 
 def topix_prev(today):

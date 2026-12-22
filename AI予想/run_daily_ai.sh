@@ -1,0 +1,31 @@
+#!/bin/bash
+# AI予想の毎日の更新（2026-12-22）。各版の run_daily.sh から呼ぶ。
+#   run_daily_ai.sh jp|us        銘柄と指数の予想 → ページ・ダッシュボード用の per/・スクリーニング用の screen.json
+#   run_daily_ai.sh jp|us idx    指数の予想とページだけ作り直す（東証版：主要指数を取り直した後）
+# 失敗しても日次更新は止めない（各版の logs/run_daily.log に1行残す）。記録は logs/ai_yosou_daily.log。
+# 時系列AI（Chronos）は専用の環境 ~/.cache/ai_yosou_venv（AIP_TS_PY で変えられる）。無ければ時系列AIは前回の予想のまま。
+cd "$(dirname "$0")" || exit 1
+m="$1"; part="${2:-all}"
+case "$m" in jp) B="$HOME/株分析";; us) B="$HOME/米国株分析";; *) echo "jp か us"; exit 2;; esac
+P="$HOME/株分析/.venv/bin/python"; T="${AIP_TS_PY:-$HOME/.cache/ai_yosou_venv/bin/python}"
+mkdir -p "$B/logs"; LOG="$B/logs/ai_yosou_daily.log"
+note() { echo "[$(date '+%F %T')] AI予想: $*" >> "$B/logs/run_daily.log"; }
+st() { echo "## $(date '+%F %T') $m $*" >> "$LOG"; "$@" >> "$LOG" 2>&1 || { note "$(basename "$2") ${3:-} に失敗（logs/ai_yosou_daily.log）"; return 1; }; }
+if [ ! -f "$B/data/ai_yosou/models/meta.json" ]; then note "学習済みモデルが無いので作りません"; exit 0; fi
+TSOK=1; [ -x "$T" ] || { TSOK=0; note "時系列AIの環境が無いので、時系列AIは前回の予想のまま"; }
+if [ "$part" != idx ]; then
+  if [ "$m" = us ]; then   # 米国の材料：SEC の差分は毎日、FINRA は新しい回があれば、分割・併合は月曜
+    st "$P" -W ignore aip_fetch_ext.py sec_update
+    st "$P" -W ignore aip_fetch_ext.py finra
+    [ "$(date +%u)" = 1 ] && st "$P" -W ignore aip_fetch_ext.py splits
+  fi
+  st "$P" -W ignore aip_predict.py "$m" --nn && st "$P" -W ignore aip_predict.py "$m"
+  [ $TSOK = 1 ] && st "$T" -W ignore aip_ts_backtest.py "$m" --latest
+fi
+st "$P" -W ignore aip_index.py ml "$m" --latest
+[ $TSOK = 1 ] && st "$T" -W ignore aip_index.py ts "$m" --latest
+S=""; [ "$m" = us ] && [ -d "$B/data/sentiment/news" ] && S="$B/data/sentiment"
+if [ "$part" != idx ]; then st "$P" -W ignore aip_trial.py "$m" $S; st "$P" -W ignore aip_ref.py "$m" $S; fi
+st "$P" -W ignore aip_page.py "$m"
+tail -n 4000 "$LOG" > "$LOG.tmp" && mv "$LOG.tmp" "$LOG"
+exit 0

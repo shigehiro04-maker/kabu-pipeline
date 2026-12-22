@@ -106,6 +106,23 @@ jobs:
           .venv/bin/pip install -q --upgrade pip
           .venv/bin/pip install -q -r cloud/requirements.txt
 
+      - name: AI予想の環境をキャッシュから戻す（時系列AI Chronos と、そのモデル）
+        id: aivenv
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cache/ai_yosou_venv
+            ~/.cache/huggingface
+          key: aivenv-${{ runner.os }}-${{ runner.arch }}-${{ steps.py.outputs.python-version }}-${{ hashFiles('cloud/requirements_ai.txt') }}
+
+      - name: AI予想の環境を作る
+        if: steps.aivenv.outputs.cache-hit != 'true'
+        continue-on-error: true
+        run: |
+          python -m venv ~/.cache/ai_yosou_venv
+          ~/.cache/ai_yosou_venv/bin/pip install -q --upgrade pip
+          ~/.cache/ai_yosou_venv/bin/pip install -q -r cloud/requirements_ai.txt
+
       - name: 作業データを取り出す（東証版は読むだけ・米国版）
         id: restore
         run: |
@@ -116,6 +133,10 @@ jobs:
           KABU_STATE_TAG=us-state KABU_STATE_DIR="$HOME/米国株分析" bash cloud/restore_state.sh
           git -C "$HOME/米国株分析" checkout -f -- .
           rmdir "$HOME/米国株分析/logs/run_daily.lock" 2>/dev/null || true
+
+      - name: AI予想のデータを取り出す（学習済みモデル・毎日の予想の記録。リリース ai-yosou）
+        continue-on-error: true
+        run: bash cloud/aip_io.sh restore us
 
       - name: センチメントのデータを取り出す（us_sentiment.yml が保存したもの）
         continue-on-error: true
@@ -156,9 +177,16 @@ jobs:
       - name: 日次更新（米国株分析/run_daily.sh）
         id: run
         continue-on-error: true
+        env:
+          SEC_CONTACT: ${{ secrets.SEC_CONTACT }}
         run: |
           echo "START_LINE=$(( $(wc -l < "$HOME/米国株分析/logs/run_daily.log" 2>/dev/null || echo 0) + 1 ))" >> "$GITHUB_ENV"
           bash "$HOME/米国株分析/run_daily.sh"
+
+      - name: AI予想のデータを保存する
+        if: always() && steps.restore.outcome == 'success' && env.SAVE_STATE == 'true'
+        continue-on-error: true
+        run: bash cloud/aip_io.sh save us
 
       - name: 作業データを保存する
         if: always() && steps.restore.outcome == 'success' && env.SAVE_STATE == 'true'

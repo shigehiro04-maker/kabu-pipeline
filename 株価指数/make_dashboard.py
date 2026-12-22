@@ -449,6 +449,8 @@ th{font-weight:800;letter-spacing:.04em;border-bottom:2px solid var(--ink)}
 @media (max-width:700px){.grid{gap:4px}.card.mt{padding:5px 6px 5px;border-radius:9px;gap:0}.mt .nm{font-size:10.5px}.mt .nm small{font-size:9px}
  .mt .nm .badge{display:none}.mt .bv{font-size:14.5px}.mt .bv i{font-size:10px}.mt .ch{font-size:9.5px;gap:0 4px}.mt .ch .pc.x{padding:0 3px;border-radius:4px}
  .mt svg{margin-top:2px}.mt .tm{display:none}.mt .nos{height:30px;font-size:9px}.mt .hl{font-size:8px;gap:0 5px;line-height:1.25}.mt .dd{font-size:8px}}
+/* AI予想（2026-12-21） */
+#aiSec table{min-width:0;width:100%}#aiSec table td{white-space:nowrap}@media (max-width:640px){#aiSec th,#aiSec td{padding-left:2px;padding-right:2px}#aiSec td small{font-size:9.5px;letter-spacing:-.02em}}#aiSec td small{display:block;font-weight:400;font-size:10.5px;color:var(--muted)}#aiSec .seg{margin:0 0 8px}
 </style>
 </head>
 <body>
@@ -465,6 +467,13 @@ th{font-weight:800;letter-spacing:.04em;border-bottom:2px solid var(--ink)}
     <h2>騰落率・テクニカル</h2>
     <div class="tablewrap"><table id="perf"></table></div>
     <div class="note">▲▼は前日比・期間騰落率の方向。移動平均乖離率＝終値÷移動平均−1。米10年国債利回りの前日比・期間の変化と52週高値比は、利回りの差（%pt）です。恐怖指数の水準（VIX: 15/20/30、日経VI: 20/25/35 で区分）は一般的な目安です。<span id="proxyNote"></span></div>
+  </section>
+
+  <section class="panel" id="aiSec" hidden>
+    <h2>AI予想 <a href="./ai_yosou.html#ix" style="float:right;font-size:12px;font-weight:600;color:inherit">AI予想の詳細 ›</a></h2>
+    <div class="seg" id="aiHz"></div>
+    <div class="tablewrap"><table id="aiTb"></table></div>
+    <div class="note" id="aiNote"></div>
   </section>
 
   <div class="controls" role="group" aria-label="期間">
@@ -510,6 +519,18 @@ fetch("./idx_intraday.json?" + Date.now(), {cache: "no-store"}).then(r => r.ok ?
   const IK = {nasdaq100: "ndx", russell2000: "rut"};
   DATA.forEach(x => { const v = j.s[IK[x.key] || x.key]; if (v) INTRA[x.key] = Object.assign({}, INTRA[x.key] || {}, v); });
   renderCards();
+}).catch(() => {});
+/* AI予想（AI予想/aip_page.py が作る ai_yosou_idx.json） */
+fetch("./ai_yosou_idx.json?" + Date.now(), {cache: "no-store"}).then(r => r.ok ? r.json() : null).then(A => {
+  if (!A) return; const $a = id => document.getElementById(id), HZ = [[1,"翌営業日"],[5,"1週間先"],[20,"1か月先"],[60,"3か月先"]]; let H = 20;
+  const f = (v, d) => Number(v).toLocaleString("ja-JP", {minimumFractionDigits: d, maximumFractionDigits: d}), px = v => f(v, v >= 1000 ? 0 : 2), pc = v => f(v * 100, 0) + "%";
+  const cell = (x, k) => { const v = x[k][H]; return v ? `<td>${pc(v[0])}<small>${px(x.px * Math.exp(v[1]))} 〜 ${px(x.px * Math.exp(v[3]))}</small></td>` : "<td>―</td>"; };
+  const draw = () => { const a = A.ih[H];
+    $a("aiHz").innerHTML = HZ.map(([h, t]) => `<button type="button" data-h="${h}" aria-pressed="${h === H}">${t}</button>`).join("");
+    $a("aiTb").innerHTML = "<tr><th>指数</th><th>機械学習</th><th>時系列AI</th></tr>" + A.idx.map(x => `<tr><td>${x.n}<small>${x.d.slice(5).replace("-", "/")} ${px(x.px)}</small></td>${cell(x, "ml")}${cell(x, "ts")}</tr>`).join("");
+    $a("aiNote").textContent = `上段＝上がる確率、下段＝80%の確率で収まる範囲。指数の上げ下げは、過去の検証ではどちらも当てられていません（的中率 機械学習 ${pc(a.hit_ml)}・時系列AI ${pc(a.hit_ts)}、毎回「上がる」と答えた場合 ${pc(a.up)}）。値動きの幅の目安としてご覧ください。`; };
+  $a("aiHz").onclick = e => { const b = e.target.closest("button"); if (b) { H = +b.dataset.h; draw(); } };
+  $a("aiSec").hidden = false; draw();
 }).catch(() => {});
 const DAY = 86400000;
 DATA.forEach(x => { x.proxy = (x.src || "").includes("1306"); });   // TOPIXをETF(1306.T)から換算した日足

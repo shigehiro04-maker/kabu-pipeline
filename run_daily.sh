@@ -156,6 +156,11 @@ if [ "$(date +%u)" = "3" ]; then AN_AGE=6; else AN_AGE=9999; fi
 "$PY" fetch_tdnet.py --days 4 >> logs/tdnet.log 2>&1 \
   || echo "[$(date '+%F %T')] TDnet 決算短信の取得に失敗（logs/tdnet.log）" >> logs/run_daily.log
 
+# 2a-5) AI予想（機械学習・深層学習・時系列AIで全銘柄と主要指数の翌営業日〜3か月先。2026-12-22）
+#        株価・需給・決算短信（2a-4 まで）を使い、スクリーニング（2b）とダッシュボード（3a-2）の前に作る。約10分。
+#        指数の予想は主要指数を取り直した後（3b-7c）にもう一度。詳細は logs/ai_yosou_daily.log。
+bash "$DIR/AI予想/run_daily_ai.sh" jp
+
 # 2b) ファンダメンタル（決算数値・スコア・ダッシュボード）の更新
 #     水曜は決算の再取得、他の日は当日終値でCSVとスコアを作り直すだけ（数秒）
 bash "$DIR/run_fundamentals.sh" \
@@ -255,6 +260,9 @@ retry_step "マネーフローの更新に失敗" bash "$DIR/run_moneyflow.sh"
   || echo "[$(date '+%F %T')] 市場の心理の計算に失敗（logs/sentiment.log）" >> logs/run_daily.log
 "$PY" sentiment/make_sentiment.py >> logs/sentiment.log 2>&1 \
   || echo "[$(date '+%F %T')] センチメントのページの作成に失敗（logs/sentiment.log）" >> logs/run_daily.log
+
+# 3b-7c) AI予想の指数の予想とページを、取り直した主要指数で作り直す（数十秒。2026-12-22）
+bash "$DIR/AI予想/run_daily_ai.sh" jp idx
 
 # 3b-2) 監視銘柄の初期設定の一覧表＝指数の採用銘柄（日経225・TOPIX・読売333。入れ替えを自動で反映。数秒）
 "$PY" fetch_index_members.py >> logs/index_members.log 2>&1 \

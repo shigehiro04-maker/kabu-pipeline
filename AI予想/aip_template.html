@@ -1,0 +1,162 @@
+<!doctype html><html lang="ja"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AI予想 | __SITE__</title>
+__HEAD__
+<style>
+[hidden]{display:none!important}
+.tabs{display:flex;gap:4px;margin-top:18px;overflow-x:auto;scrollbar-width:none}.tabs::-webkit-scrollbar{display:none}
+.tab{flex:0 0 auto;border:0;border-radius:10px 10px 0 0;padding:10px 16px 9px;font:inherit;font-size:13.5px;font-weight:700;cursor:pointer;color:var(--mut);background:color-mix(in srgb,var(--fg) 9%,var(--bg));box-shadow:inset 0 3px 0 transparent}
+.tab:hover{color:var(--fg)}.tab.on{background:var(--card);color:var(--fg);box-shadow:inset 0 3px 0 var(--fg)}
+.pane{background:var(--card);border-radius:0 14px 14px 14px;padding:14px 16px}
+.hz{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;margin-bottom:12px}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:999px;padding:3px;gap:2px}
+.seg button{border:0;background:transparent;color:var(--fg2);border-radius:999px;padding:5px 14px;font:inherit;font-size:12.5px;font-weight:800;cursor:pointer}
+.seg button.on{background:var(--fg);color:var(--bg)}
+.lead{font-size:13px;line-height:1.7;color:var(--fg2);margin:0 0 12px}.lead b{color:var(--fg)}
+.ix{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.ic{border:1px solid var(--line);border-radius:12px;padding:11px 12px 9px;min-width:0}
+.ic .h{display:flex;justify-content:space-between;align-items:baseline;gap:6px;font-size:12.5px;font-weight:800}.ic .h small{font-weight:400;font-size:10.5px;color:var(--mut)}
+.ic .v{font-size:21px;font-weight:800;letter-spacing:-.02em;line-height:1.25}.ic .v small{font-size:12px;font-weight:700;letter-spacing:0;margin-left:6px}
+.ic svg{display:block;width:100%;height:auto;margin:4px 0}
+.pr{display:grid;grid-template-columns:62px 1fr 42px;gap:2px 8px;align-items:center;font-size:11.5px;margin-top:6px}.pr b{text-align:right;font-size:13px}
+.pr .rg{grid-column:2/4;color:var(--mut);font-size:10.5px}
+.pb{position:relative;height:8px;border-radius:3px;background:color-mix(in srgb,var(--fg) 10%,var(--card))}
+.pb i{position:absolute;top:0;bottom:0;border-radius:2px}.pb::after{content:"";position:absolute;left:50%;top:-3px;bottom:-3px;width:1px;background:var(--mut)}
+.pb.s{display:inline-block;width:52px;height:7px;vertical-align:middle;margin-left:7px}
+.lgd{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:11px;color:var(--mut);margin-top:10px}.lgd i{display:inline-block;width:14px;height:3px;border-radius:2px;margin-right:5px;vertical-align:middle}
+.ctl{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;margin-bottom:10px}
+.chip{border:1px solid var(--line);background:transparent;color:var(--fg2);border-radius:999px;padding:5px 12px;font:inherit;font-size:12.5px;font-weight:700;cursor:pointer}
+.chip small{font-weight:400;margin-left:5px;color:var(--mut)}.chip.on{background:var(--fg);border-color:var(--fg);color:var(--bg)}.chip.on small{color:var(--bg);opacity:.8}
+#q{font:inherit;font-size:13px;height:32px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--fg);padding:0 10px;width:170px}
+.tw{overflow-x:auto;-webkit-overflow-scrolling:touch;margin:0 -16px}
+table{border-collapse:collapse;width:100%;font-size:13px;white-space:nowrap}
+th,td{padding:9px 11px;text-align:right;border-top:1px solid var(--line)}
+th{font-size:11.5px;font-weight:600;color:var(--mut);vertical-align:bottom}th small{display:block;font-weight:400;font-size:10.5px}
+#tb th{cursor:pointer}th.on{color:var(--fg);font-weight:800}
+td{font-weight:600}td small{font-weight:400;font-size:11px;color:var(--mut)}
+th:first-child,td:first-child{text-align:left;padding-left:16px}
+#tb th:first-child,#tb td:first-child{position:sticky;left:0;z-index:1;background:var(--card)}
+td.nm{max-width:230px;overflow:hidden;text-overflow:ellipsis}td.nm a{color:var(--fg);text-decoration:none}td.nm b{font-weight:800;margin-right:6px}
+td.wy{white-space:normal;min-width:170px;line-height:1.45;text-align:left;font-weight:400;font-size:11.5px}
+.u{color:var(--up)}.d{color:var(--dn)}.na{color:var(--mut);font-weight:400}.rf{font-size:12px}.jd{font-weight:800}
+.more{display:flex;justify-content:center;padding:12px}.more button{border:1px solid var(--line);background:transparent;color:var(--fg2);border-radius:8px;padding:6px 14px;font:inherit;font-size:12.5px;cursor:pointer}
+h3{font-size:14px;margin:24px 0 8px;display:flex;align-items:baseline;gap:6px 10px;flex-wrap:wrap}h3:first-child{margin-top:4px}h3 small{font-weight:400;color:var(--mut);font-size:11.5px}
+.g2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}.bx{min-width:0;overflow:hidden;border:1px solid var(--line);border-radius:12px;padding:12px 14px 8px}.bx h4{margin:0 0 2px;font-size:13px}.bx p{margin:0 0 6px;font-size:11.5px;color:var(--mut);line-height:1.6}.bx svg{display:block;width:100%;height:auto}
+.note{margin-top:20px;color:var(--mut);font-size:11.5px;line-height:1.75}
+@media(max-width:1100px){.ix{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:760px){.wrap{padding:10px 6px 28px}header h1{font-size:19px}.tabs{margin-top:10px;gap:3px}.tab{padding:7px 11px 6px;font-size:12.5px}
+.pane{padding:9px 8px;border-radius:0 10px 10px 10px}.seg button{padding:4px 11px;font-size:11.5px}.lead{font-size:12px;margin-bottom:9px}
+.ix{gap:6px}.ic{padding:7px 8px 6px;border-radius:9px}.ic .h{font-size:11.5px}.ic .h small{font-size:9px}.ic .v{font-size:16px}.ic .v small{font-size:10px;margin-left:4px}
+.pr{grid-template-columns:auto 1fr auto;gap:1px 5px;white-space:nowrap;font-size:10px;margin-top:4px}.pr b{font-size:11.5px}.pr .rg{grid-column:1/4;font-size:9.5px}
+.ctl{gap:6px 8px}.chip{padding:3px 9px;font-size:11.5px}#q{width:170px;height:28px;font-size:16px}
+.tw{margin:0 -8px}table{font-size:12px}th,td{padding:6px 7px}th{font-size:10.5px}th:first-child,td:first-child{padding-left:8px}td.nm{max-width:112px}td.nm b{display:block}.pb.s{width:30px;margin-left:4px}td small{font-size:10px}
+.g2{grid-template-columns:1fr;gap:8px}.bx{padding:9px 10px 5px}h3{font-size:13px;margin:16px 0 6px}.note{font-size:10.5px}}
+</style></head><body><div class="wrap">
+<header><div><h1><a href="./index.html" title="トップへ" style="text-decoration:none;color:inherit;margin-right:8px">‹</a>AI予想</h1><div class="sub" id="sub"></div></div>
+<button class="btn" id="theme" type="button">明暗</button></header>
+<div class="tabs"><button class="tab" data-p="rk">銘柄</button><button class="tab" data-p="ix">指数</button><button class="tab" data-p="bt">的中率</button></div>
+<div class="pane">
+ <div class="hz"><div class="seg" id="hz"></div></div>
+ <div id="p-rk">
+  <p class="lead" id="ld-rk"></p>
+  <div class="ctl"><div id="grp" style="display:flex;gap:4px;flex-wrap:wrap"></div><input id="q" type="search" placeholder="コード・銘柄名"></div>
+  <div class="tw"><table id="tb"><thead></thead><tbody></tbody></table></div><div class="more" id="more"></div>
+ </div>
+ <div id="p-ix" hidden><p class="lead" id="ld-ix"></p><div class="ix" id="ix"></div>
+  <div class="lgd"><span><i style="background:var(--fg)"></i>直近60日の終値</span><span><i style="background:#3b82f6"></i>機械学習の予想の幅</span><span><i style="background:#e08a00"></i>時系列AIの予想の幅</span><span>幅＝80%の確率で収まる範囲。線は真ん中の値</span></div></div>
+ <div id="p-bt" hidden><p class="lead" id="ld-bt"></p>
+  <h3>期間ごとの成績<small id="bt-per"></small></h3><div class="tw"><table id="bt1"></table></div>
+  <h3 id="bt-h"></h3><div class="g2" id="bt2"></div>
+  <h3>材料を足した効果<small>「株価だけ」と同じ日・同じ銘柄で比べた差。採用の基準は計算の前に決めたもの</small></h3><p class="lead">判定は、上位1割だけでなく<b>銘柄全体の並び順が良くなったか</b>と、<b>誤差の範囲を超えているか</b>で決めています。勝率が上がっていても、記録が短く偶然と区別できない材料は不合格です。</p><div class="tw"><table id="bt5"></table></div>
+  <h3>記録が短い材料の試し<small id="bt-tr"></small></h3><div class="tw"><table id="bt6"></table></div>
+  <h3>指数の成績<small id="bt-ixp"></small></h3><div class="tw"><table id="bt3"></table></div>
+  <h3>公開後の成績<small id="bt-hs"></small></h3><div id="bt4"></div></div>
+</div>
+<div class="note"><b>機械学習</b>：株価・出来高から作った33項目<span id="nt-u"></span>で、銘柄どうしの強弱を学習（LightGBM）。<span id="nt-m"></span>上昇確率は、学習に使っていない年の結果に合わせて直しています。
+<b>時系列AI</b>：公開されている学習済みモデル Chronos-3（合成データだけで学習した版）に、株価の並びだけを見せて先を予測させたもの。
+検証はどちらも、その時点までに分かる値だけを使っています。いま上場している銘柄だけで検証しているため、上場廃止になった銘柄は含まれず、成績は実際より少し良く見えている可能性があります。上昇確率は、過去に同じくらいの順位だった組（20組）の実績より高くは出さないので、上位の銘柄は同じ確率で並びます（強弱は順位でご覧ください）。売買の手数料・税金は入れていません。「参考材料」は、決算・需給・アナリスト・ニュースのうち追い風と向かい風の数で、上昇確率とは別に数えています。
+投資判断の材料の一つとしてご覧ください。<span id="built"></span></div>
+</div>
+<script>
+const D=__DATA__,$=id=>document.getElementById(id),HZ=[[1,'翌営業日'],[5,'1週間'],[20,'1か月'],[60,'3か月']],BL='#3b82f6',OR='#e08a00';
+const LS=k=>'aip-'+D.m+'-'+k,get=(k,d)=>{try{return localStorage.getItem(LS(k))||d}catch(e){return d}},put=(k,v)=>{try{localStorage.setItem(LS(k),v)}catch(e){}};
+const fmt=(v,d=0)=>v==null||!isFinite(v)?'―':Number(v).toLocaleString('ja-JP',{minimumFractionDigits:d,maximumFractionDigits:d});
+const pc=(v,d=0)=>v==null?'―':fmt(v*100,d)+'%',cl=p=>p==null?'na':p>=.525?'u':p<=.475?'d':'';
+const ch=v=>v==null?'―':`<span class="${v>0?'u':v<0?'d':''}">${v>0?'+':v<0?'−':''}${fmt(Math.abs(v)*100,1)}%</span>`;
+const ch2=v=>v==null?'―':`<span class="${v>0?'u':v<0?'d':''}">${v>0?'+':v<0?'−':''}${fmt(Math.abs(v)*100,2)}%</span>`;
+const px=(v,d)=>fmt(v,D.m==='us'?(Math.abs(v)>=1000?0:2):(Math.abs(v)>=1000?0:1));
+const rt=l=>Math.exp(l)-1;
+const bar=(p,s)=>{if(p==null)return '';const w=Math.min(50,Math.abs(p-.5)*250);return `<span class="pb${s?' s':''}"><i style="left:${p<.5?50-w:50}%;width:${w}%;background:${p<.5?'var(--dn)':'var(--up)'}"></i></span>`;};
+$('sub').textContent=D.asof.replace(/-/g,'/')+' の終値で予想 ・ 作成 '+D.built.slice(5).replace('-','/');$('nt-u').textContent=D.used.length?'と、検証に合格した材料（'+D.used.join('、')+'）':'';$('built').textContent=' 作成 '+D.built;{const M=D.mdl||{},s=[1,5].every(h=>M[h]=='LightGBMとMLPの平均'),l=[20,60].every(h=>M[h]=='1次元CNN');$('nt-m').textContent=(s?'翌営業日・1週間先は、これに深層学習（MLP）の予想を足して順位を平均しています。':'')+(l?'1か月・3か月先は、直近120日の値動きの形を直接読む深層学習（1次元CNN）だけで予想しています。':'')+(s||l?'どちらも、今の方法と同じ期間で比べて上回ったため採用しました（2026年12月）。':'')}
+let H=+get('h','20');if(!HZ.some(h=>h[0]===H))H=20;const hn=()=>HZ.find(h=>h[0]===H)[1],hi=()=>HZ.findIndex(h=>h[0]===H);
+$('hz').innerHTML=HZ.map(([k,t])=>`<button type="button" data-h="${k}">${t}${k===1?'':'先'}</button>`).join('');
+$('hz').onclick=e=>{const b=e.target.closest('button');if(!b)return;H=+b.dataset.h;put('h',H);LIM=100;draw();};
+const tabs=[...document.querySelectorAll('.tab')],PN=tabs.map(t=>t.dataset.p);let TB=(location.hash||'').slice(1);if(!PN.includes(TB))TB=get('tab','rk');
+function show(p){TB=p;tabs.forEach(t=>t.classList.toggle('on',t.dataset.p===p));PN.forEach(k=>$('p-'+k).hidden=k!==p);put('tab',p);history.replaceState(null,'','#'+p);}
+tabs.forEach(t=>t.onclick=()=>show(t.dataset.p));
+/* 銘柄 */
+let G=get('g','liq'),SK='rk',SD=1,LIM=100;const inG=r=>G==='all'||(G==='liq'?r[3]:(r[4]||'').split(',').includes(G));
+$('grp').innerHTML=D.groups.map(([k,t])=>{const g=G;G=k;const n=D.rows.filter(inG).length;G=g;return `<button class="chip" data-g="${k}">${t}<small>${fmt(n)}</small></button>`}).join('');
+$('grp').onclick=e=>{const b=e.target.closest('.chip');if(!b)return;G=b.dataset.g;put('g',G);LIM=100;draw();};$('q').oninput=()=>{LIM=100;draw()};
+const X=r=>r[5][hi()];   // [ml確率, ml順位, ts確率, ts順位, ml下, ml上, ts下, ts上, 根拠]
+const KEY={nm:r=>r[0],px:r=>r[2],p:r=>X(r)[0],rk:r=>X(r)[1]??1e9-X(r)[0],t:r=>X(r)[2],tk:r=>X(r)[3]??1e9,w:r=>X(r)[5]-X(r)[4],rf:r=>r[6][0]-r[6][1]};
+const why=a=>a.map(j=>`<span class="${j>0?'u':'d'}">${j>0?'＋':'−'}</span>${D.g[Math.abs(j)-1]}`).join('　');
+const COL=[['nm','銘柄','',r=>`<td class="nm"><a href="./one/${r[0]}.html"><b>${r[0]}</b><span>${r[1]}</span></a></td>`],
+ ['px','株価','',r=>`<td>${px(r[2])}</td>`],['rk','順位','機械学習',r=>`<td>${X(r)[1]==null?'<small>参考</small>':fmt(X(r)[1])+'<small>位</small>'}</td>`],
+ ['p','上昇確率','機械学習',r=>`<td><span class="${cl(X(r)[0])}">${pc(X(r)[0],1)}</span>${bar(X(r)[0],1)}</td>`],
+ ['tk','順位','時系列AI',r=>`<td>${X(r)[3]==null?'<small>参考</small>':fmt(X(r)[3])+'<small>位</small>'}</td>`],
+ ['t','上昇確率','時系列AI',r=>`<td><span class="${cl(X(r)[2])}">${pc(X(r)[2],1)}</span>${bar(X(r)[2],1)}</td>`],
+ ['w','予想の幅','80%の範囲・機械学習',r=>`<td>${ch(rt(X(r)[4]))} 〜 ${ch(rt(X(r)[5]))}</td>`],
+ ['rf','参考材料','追い風・向かい風',r=>`<td class="rf">${r[6][0]+r[6][1]?`<span class="u">${r[6][0]}</span>・<span class="d">${r[6][1]}</span>`:'<span class="na">―</span>'}</td>`],
+ ['','根拠','機械学習・影響の大きい順',r=>`<td class="wy">${why(X(r)[8].slice(0,2))}</td>`]];
+function drawRk(){[...$('grp').children].forEach(b=>b.classList.toggle('on',b.dataset.g===G));const q=$('q').value.trim().toLowerCase(),b=D.bt.h[H];
+ $('ld-rk').innerHTML=`${hn()}${H===1?'':'先'}に<b>ほかの銘柄より上がりやすい順</b>です。過去の検証では、機械学習の上位1割が銘柄全体の真ん中を上回った割合は <b>${pc(b.ml.top_beat,1)}</b>、時系列AIは <b>${pc(b.ts.top_beat,1)}</b>（でたらめなら50%）。差は小さく、1銘柄ごとの当たり外れは大きいです。`;
+ let L=D.rows.filter(r=>inG(r)&&(!q||r[0].toLowerCase().startsWith(q)||r[1].toLowerCase().includes(q)));const f=KEY[SK];
+ L.sort((a,c)=>{const x=f(a),y=f(c);return x==null?1:y==null?-1:SD*(x<y?-1:x>y?1:0)});
+ $('tb').tHead.innerHTML='<tr>'+COL.map(([k,t,s])=>`<th data-k="${k}" class="${k&&k===SK?'on':''}" ${k?'':'style="text-align:left"'}>${t}${k&&k===SK?(SD<0?' ▼':' ▲'):''}${s?'<small>'+s+'</small>':''}</th>`).join('')+'</tr>';
+ $('tb').tBodies[0].innerHTML=L.slice(0,LIM).map(r=>'<tr>'+COL.map(c=>c[3](r)).join('')+'</tr>').join('')||'<tr><td class="na" colspan="9">該当なし</td></tr>';
+ $('more').innerHTML=L.length>LIM?`<button type="button">残り ${fmt(L.length-LIM)} 件を表示</button>`:'';const m=$('more').firstChild;if(m)m.onclick=()=>{LIM+=300;drawRk()};}
+$('tb').tHead.onclick=e=>{const t=e.target.closest('th');if(!t||!t.dataset.k)return;const k=t.dataset.k;if(k===SK)SD=-SD;else{SK=k;SD=['nm','rk','tk'].includes(k)?1:-1}drawRk();};
+/* 指数：直近60日＋予想の扇形 */
+function fan(x){const W=300,Hh=120,n=x.c.length,sp=x.c[n-1],pr=4,xs=i=>4+i*(W*.6)/(n-1),x0=xs(n-1),xf=h=>x0+(W-pr-x0)*Math.sqrt(h/60),hs=HZ.map(h=>h[0]);
+ const pts=k=>hs.filter(h=>x[k][h]).map(h=>[h,...x[k][h].slice(1).map(v=>sp*Math.exp(v))]),A=pts('ml'),B=pts('ts'),all=[...x.c,...A.flatMap(a=>a.slice(1)),...B.flatMap(a=>a.slice(1))],lo=Math.min(...all),hh=Math.max(...all),Y=v=>6+(Hh-12)*(1-(v-lo)/(hh-lo||1));
+ const band=(P,c)=>`<path d="M${x0} ${Y(sp)}${P.map(a=>`L${xf(a[0])} ${Y(a[3])}`).join('')}${[...P].reverse().map(a=>`L${xf(a[0])} ${Y(a[1])}`).join('')}Z" fill="${c}" fill-opacity=".16" stroke="${c}" stroke-opacity=".5" stroke-width=".8"/><polyline fill="none" stroke="${c}" stroke-width="1.6" points="${x0},${Y(sp)} ${P.map(a=>xf(a[0])+','+Y(a[2])).join(' ')}"/>`;
+ return `<svg viewBox="0 0 ${W} ${Hh}">${band(A,BL)}${band(B,OR)}<line x1="${xf(H)}" x2="${xf(H)}" y1="2" y2="${Hh-2}" stroke="var(--mut)" stroke-dasharray="3 3"/><polyline fill="none" stroke="var(--fg)" stroke-width="1.5" points="${x.c.map((v,i)=>xs(i)+','+Y(v)).join(' ')}"/></svg>`;}
+function drawIx(){const a=D.ih.all[H];
+ $('ld-ix').innerHTML=`指数が<b>上がるか下がるかは、どちらのAIも当てられていません</b>。${a.frm.slice(0,4)}年からの検証で、的中率は機械学習 ${pc(a.hit_ml,1)}・時系列AI ${pc(a.hit_ts,1)}。毎回「上がる」と答えた場合は ${pc(a.up,1)} でした。確率よりも<b>値動きの幅の目安</b>としてご覧ください（80%の幅に実際に収まった割合：機械学習 ${pc(a.cov_ml)}・時系列AI ${pc(a.cov_ts)}）。`;
+ $('ix').innerHTML=D.idx.map(x=>{const row=(t,k)=>{const v=x[k][H];return v?`<div class="pr"><span>${t}</span>${bar(v[0])}<b class="${cl(v[0])}">${pc(v[0])}</b><span class="rg">${px(x.px*Math.exp(v[1]))} 〜 ${px(x.px*Math.exp(v[3]))}</span></div>`:''};
+  return `<div class="ic"><div class="h"><span>${x.n}</span><small>${x.d.slice(5).replace('-','/')} 終値</small></div><div class="v">${px(x.px)}<small style="color:${x.chg>0?'var(--up)':x.chg<0?'var(--dn)':'var(--mut)'}">${x.chg>0?'+':x.chg<0?'−':''}${fmt(Math.abs(x.chg)*100,1)}%</small></div>${fan(x)}${row('機械学習','ml')}${row('時系列AI','ts')}</div>`}).join('');}
+/* 的中率 */
+function drawBt(){const B=D.bt.h,b=B[H],verd=s=>s.t_ic>=3&&s.top_beat>=.515&&s.top_ex>0?'<b>小さいが安定</b>':s.t_ic>=2&&s.top_beat>=.505&&s.top_ex>0?'わずか':'<span class="na">確認できず</span>';
+ $('ld-bt').innerHTML=`${hn()}${H===1?'':'先'}の予想：上位1割が銘柄の真ん中を上回った割合は <b>機械学習 ${pc(b.ml.top_beat,1)}・時系列AI ${pc(b.ts.top_beat,1)}</b>（でたらめなら50%）。上がるか下がるかの的中率は 機械学習 ${pc(b.ml.hit,1)}・時系列AI ${pc(b.ts.hit,1)} で、いつも多い方を答えた場合は ${pc(Math.max(b.ml.up,1-b.ml.up),1)} です。`;
+ $('bt-per').textContent=`${b.from.slice(0,7).replace('-','/')}〜${b.to.slice(0,7).replace('-','/')}・売買が十分な銘柄・約4週おき（両方とも同じ日・同じ銘柄）`;
+ const tr=(h,t,k)=>{const s=B[h][k],o={ml:'機械学習',ts:'時系列AI',both:'2つの平均'}[k];return `<tr><td>${k==='ml'?'<b>'+t+(h===1?'':'先')+'</b>':''}</td><td style="text-align:left">${o}</td><td class="${s.top_beat>.505?'u':''}">${pc(s.top_beat,1)}</td><td>${ch2(s.top_ex)}</td><td>${pc(s.hit,1)}</td><td>${pc(Math.max(s.up,1-s.up),1)}</td><td>${verd(s)}</td></tr>`};
+ $('bt1').innerHTML='<tr><th>期間</th><th style="text-align:left">方法</th><th>上位1割の勝率<small>銘柄の真ん中を上回った割合</small></th><th>上位1割の上乗せ<small>全銘柄の平均との差・費用前</small></th><th>上げ下げの的中率</th><th>いつも多い方を<small>答えた場合</small></th><th>並べ替えの力</th></tr>'+HZ.map(([h,t])=>tr(h,t,'ml')+tr(h,t,'ts')+tr(h,t,'both')).join('');
+ $('bt-h').innerHTML=`${hn()}${H===1?'':'先'}の予想の詳しい成績`;
+ const W=420,Hh=170,ax=(lo,hh,Y,st)=>{let s='';for(let v=Math.ceil(lo/st-1e-9)*st;v<=hh+1e-9;v+=st)s+=`<line x1="34" x2="${W-6}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--line)" stroke-width="${Math.abs(v-.5)<1e-6?1.6:.7}"/><text x="30" y="${Y(v)+3}" font-size="10" text-anchor="end" fill="var(--mut)">${Math.round(v*100)}%</text>`;return s;};
+ const A=b.ml.dec_beat,C=b.ts.dec_beat,m=Math.max(.04,...[...A,...C].map(v=>Math.abs(v-.5)))+.01,Y=v=>8+(Hh-30)*(1-(v-.5+m)/(2*m)),bw=(W-44)/10;
+ const dec=ax(.5-m,.5+m,Y,m>.08?.05:.02)+A.map((v,i)=>{const g=(v,c,o)=>`<rect x="${38+i*bw+o}" width="${bw/2-3}" y="${Math.min(Y(v),Y(.5))}" height="${Math.max(1,Math.abs(Y(v)-Y(.5)))}" fill="${c}"/>`;return g(v,BL,0)+g(C[i],OR,bw/2-2)+`<text x="${38+i*bw+bw/2-3}" y="${Hh-6}" font-size="9.5" text-anchor="middle" fill="var(--mut)">${i===0?'下位':i===9?'上位':i+1}</text>`}).join('');
+ const P=[...b.ml.cal,...b.ts.cal],lo=Math.min(...P.map(p=>Math.min(p[0],p[1])))-.02,hh=Math.max(...P.map(p=>Math.max(p[0],p[1])))+.02,X2=v=>38+(W-48)*(v-lo)/(hh-lo),Y2=v=>8+(Hh-30)*(1-(v-lo)/(hh-lo)),st=hh-lo>.25?.1:.05;
+ let cal=ax(lo,hh,Y2,st)+`<line x1="${X2(lo)}" y1="${Y2(lo)}" x2="${X2(hh)}" y2="${Y2(hh)}" stroke="var(--mut)" stroke-dasharray="4 3"/>`;for(let v=Math.ceil(lo/st)*st;v<=hh;v+=st)cal+=`<text x="${X2(v)}" y="${Hh-6}" font-size="9.5" text-anchor="middle" fill="var(--mut)">${Math.round(v*100)}%</text>`;
+ [[b.ml.cal,BL],[b.ts.cal,OR]].forEach(([c,k])=>{cal+=`<polyline fill="none" stroke="${k}" stroke-width="1.8" points="${c.map(p=>X2(p[0])+','+Y2(p[1])).join(' ')}"/>`+c.map(p=>`<circle cx="${X2(p[0])}" cy="${Y2(p[1])}" r="3.5" fill="${k}"/>`).join('')});
+ const y1=b.ml.yr,y2=b.ts.yr;
+ $('bt2').innerHTML=`<div class="bx"><h4>順位ごとの勝率</h4><p>予想の順位で10等分し、銘柄の真ん中を上回った割合。右ほど高ければ順位に意味がある</p><svg viewBox="0 0 ${W} ${Hh}">${dec}</svg></div>
+ <div class="bx"><h4>予想した確率と実際</h4><p>横＝予想した上昇確率、縦＝実際に上がった割合。点線に近いほど確率が正しい</p><svg viewBox="0 0 ${W} ${Hh}">${cal}</svg></div>
+ <div class="bx" style="grid-column:1/-1"><h4>年ごとの上位1割の勝率</h4><div class="tw" style="margin:6px 0 0"><table><tr><th></th>${y1.map(y=>`<th>${y[0]}</th>`).join('')}</tr><tr><td style="color:${BL}">機械学習</td>${y1.map(y=>`<td class="${y[1]>.5?'u':'d'}">${pc(y[1],1)}</td>`).join('')}</tr><tr><td style="color:${OR}">時系列AI</td>${y2.map(y=>`<td class="${y[1]>.5?'u':'d'}">${pc(y[1],1)}</td>`).join('')}</tr></table></div></div>`;
+ // 材料を足した効果
+ const NM={'業種・ベータ':'業種の勢い・ベータ','割安・質':'割安さ・財務の質','決算':'決算'+(D.m==='us'?'・割安さ':''),'需給':'空売り','アナリスト':'アナリストの変更'},pt=v=>v==null?'―':`<span class="${v>0?'u':v<0?'d':''}">${v>0?'+':v<0?'−':''}${fmt(Math.abs(v)*100,1)}pt</span>`;
+ const er=[];['A','B'].forEach(s=>{const E=(D.ext||{})[s];if(!E||!E.r)return;Object.keys(E.r[20]).filter(v=>v!=='株価だけ').forEach(v=>{const g=v==='＋全部'?'すべて足す':v.split('＋').filter(Boolean).map(x=>NM[x]||x).join('＋');
+  const cell=h=>`<td>${pt(E.r[h][v].d_beat)}</td>`,jd=k=>{const j=(E.j||{})[k+' '+v];return j&&j.ok?'<span class="u jd">合格</span>':'<span class="na">不合格</span>'};
+  er.push(`<tr><td>${g}</td><td>${s==='A'?'2021年〜':'2025年7月〜'}</td>${cell(1)}${cell(5)}<td>${jd('short')}</td>${cell(20)}${cell(60)}<td>${jd('long')}</td></tr>`)})});
+ const ad=k=>(D.adopt[k]||[]).map(x=>NM[x]||x).join('・')||'株価だけ';
+ $('bt5').innerHTML='<tr><th>足した材料</th><th>検証期間</th><th>翌営業日<small>上位1割の勝率の差</small></th><th>1週間</th><th>判定<small>短期</small></th><th>1か月<small>上位1割の勝率の差</small></th><th>3か月</th><th>判定<small>長期</small></th></tr>'+er.join('')+`<tr><td><b>いまの予想に使用</b></td><td></td><td colspan="3"><b>${ad('short')}</b></td><td colspan="3"><b>${ad('long')}</b></td></tr>`;
+ const TR=D.trial;if(TR){$('bt-tr').textContent='材料の良い側2割の銘柄が、真ん中を上回った割合。まだ予想には使わず、毎日の記録を続けて判断';
+  const tc=(x,h)=>{const q=x.h[h];return q?`<td>${pc(q.beat,1)}<small> ${x.src==='センチメント'?fmt(q.n)+'件':fmt(q.ind,q.ind<10?1:0)+'回分'}</small></td>`:'<td class="na">―</td>'};
+  $('bt6').innerHTML='<tr><th>材料</th><th>種類</th>'+HZ.map(([h,t])=>`<th>${t}<small>勝率・重ならない期間の数</small></th>`).join('')+'</tr>'+TR.rows.map(x=>`<tr><td>${x.name}</td><td>${x.src}</td>${HZ.map(([h])=>tc(x,h)).join('')}</tr>`).join('');}
+ const I=D.ih;$('bt-ixp').textContent=`${I.all[H].frm.slice(0,4)}年〜・5営業日おき・${hn()}${H===1?'':'先'}`;
+ $('bt3').innerHTML='<tr><th>指数</th><th>機械学習<small>的中率</small></th><th>時系列AI<small>的中率</small></th><th>毎回「上がる」<small>と答えた場合</small></th><th>80%の幅に収まった割合<small>機械学習・時系列AI</small></th></tr>'+[['all','すべて'],...D.idx.map(x=>[x.k,x.n])].filter(x=>I[x[0]]).map(([k,n])=>{const a=I[k][H];return `<tr><td>${n}</td><td>${pc(a.hit_ml,1)}</td><td>${pc(a.hit_ts,1)}</td><td>${pc(a.up,1)}</td><td>${pc(a.cov_ml)}・${pc(a.cov_ts)}</td></tr>`}).join('');
+ const S=D.hist;$('bt-hs').textContent=`${S.since.replace(/-/g,'/')} の予想から毎日記録`;
+ $('bt4').innerHTML=Object.keys(S.h).length?`<div class="tw"><table><tr><th>期間</th><th>採点した日数</th><th>上位1割の勝率<small>機械学習・時系列AI</small></th><th>上げ下げの的中率<small>機械学習</small></th></tr>${HZ.filter(h=>S.h[h[0]]).map(([h,t])=>{const s=S.h[h];return `<tr><td>${t}</td><td>${s.n}</td><td>${pc(s.ml,1)}・${pc(s.ts,1)}</td><td>${pc(s.hit,1)}</td></tr>`}).join('')}</table></div>`:'<p class="lead">まだ結果の出た予想がありません。予想した期間が過ぎたものから、ここに実際の成績が出ます。</p>';}
+function draw(){[...$('hz').children].forEach(b=>b.classList.toggle('on',+b.dataset.h===H));drawRk();drawIx();drawBt();}
+draw();show(TB);
+</script></body></html>

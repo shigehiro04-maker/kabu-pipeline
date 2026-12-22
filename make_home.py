@@ -523,6 +523,24 @@ def sentiment_card():
     return card("./sentiment.html", "センチメント", desc, big, rest, f"更新 {mtime(f)}")
 
 
+def ai_card():
+    """AI予想（AI予想/aip_page.py が作る ai_yosou.html）へのカード。主要指数の1か月先の上昇確率（機械学習）と上位の銘柄（2026-12-22）"""
+    f = SITE / "ai_yosou.html"
+    if not f.exists():
+        return ""
+    desc, big, rest = "機械学習と時系列AIで、全銘柄と主要指数の翌営業日〜3か月先の上がりやすさを予想", None, ""
+    try:
+        S = json.load(open(SITE / "ai_yosou_summary.json", encoding="utf-8"))
+        cls = lambda v: "u" if v > .55 else "d" if v < .45 else ""
+        n, p, _ = S["idx"][0]
+        big = (f"{n} 1か月先の上昇確率", f"{p * 100:.0f}%", cls(p))
+        rest = "".join(f'<span>{nm[:10]}</span>' for _, nm in S.get("top", [])[:3])
+        rest = f'<span>1か月先の上位</span>{rest}' if rest else ""
+    except Exception:
+        pass
+    return card("./ai_yosou.html", "AI予想", desc, big, rest, f"更新 {mtime(f)}")
+
+
 def heatmap_card():
     """ヒートマップ（ヒートマップ/make_heatmap.py が作る heatmap.html）へのカード。最上部に地合いを出せなかったときの控え"""
     f = SITE / "heatmap.html"
@@ -1128,7 +1146,7 @@ def main():
             .replace("__STOCKCARDS__", kessan_card() + "\n" + stock_cards(rows))
             .replace("__MARKET__", group("市場全体を見る", "指数・業種・需給の地合い",
                                          "" if has_heat else heatmap_card(), "" if has_idx else indices_card(),
-                                         sentiment_card(), jukyu_card(), valuation_card(), sector_card(), leadlag_card(), nikkei_card()))
+                                         sentiment_card(), ai_card(), jukyu_card(), valuation_card(), sector_card(), leadlag_card(), nikkei_card()))
             .replace("__MACRO__", group("マクロ・為替", "金利差・為替・資金の流れ", usd, moneyflow_card())))
     if PREVIEW:
         Path(PREVIEW).parent.mkdir(parents=True, exist_ok=True)

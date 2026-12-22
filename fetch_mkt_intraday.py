@@ -9,6 +9,7 @@
   VIX＝米東部 9:30〜16:15、ビットコイン・ドル円（米国版）＝世界標準時の日付、ドル円（東証版）＝その日の最後の値までの24時間。
   TOPIX は Yahoo に無いので ETF（1306.T）の5分足で形だけ取る（数字はタイルの終値に合わせて描く）。
   失敗したキーは前回の値を残す。
+  時間外に先物換算で出している指数（ダウ・S&P500・NASDAQ100・日経平均）は、先物の5分足を換算して足す（add_futures。2026-12-22）。
   手動: ~/株分析/.venv/bin/python ~/株分析/fetch_mkt_intraday.py
 """
 import datetime, json, sys, time
@@ -67,6 +68,38 @@ def thin(ps):
     return [ps[i] for i in idx]
 
 
+def add_futures(yf, res):
+    """時間外に先物換算で出している指数（直前に fetch_live.py が作った live_indices.json の "fut"）の日中グラフ（2026-12-22）
+    先物の5分足を、いまの値と同じ換算（指数の終値 × 先物 ÷ 起点の先物）にして、その値が属する取引日の分として足す。
+    指数そのものの5分足がある日は触らない。古い live_indices.json（30分より前）は使わない。"""
+    try:
+        L = json.load(open(BASE / "data" / "charts" / "live_indices.json", encoding="utf-8"))
+        at = datetime.datetime.strptime(L["at"], "%Y-%m-%d %H:%M").replace(tzinfo=JST)
+    except Exception:
+        return
+    if abs((datetime.datetime.now(JST) - at).total_seconds()) > 1800:
+        return
+    for k, t in L.get("tiles", {}).items():
+        if not (t.get("fut") and t.get("fprev") and t.get("cut") and t.get("day")):
+            continue
+        day, cur = t["day"], res.get(k) or {}
+        try:
+            cut = datetime.datetime.fromisoformat(t["cut"])
+            tz = JST if k == "nikkei225" else NY
+            ser = yf.Ticker(t["fsym"]).history(period="5d", interval="5m", auto_adjust=False)["Close"].dropna()
+            ps = [(ts.astimezone(tz), t["prev"] * float(v) / t["fprev"]) for ts, v in ser.items() if ts >= cut]
+        except Exception as ex:
+            print(f"{k}（{t['fsym']}）: 先物の日中グラフは取れませんでした {ex}"); continue
+        ps = thin(ps)
+        if len(ps) < 3 or any(d >= day for d in cur):
+            continue
+        cur = dict(cur)
+        cur[day] = {"v": [round(v, 6) for _, v in ps], "t0": f"{ps[0][0].hour}:{ps[0][0].minute:02d}",
+                    "t1": f"{ps[-1][0].hour}:{ps[-1][0].minute:02d}", "fut": 1}
+        res[k] = cur
+        print(f"{k}（{t['fsym']} 換算）: {day} {len(ps)}点")
+
+
 def main():
     import yfinance as yf
     try:
@@ -96,6 +129,9 @@ def main():
                        "t1": f"{ps[-1][0].hour}:{ps[-1][0].minute:02d}"}
         res[k] = keep
         print(f"{k}（{sym}）: " + "、".join(f"{d} {len(x['v'])}点" for d, x in keep.items()))
+    # 失敗したキーに残した前回分の先物換算は捨ててから、今回の分を足す
+    res = {k: {d: x for d, x in v.items() if not x.get("fut")} for k, v in res.items()}
+    add_futures(yf, res)
     OUT.parent.mkdir(parents=True, exist_ok=True)
     json.dump({"built": datetime.datetime.now(JST).strftime("%Y-%m-%d %H:%M"), "s": res},
               open(OUT, "w", encoding="utf-8"), ensure_ascii=False, separators=(",", ":"))

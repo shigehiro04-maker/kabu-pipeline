@@ -688,6 +688,8 @@ h1{font-weight:800;letter-spacing:.02em}
 .anmin .chip[aria-pressed="true"]{background:var(--series-1);color:#fff;border-color:transparent}
 #t-analyst td.key,#t-analyst th.key{background:var(--tint);font-weight:600}
 #t-analyst th.key{background:linear-gradient(var(--tint),var(--tint)),var(--surface-1)}
+#t-ai td{vertical-align:middle}#t-ai th.wy{text-align:left}#t-ai td.wy{text-align:left;font-size:11.5px;color:var(--text-secondary)}#t-ai td.key,#t-ai th.key{background:var(--tint);font-weight:600}
+@media (max-width:640px){#t-ai .hsp{display:none}#t-ai td.stk,#t-ai th.stk{width:7.6em;min-width:7.6em;max-width:7.6em}#t-ai .stk .nm{max-width:7.4em;white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}#t-ai .stk .mi,#t-ai .stk .flag{display:none}#t-ai th{white-space:normal;font-size:11px}}
 #t-analyst td{vertical-align:middle}
 #t-analyst small.chg{display:block;font-size:11px}
 .dn3{display:inline-flex;align-items:center;gap:7px;text-align:left}
@@ -761,6 +763,7 @@ h1{font-weight:800;letter-spacing:.02em}
 <div class="tabs" role="tablist">
   <button class="tab" role="tab" data-p="rank" aria-selected="true">ランキング</button>
   <button class="tab" role="tab" data-p="analyst" aria-selected="false" id="tab-analyst">アナリスト予想</button>
+  <button class="tab" role="tab" data-p="ai" aria-selected="false" id="tab-ai">AI予想</button>
   <button class="tab" role="tab" data-p="screen" aria-selected="false">スクリーニング</button>
   <button class="tab" role="tab" data-p="sector" aria-selected="false">業種別</button>
   <button class="tab" role="tab" data-p="about" aria-selected="false">指標の説明</button>
@@ -779,6 +782,17 @@ h1{font-weight:800;letter-spacing:.02em}
     <div class="empty" id="rank-empty" hidden>条件に合う銘柄がありません。</div>
     <button class="more" id="rank-more" hidden>さらに表示</button>
     <p class="rkna" id="rkna"></p>
+  </div>
+</section>
+
+<section class="panel" id="p-ai" hidden>
+  <div class="card">
+    <h2>AI予想</h2>
+    <div class="rkg" id="aihz"></div>
+    <div class="rkopt"><span>上昇確率</span><span class="anmin" id="aimin"></span><span class="anmin" id="aiagr"></span><span id="aiinfo"></span></div>
+    <div class="tablebox"><table id="t-ai"><thead></thead><tbody></tbody></table></div>
+    <div class="empty" id="ai-empty" hidden>条件に合う銘柄がありません。</div>
+    <button class="more" id="ai-more" hidden>さらに表示</button>
   </div>
 </section>
 
@@ -2616,6 +2630,32 @@ function renderAnalyst(){
 // fundamentals.html#analyst で開いたときは「アナリスト予想」タブから
 addEventListener('DOMContentLoaded',()=>{if(AN&&location.hash==='#analyst')goTab('analyst');});
 
+/* ---------- AI予想（AI予想/aip_page.py の screen.json。行＝[コード, 売買が十分か, 期間ごとの [機械学習の確率,順位,時系列AIの確率,順位,幅の下,上,…,根拠]]） ---------- */
+const AI=DATA.ai;
+if(!AI){const b=$('#tab-ai');if(b)b.remove();const p=$('#p-ai');if(p)p.remove();}
+let aiH=2,aiMin=0,aiAgr=false,aiRef=false,aiSk='rk',aiAsc=true,aiLim=200;const AIHZ=[[1,'翌営業日'],[5,'1週間先'],[20,'1か月先'],[60,'3か月先']];
+if(AI){try{aiH=+(localStorage.getItem('fdb-aih')??2)}catch(_){}
+ $('#aihz').innerHTML=AIHZ.map((h,i)=>`<button type="button" class="chip" data-i="${i}">${h[1]}</button>`).join('');
+ $('#aihz').onclick=e=>{const b=e.target.closest('.chip');if(!b)return;aiH=+b.dataset.i;aiLim=200;try{localStorage.setItem('fdb-aih',aiH)}catch(_){};refresh();};
+ $('#aimin').innerHTML=[[0,'すべて'],[.5,'50%以上'],[.525,'52.5%以上'],[.55,'55%以上']].map(m=>`<button type="button" class="chip" data-m="${m[0]}">${m[1]}</button>`).join('');
+ $('#aimin').onclick=e=>{const b=e.target.closest('.chip');if(!b)return;aiMin=+b.dataset.m;aiLim=200;refresh();};
+ $('#aiagr').innerHTML='<button type="button" class="chip" title="機械学習・時系列AIの両方で上位2割">両方で上位2割</button><button type="button" class="chip" title="決算・需給・アナリスト・ニュースの追い風が向かい風より3つ以上多い">参考材料も追い風</button>';$('#aiagr').onclick=e=>{const b=e.target.closest('.chip');if(!b)return;if(b===$('#aiagr').children[1])aiRef=!aiRef;else aiAgr=!aiAgr;aiLim=200;refresh();};
+ $('#ai-more').onclick=()=>{aiLim+=200;refresh();};
+ $('#t-ai').querySelector('thead').onclick=e=>{const th=e.target.closest('th[data-k]');if(!th)return;const k=th.dataset.k;if(aiSk===k)aiAsc=!aiAsc;else{aiSk=k;aiAsc=k==='rk'||k==='tk';}refresh();};}
+function renderAI(){if(!AI)return;const h=AIHZ[aiH][0],b=AI.bt[h],nq=AI.rows.filter(x=>x[1]).length*.2;
+ document.querySelectorAll('#aihz .chip').forEach(x=>x.setAttribute('aria-pressed',+x.dataset.i===aiH));document.querySelectorAll('#aimin .chip').forEach(x=>x.setAttribute('aria-pressed',+x.dataset.m===aiMin));$('#aiagr').children[0].setAttribute('aria-pressed',aiAgr);$('#aiagr').children[1].setAttribute('aria-pressed',aiRef);
+ const pass=new Set(rows.map(r=>String(r[ix['コード']]))),V=x=>x[2][aiH];
+ let L=AI.rows.filter(x=>x[1]&&(!aiRef||x[3][0]-x[3][1]>=3)&&pass.has(String(x[0]))&&V(x)[0]>=aiMin&&(!aiAgr||(V(x)[1]<=nq&&V(x)[3]<=nq)));
+ const K={rk:x=>V(x)[1],p:x=>V(x)[0],tk:x=>V(x)[3],t:x=>V(x)[2],w:x=>V(x)[5]-V(x)[4],rf:x=>x[3][0]-x[3][1]}[aiSk];L.sort((a,c)=>{const p=K(a),q=K(c);return p==null?1:q==null?-1:(p-q)*(aiAsc?1:-1)});
+ $('#aiinfo').textContent=`売買が十分な銘柄だけ・該当 ${ni(L.length)} 銘柄（${AI.asof} の終値で予想）。過去の検証で上位1割が銘柄の真ん中を上回った割合：機械学習 ${nf(b[0]*100,1)}%・時系列AI ${nf(b[1]*100,1)}%`;
+ const C=[['銘柄','','stk'],['機械学習の順位','rk',''],['上昇確率','p',''],['時系列AIの順位','tk',''],['上昇確率','t',''],['80%の幅（機械学習）','w','hsp'],['参考材料（追い風・向かい風）','rf','hsp'],['根拠（機械学習）','','hsp wy']];
+ const t=$('#t-ai'),pp=p=>p==null?'—':`<span class="${p>=.525?'up':p<=.475?'dn':''}">${nf(p*100,1)}%</span>`;
+ t.querySelector('thead').innerHTML='<tr>'+C.map(([n,k,c])=>`<th class="${c}${k&&k===aiSk?' key sorted'+(aiAsc?' asc':''):''}"${k?` data-k="${k}"`:''}>${n}</th>`).join('')+'</tr>';
+ t.querySelector('tbody').innerHTML=L.slice(0,aiLim).map(x=>{const r=SBY[String(x[0])],v=V(x),k=c=>c===aiSk?' class="key"':'';
+  return `<tr data-c="${x[0]}"><td class="stk">${r?cellHTML(r,COL['銘柄名']):x[0]}</td><td${k('rk')}>${ni(v[1])}</td><td${k('p')}>${pp(v[0])}</td><td${k('tk')}>${v[3]==null?'—':ni(v[3])}</td><td${k('t')}>${pp(v[2])}</td><td class="hsp">${anSg((Math.exp(v[4])-1)*100)} 〜 ${anSg((Math.exp(v[5])-1)*100)}</td><td class="hsp"><span class="up">${x[3][0]}</span>・<span class="dn">${x[3][1]}</span></td><td class="hsp wy">${v[8].map(j=>`<span class="${j>0?'up':'dn'}">${j>0?'＋':'−'}</span>${AI.g[Math.abs(j)-1]}`).join('　')}</td></tr>`}).join('');
+ $('#ai-empty').hidden=L.length>0;$('#ai-more').hidden=L.length<=aiLim;}
+addEventListener('DOMContentLoaded',()=>{if(AI&&location.hash==='#ai')goTab('ai');});
+
 function refresh(){
   applyFilter();
   const tab=activeTab();
@@ -2623,6 +2663,7 @@ function refresh(){
   syncSbar();
   if(tab==='rank'){renderRank();}
   else if(tab==='analyst'){renderAnalyst();}
+  else if(tab==='ai'){renderAI();}
   else if(tab==='screen'){
     const list=sorted(rows.filter(screenMatch));
     $('#screenhit').innerHTML=`該当 <b>${ni(list.length)}</b> 銘柄`;
@@ -2811,6 +2852,12 @@ def main() -> int:
     payload["one"] = sorted(one)
     # アナリスト予想（アナリスト予想/analyst_page.py の build()）。「アナリスト予想」タブで使う
     payload["analyst"] = None
+    # AI予想（AI予想/aip_page.py の screen.json）。「AI予想」タブで使う（2026-12-21）
+    try:
+        payload["ai"] = json.loads((BASE / "data" / "ai_yosou" / "screen.json").read_text(encoding="utf-8"))
+        payload["ai"]["rows"] = [r for r in payload["ai"]["rows"] if str(r[0]) in codes]
+    except Exception:
+        payload["ai"] = None
     try:
         import importlib.util
         spec = importlib.util.spec_from_file_location("analyst_page", BASE / "アナリスト予想" / "analyst_page.py")

@@ -22,3 +22,4 @@
 ./data/prices_backup
 ./.wrangler
 ./logs/run_daily.lock
+./data/ai_yosou

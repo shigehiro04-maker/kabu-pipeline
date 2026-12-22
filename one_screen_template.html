@@ -209,6 +209,19 @@ html.kbz-open{overflow:hidden}
 .angrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-areas:"t b" "c s";gap:12px 26px;align-items:start}
 .angrid>div{min-width:0}#an-t{grid-area:t}#an-b{grid-area:b}#an-cw{grid-area:c}#an-c{grid-area:s}
 #an-det{margin-top:8px}
+/* AI予想（2026-12-21） */
+#aicard{margin-top:10px}#aicard h2{display:flex;align-items:baseline;gap:4px 8px;flex-wrap:wrap}
+.aigrid{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:10px 26px;align-items:start}.aigrid>div{min-width:0}
+.ait{width:100%;border-collapse:collapse;font-size:12.5px;white-space:nowrap}.ait th{font-size:10.5px;font-weight:600;color:var(--mut);text-align:right;padding:3px 6px;vertical-align:bottom}
+.ait td{padding:6px;border-top:1px solid var(--line);text-align:right;font-weight:700}.ait th:first-child,.ait td:first-child{text-align:left;padding-left:2px}
+.ait td small{font-weight:400;color:var(--mut);font-size:10.5px}.ait tr[data-h]{cursor:pointer}.ait tr.on td{background:color-mix(in srgb,var(--fg) 6%,var(--card))}
+.aib{display:inline-block;position:relative;width:44px;height:7px;border-radius:2px;background:color-mix(in srgb,var(--fg) 10%,var(--card));margin-left:6px;vertical-align:middle}.aib i{position:absolute;top:0;bottom:0;border-radius:2px}
+.aib::after{content:"";position:absolute;left:50%;top:-2px;bottom:-2px;width:1px;background:var(--mut)}
+.aiw{font-size:11.5px;color:var(--fg2);line-height:1.7;margin-top:8px}.aiw b{color:var(--fg)}
+.air{display:flex;flex-wrap:wrap;gap:5px;margin-top:6px}.air span{font-size:11px;border:1px solid var(--line);border-left-width:3px;border-radius:6px;padding:2px 8px;color:var(--fg2)}.air span b{color:var(--fg);margin-left:4px}.airh{font-size:11.5px;color:var(--fg2);margin-top:10px}.airh b{color:var(--fg)}
+#ai-fan svg{display:block;width:100%;height:auto}.ailg{display:flex;flex-wrap:wrap;gap:2px 12px;font-size:10.5px;color:var(--mut)}.ailg i{display:inline-block;width:12px;height:3px;margin-right:4px;vertical-align:middle;border-radius:2px}
+@media (max-width:1100px){.aigrid{grid-template-columns:minmax(0,1fr)}}
+@media (max-width:640px){.ait{font-size:11.5px}.ait td,.ait th{padding:5px 3px}.ait th{white-space:normal}.ait td small{display:block}.aib{display:none}}
 /* センチメント（2026-12-21） */
 #sncard{margin-top:10px}#sncard h2{display:flex;align-items:baseline;gap:4px 8px;flex-wrap:wrap}
 .sngrid{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr) minmax(0,.8fr);gap:12px 26px;align-items:start}
@@ -521,6 +534,11 @@ header .sp{align-self:center}
   <div class="angrid"><div id="an-t"></div><div id="an-b"></div><div class="ancs" id="an-cw"><div id="an-cs"></div><div id="an-ct"></div></div><div id="an-c"></div></div>
   <div class="anfoot"><button class="tgl" id="an-tgl" aria-expanded="false"><span class="tri">▾</span> <span class="pc">アナリストごとの目標株価・投資判断</span><span class="sp">業績予想・決算サプライズ・アナリスト別</span></button></div>
   <div id="an-det" hidden><div id="an-u"></div></div>
+</section>
+<section class="card" id="aicard" hidden>
+  <h2><span style="white-space:nowrap">AI予想</span> <span class="hint" id="ai-hint"></span><a class="jklink" href="../ai_yosou.html#rk">AI予想ランキング ›</a></h2>
+  <div class="aigrid"><div id="ai-t"></div><div id="ai-fan"></div></div>
+  <div id="ai-ref"></div>
 </section>
 <section class="card" id="sncard" hidden>
   <h2><span style="white-space:nowrap">センチメント</span> <span class="hint" id="sn-hint"></span><a class="jklink" href="../sentiment.html#rk">センチメントランキング ›</a></h2>
@@ -1430,6 +1448,28 @@ matchMedia('(prefers-color-scheme: dark)').addEventListener('change',redraw);
  $('jkf').innerHTML=`<span>買残 <b>${sh(J.buy)}株</b>（前日比 ${sg(J.dbuy)}）</span><span>売残 <b>${sh(J.sell)}株</b>（前日比 ${sg(J.dsell)}）</span>`+
   `<span>買残の重さ <b>${J.days!=null?fmt(J.days,1)+'日分':'―'}</b></span><span>買い方の損益 ${sg(J.pl,1,'%')}</span>`+
   (J.short!=null?`<span>大口空売り <b>${fmt(J.short,2)}%</b></span>`:'')+(J.flag?`<span>印 <b>${esc(J.flag)}</b></span>`:'');
+})();
+/* ---------- AI予想（AI予想/aip_page.py → data/ai_yosou/per/<コード>.json） ---------- */
+(function(){const A=DATA.ai,card=$('aicard');if(!card||!A||!A.h)return;card.hidden=false;
+ const U='var(--candleU)',Dn='var(--candleD)',BL='#3b82f6',OR='#e08a00',HZ=[[1,'翌営業日'],[5,'1週間先'],[20,'1か月先'],[60,'3か月先']];
+ const pc=(v,d=1)=>v==null?'―':fmt(v*100,d)+'%',cl=p=>p==null?'var(--mut)':p>=.525?U:p<=.475?Dn:'var(--fg)';
+ const pf=v=>A.cur==='ドル'?fmt(v,Math.abs(v)>=1000?0:2):fmt(v,Math.abs(v)>=1000?0:1);
+ const bar=p=>{if(p==null)return '';const w=Math.min(50,Math.abs(p-.5)*250);return `<span class="aib"><i style="left:${p<.5?50-w:50}%;width:${w}%;background:${p<.5?Dn:U}"></i></span>`;};
+ let H=20;try{H=+localStorage.getItem('one-ai-h')||20}catch(e){}
+ $('ai-hint').textContent=A.asof.slice(5).replace('-','/')+' の終値で予想'+(A.liq?'':'・売買が少ないため参考');
+ const rk=v=>v==null?'':` <small>${fmt(v,0)}位</small>`;
+ function draw(){
+  $('ai-t').innerHTML=`<table class="ait"><tr><th></th><th>機械学習<br>上昇確率・順位</th><th>時系列AI<br>上昇確率・順位</th><th>80%の範囲（${A.cur}）<br>機械学習</th></tr>`+HZ.map(([h,t])=>{const v=A.h[h];return `<tr data-h="${h}" class="${h===H?'on':''}"><td>${t}</td><td><span style="color:${cl(v[0])}">${pc(v[0])}</span>${bar(v[0])}${rk(v[1])}</td><td><span style="color:${cl(v[2])}">${pc(v[2])}</span>${bar(v[2])}${rk(v[3])}</td><td>${pf(A.px*Math.exp(v[4]))} 〜 ${pf(A.px*Math.exp(v[5]))}</td></tr>`}).join('')+'</table>';
+  const v=A.h[H],b=A.bt[H],t=HZ.find(x=>x[0]===H)[1];
+  $('ai-t').insertAdjacentHTML('beforeend',`<div class="aiw">順位は売買が十分な ${fmt(A.n,0)} 銘柄の中での上がりやすさ。<b>${t}の機械学習の根拠</b>：${v[8].map(j=>`<span style="color:${j>0?U:Dn}">${j>0?'＋':'−'}</span>${A.g[Math.abs(j)-1]}`).join('、')}<br><b>過去の成績（${t}）</b>：上位1割が銘柄の真ん中を上回った割合は 機械学習 ${pc(b[0])}・時系列AI ${pc(b[3])}（でたらめなら50%）。1銘柄ごとの当たり外れは大きいです。</div>`);
+  [...$('ai-t').querySelectorAll('tr[data-h]')].forEach(r=>r.onclick=()=>{H=+r.dataset.h;try{localStorage.setItem('one-ai-h',H)}catch(e){}draw();});
+  const c=DATA.px.c.slice(-60),n=c.length,sp=c[n-1],W=420,Hh=170,k=sp/A.px,X=i=>4+i*(W*.56)/(n-1),x0=X(n-1),xf=h=>x0+(W-46-x0)*Math.sqrt(h/60);
+  const P=(a,m,z)=>HZ.map(([h])=>A.h[h][a]==null?null:[h,sp*Math.exp(A.h[h][a]),sp*Math.exp(A.h[h][m]),sp*Math.exp(A.h[h][z])]).filter(Boolean),M=P(4,9,5),T=P(6,10,7),all=[...c,...M.flatMap(a=>a.slice(1)),...T.flatMap(a=>a.slice(1))],lo=Math.min(...all),hi=Math.max(...all),Y=v=>8+(Hh-28)*(1-(v-lo)/(hi-lo||1));
+  const band=(Q,o)=>Q.length?`<path d="M${x0} ${Y(sp)}${Q.map(a=>`L${xf(a[0])} ${Y(a[3])}`).join('')}${[...Q].reverse().map(a=>`L${xf(a[0])} ${Y(a[1])}`).join('')}Z" fill="${o}" fill-opacity=".15" stroke="${o}" stroke-opacity=".55" stroke-width=".8"/><polyline fill="none" stroke="${o}" stroke-width="1.7" points="${x0},${Y(sp)} ${Q.map(a=>xf(a[0])+','+Y(a[2])).join(' ')}"/>`:'';
+  $('ai-fan').innerHTML=`<svg viewBox="0 0 ${W} ${Hh}">${[hi,sp,lo].map(v=>`<text x="${W-42}" y="${Y(v)+3}" font-size="10" fill="var(--mut)">${pf(v)}</text>`).join('')}${band(M,BL)}${band(T,OR)}<line x1="${xf(H)}" x2="${xf(H)}" y1="4" y2="${Hh-18}" stroke="var(--mut)" stroke-dasharray="3 3"/><polyline fill="none" stroke="var(--fg)" stroke-width="1.6" points="${c.map((v,i)=>X(i)+','+Y(v)).join(' ')}"/><text x="4" y="${Hh-5}" font-size="10" fill="var(--mut)">60日前</text><text x="${x0}" y="${Hh-5}" font-size="10" text-anchor="middle" fill="var(--mut)">いま</text>${[[5,'1週'],[20,'1か月'],[60,'3か月']].map(([h,s])=>`<text x="${xf(h)}" y="${Hh-5}" font-size="10" text-anchor="middle" fill="var(--mut)">${s}</text>`).join('')}</svg><div class="ailg"><span><i style="background:${BL}"></i>機械学習</span><span><i style="background:${OR}"></i>時系列AI</span><span>帯＝80%の幅、線＝真ん中の値</span></div>`;}
+ const RF=A.ref||[];if(RF.length){const u=RF.filter(x=>x[3]>0).length,d=RF.filter(x=>x[3]<0).length,use=new Set(A.used||[]);
+  $('ai-ref').innerHTML=`<div class="airh"><b>参考材料</b>　<span style="color:${U};font-weight:800">追い風 ${u}</span>・<span style="color:${Dn};font-weight:800">向かい風 ${d}</span>・中立 ${RF.length-u-d}　（上の確率とは別に、決算・需給・アナリスト・ニュースを数えたもの${RF.some(x=>use.has(x[1]))?'。●は確率の計算にも使用':'。確率の計算には未使用'}）</div><div class="air">${RF.map(x=>`<span style="border-left-color:${x[3]>0?U:x[3]<0?Dn:'var(--mut)'}">${use.has(x[1])?'●':''}${x[0]}<b style="${x[3]?'color:'+(x[3]>0?U:Dn):''}">${x[2]}</b></span>`).join('')}</div>`;}
+ draw();
 })();
 /* ---------- センチメント（sentiment/make_sentiment.py → data/sentiment/per/<コード>.json） ---------- */
 (function(){const S=DATA.sn,card=$('sncard');if(!card||!S||(!S.news&&!S.filings&&!S.reddit))return;card.hidden=false;

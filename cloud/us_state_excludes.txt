@@ -3,3 +3,4 @@
 ./backup
 ./data/charts
 ./logs/run_daily.lock
+./data/ai_yosou

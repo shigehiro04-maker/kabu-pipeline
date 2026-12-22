@@ -95,7 +95,7 @@ fetch('./live_indices.json?'+Date.now(),{cache:'no-store'}).then(function(r){ret
   if(x.d&&x.d.length&&!(today>x.d[x.d.length-1]))return;   // ページの日足のほうが新しい（同じ日）なら終値のまま
   var mm;try{mm=x.d&&x.c?lvMet(x,today,v.close,v.prev):null}catch(e){mm=null}
   if(!mm)mm={close:v.close,chg:v.close-v.prev,chgPct:(v.close/v.prev-1)*100};
-  x.m=Object.assign({},x.m,mm,{stale:false,lday:vday,date:'<span class="lvdot"></span>'+t+(v.fut?' 時点（先物換算）':' 時点')});
+  x.m=Object.assign({},x.m,mm,{stale:false,lday:vday,date:'<span class="lvdot"></span>'+t+(v.fut?' 時点・先物':' 時点')});
   if(LVB[x.key]&&x.m.band){var z=LVB[x.key].find(function(r){return v.close<r[0]});if(z){x.m.band=z[1];x.m.bandStatus=z[2]}}
   n++;if(v.fut)nf++});
  if(!n)return;renderCards();
@@ -104,7 +104,7 @@ fetch('./live_indices.json?'+Date.now(),{cache:'no-store'}).then(function(r){ret
  var ext=nf?'取引時間外の日経平均・ダウ・S&P500・NASDAQ100は、先物（日経平均は CME の日経平均先物）の値動きを終値に当てはめた換算値です。TOPIX・日経平均VI・NASDAQ総合・SOX・ラッセル2000・VIX・米10年金利は取引時間外は終値のままです。':'';
  var d=L.at.slice(5,10).replace('-','/').replace(/^0/,'');
  var nt=document.getElementById('lvn');if(nt)nt.innerHTML='<span class="lvdot"></span>印の指数は <b>'+d+' '+t+'</b> 時点の値（__SESSION__）。'
-  +ext+'カードと「騰落率・テクニカル」の表をこの値で計算し直しています。終値は次の日次更新で確定します。グラフは前日までの終値です。'}).catch(function(){});
+  +ext+'カードと「騰落率・テクニカル」の表をこの値で計算し直しています。終値は次の日次更新で確定します。下の大きなグラフは前日までの終値です。'}).catch(function(){});
 """.replace("__LVK__", json.dumps(LVK)).replace("__SESSION__", SESSION)
 
 
