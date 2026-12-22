@@ -85,7 +85,7 @@ jobs:
           git clone -q --depth 1 https://github.com/shigehiro04-maker/us-pipeline.git "$HOME/米国株分析"
 
       - name: 道具を入れる（pigz）
-        run: brew install pigz
+        run: brew install pigz libomp   # libomp は LightGBM（AI予想）が使う
 
       - uses: actions/setup-python@v5
         id: py

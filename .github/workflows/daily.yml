@@ -93,7 +93,7 @@ jobs:
           JQ_CRED: ${{ secrets.JQUANTS_CREDENTIALS }}
         run: |
           brew tap j-quants/tap
-          brew install j-quants/tap/jquants pigz
+          brew install j-quants/tap/jquants pigz libomp
           mkdir -p "$HOME/.config/jquants"
           printf '%s' "$JQ_CRED" > "$HOME/.config/jquants/credentials.json"
           chmod 600 "$HOME/.config/jquants/credentials.json"
