@@ -16,7 +16,8 @@ QS = [.05, .1, .2, .3, .4, .5, .6, .7, .8, .9, .95]
 
 def load_model():
     from chronos import BaseChronosPipeline
-    dev = "mps" if torch.backends.mps.is_available() and not os.environ.get("TS_CPU") else "cpu"
+    # クラウド（GitHub の Mac）は GPU が見えても Metal のコンパイルに失敗するので CPU（2026-12-22）
+    dev = "mps" if torch.backends.mps.is_available() and not os.environ.get("TS_CPU") and not os.environ.get("KABU_CLOUD") else "cpu"
     if dev == "mps":   # Chronos-3 の1関数だけ float64 を使い、Mac の GPU では動かないので CPU で計算する
         import chronos.chronos3.text_layers as tl
         if not getattr(tl, "_mps_ok", False):
