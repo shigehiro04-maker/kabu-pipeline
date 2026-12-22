@@ -19,6 +19,7 @@ Yahoo の財務数値を、有価証券報告書（EDINET DB）の値に合わ�
   5. （2026-11-02 追加）J-Quants 決算短信サマリー（fundamentals/jq_summary/、取引所 TDnet の公式値）とも突き合わせる。
      有報で照合できない期は短信の値に合わせ、Yahoo に入っていない新しい本決算（短信が出ている期）は行を追加する。
      優先順位: 有報（EDINET） ＞ 決算短信（J-Quants） ＞ Yahoo。
+  6. （2026-12-22 追加）最初に、直近期と前期の損益が入れ替わっている銘柄を見つけて戻す（unswap_years）。
   置き換えた内容は fundamentals/verify/edinet_corrections.csv に出す（毎回上書き。照合元の列つき）。
 
   ./.venv/bin/python reconcile_edinet.py
@@ -122,6 +123,72 @@ def append_jq_periods(by, jq, log):
     return by, {r["コード"] for r in add}
 
 
+# 入れ替える損益の列（貸借対照表と株数は入れ替わっていない。CF は unswap_years の中で短信に合わせる）
+PL_COLS = ["売上高", "売上原価", "売上総利益", "売上総利益率(%)", "営業利益", "税引前利益", "当期純利益", "営業利益率(%)",
+           "EPS", "EBITDA", "支払利息", "特別損益前純利益"]
+
+
+CF_COLS = ("営業CF", "投資CF", "財務CF")
+
+
+def unswap_years(by, off, jq, log):
+    """Yahoo が直近期と前期の損益を入れ替えて入れている銘柄を見つけ、2期の損益の列を丸ごと入れ替え直す（2026-12-22）。
+    例：7011 三菱重工。直近期だけ公式値に直すと前期の欄に今期の値が残り、増収率が 0.0% になっていた。
+    入れ替わりとみなすのは、直近期の公式値（売上高・営業利益・純利益）が
+      ・前期の欄のほうにはっきり近い項目が2つ以上（うち1つは 0.6% 以内で一致）、
+      ・直近期の欄と合う項目は1つも無く、
+      ・直近期の欄の売上高が前期の公式値から 25% 以内（公式値があるとき）
+    のときだけ。戻した前期の値は遡及修正後の値なので、当時の公式値では上書きしない。戻した銘柄の前期の行番号を返す。"""
+    skip = set()
+    for code, g in by[by["決算期"].notna()].groupby("コード"):
+        g = g.sort_values("決算期", ascending=False)
+        if len(g) < 2 or g.index[0] not in off:
+            continue
+        i, j = g.index[0], g.index[1]           # i=直近期 j=前期
+        strong = votes = keep = 0
+        for f in FIELDS:
+            o, cur, prv = off[i][0][f], by.at[i, f], by.at[j, f]
+            if pd.isna(o) or pd.isna(cur) or pd.isna(prv) or not o:
+                continue
+            ec, ep = abs(cur - o) / abs(o), abs(prv - o) / abs(o)
+            if ec <= 0.006 or ec < ep:
+                keep += 1
+            elif ec > 0.012 and ep < ec / 3:
+                votes += 1
+                strong += ep <= 0.006
+        if keep or votes < 2 or not strong:
+            continue
+        oa = off[j][0]["売上高"] if j in off else np.nan
+        if pd.notna(oa) and oa and abs(by.at[i, "売上高"] - oa) > abs(oa) * 0.25:
+            continue
+        for c in PL_COLS:
+            if c in by.columns:
+                a, b = by.at[i, c], by.at[j, c]
+                by.at[i, c], by.at[j, c] = b, a
+        for k in (i, j):
+            # EPS は入れ替わっていたりいなかったりする（7011 は2期とも同じ値）ので純利益÷株数で計算し直す
+            eps = rd(div(by.at[k, "当期純利益"], by.at[k, "発行済株式数"]))
+            if eps is not None:
+                by.at[k, "EPS"] = eps
+            # この種の銘柄は CF も年がずれていることがあるので、短信と 2% 超ずれていたら短信の値にする
+            v = jq.get((code, by.at[k, "決算期"]))
+            if v is None or any(pd.isna(v[c]) for c in CF_COLS):
+                continue
+            if all(pd.notna(by.at[k, c]) and abs(by.at[k, c] - v[c]) <= max(abs(v[c]) * 0.02, ABS) for c in CF_COLS):
+                continue
+            log.append(dict(コード=code, 銘柄名=by.at[k, "銘柄名"], 決算期=by.at[k, "決算期"], 項目="営業CF",
+                            Yahoo=by.at[k, "営業CF"], 有報=v["営業CF"], 会計基準=v["会計基準"], 有報提出日=v["開示日"],
+                            照合元="決算短信(J-Quants)"))
+            for c in CF_COLS:
+                by.at[k, c] = v[c]
+            by.at[k, "フリーCF"] = v["営業CF"] + v["投資CF"]
+        skip.add(j)
+        log.append(dict(コード=code, 銘柄名=by.at[i, "銘柄名"], 決算期=by.at[i, "決算期"], 項目="前期との入れ替わりを戻す",
+                        Yahoo=by.at[j, "売上高"], 有報=by.at[i, "売上高"], 会計基準=off[i][0]["会計基準"],
+                        有報提出日=off[i][0]["提出日"], 照合元=off[i][1]))
+    return skip
+
+
 def main():
     by = pd.read_csv(F / "fundamentals_by_year.csv", dtype={"コード": str}, encoding="utf-8-sig")
     la = pd.read_csv(F / "fundamentals_latest.csv", dtype={"コード": str}, encoding="utf-8-sig")
@@ -158,6 +225,8 @@ def main():
             src = "決算短信(J-Quants)"
         off[i] = (e, src)
     official_rows = list(off)
+    swapped_prev = unswap_years(by, off, jq, log)
+    swapped = {by.at[j, "コード"] for j in swapped_prev}
 
     # 直近期は 2% 超のずれで公式値に合わせる。過去の期は、Yahoo が遡及修正（非継続事業の組み替え・会計方針変更）
     # 後の値を持っていることがあり、当時の公式値に戻すと成長率がかえって狂うので、
@@ -176,6 +245,8 @@ def main():
                 latest_gap[(r["コード"], f)] = (a - b) / abs(b)
 
     for i, (e, src) in off.items():
+        if i in swapped_prev:
+            continue
         r = by.loc[i]
         is_latest = r["決算期"] == lastfy.get(r["コード"])
         old_op = r["営業利益"]
@@ -249,6 +320,9 @@ def main():
         p2 = g.iloc[2] if len(g) > 2 else None
         for f in ["売上高", "営業利益", "当期純利益", "税引前利益", "営業利益率(%)", "EPS"]:
             la.at[i, f] = cur[f]
+        if r["コード"] in swapped:
+            for f in ("EBITDA", "支払利息", *CF_COLS, "フリーCF"):
+                la.at[i, f] = cur[f]
         for f in FIELDS:
             la.at[i, f + "_前期"] = p1[f] if p1 is not None else la.at[i, f + "_前期"]
             la.at[i, f + "_前々期"] = p2[f] if p2 is not None else la.at[i, f + "_前々期"]
