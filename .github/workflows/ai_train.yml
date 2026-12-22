@@ -17,6 +17,10 @@ on:
         description: '学習したモデルを保存する'
         type: boolean
         default: true
+      check:
+        description: '学習せず、毎日の予想（run_daily_ai.sh）だけ試して記録を表示する（保存しない）'
+        type: boolean
+        default: false
 
 permissions:
   contents: write
@@ -83,6 +87,23 @@ jobs:
           .venv/bin/pip install -q --upgrade pip
           .venv/bin/pip install -q -r cloud/requirements.txt
 
+      - name: AI予想の環境をキャッシュから戻す（時系列AI Chronos と、そのモデル）
+        id: aivenv
+        if: inputs.check
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cache/ai_yosou_venv
+            ~/.cache/huggingface
+          key: aivenv-${{ runner.os }}-${{ runner.arch }}-${{ steps.py.outputs.python-version }}-${{ hashFiles('cloud/requirements_ai.txt') }}
+
+      - name: AI予想の環境を作る
+        if: inputs.check && steps.aivenv.outputs.cache-hit != 'true'
+        run: |
+          python -m venv ~/.cache/ai_yosou_venv
+          ~/.cache/ai_yosou_venv/bin/pip install -q --upgrade pip
+          ~/.cache/ai_yosou_venv/bin/pip install -q -r cloud/requirements_ai.txt
+
       - name: 作業データを取り出す
         run: |
           if [ "${{ matrix.m }}" = jp ]; then
@@ -94,7 +115,20 @@ jobs:
           fi
           bash cloud/aip_io.sh restore ${{ matrix.m }}
 
+      - name: 毎日の予想を試す（check のときだけ）
+        if: inputs.check
+        env:
+          SEC_CONTACT: ${{ secrets.SEC_CONTACT }}
+        run: |
+          B="$HOME/株分析"; [ "${{ matrix.m }}" = us ] && B="$HOME/米国株分析"
+          mkdir -p "$B/data/charts"
+          time bash AI予想/run_daily_ai.sh ${{ matrix.m }}
+          echo "==== run_daily.log"; tail -20 "$B/logs/run_daily.log" || true
+          echo "==== ai_yosou_daily.log"; tail -150 "$B/logs/ai_yosou_daily.log" || true
+          ls -la "$B/data/charts/" | grep -i ai_yosou || true
+
       - name: 学習し直す
+        if: ${{ !inputs.check }}
         run: |
           cd AI予想
           P="../.venv/bin/python -W ignore"
@@ -104,7 +138,7 @@ jobs:
           $P aip_predict.py ${{ matrix.m }}
 
       - name: 保存する
-        if: github.event_name == 'schedule' || inputs.save
+        if: github.event_name == 'schedule' || (inputs.save && !inputs.check)
         run: bash cloud/aip_io.sh save ${{ matrix.m }}
 
       - name: 動いていることを記録（60日で自動停止されないように）

@@ -10,7 +10,13 @@ case "$m" in jp) B="$HOME/株分析";; us) B="$HOME/米国株分析";; *) echo "
 P="$HOME/株分析/.venv/bin/python"; T="${AIP_TS_PY:-$HOME/.cache/ai_yosou_venv/bin/python}"
 mkdir -p "$B/logs"; LOG="$B/logs/ai_yosou_daily.log"
 note() { echo "[$(date '+%F %T')] AI予想: $*" >> "$B/logs/run_daily.log"; }
-st() { echo "## $(date '+%F %T') $m $*" >> "$LOG"; "$@" >> "$LOG" 2>&1 || { note "$(basename "$2") ${3:-} に失敗（logs/ai_yosou_daily.log）"; return 1; }; }
+st() {   # 失敗したら、どのプログラムかと出力の最後の3行を run_daily.log に残す
+  local nm a; for a in "$@"; do case "$a" in *.py) nm="$(basename "$a")";; esac; done
+  local t="$LOG.step"; echo "## $(date '+%F %T') $m $*" >> "$LOG"
+  "$@" > "$t" 2>&1; local rc=$?; cat "$t" >> "$LOG"
+  if [ $rc -ne 0 ]; then note "$nm $(echo "$*" | grep -o -- '--[a-z-]*' | tr '\n' ' ')に失敗：$(grep -v '^\s*$' "$t" | tail -3 | tr '\n' ' ' | cut -c1-400)"; fi
+  rm -f "$t"; return $rc
+}
 if [ ! -f "$B/data/ai_yosou/models/meta.json" ]; then note "学習済みモデルが無いので作りません"; exit 0; fi
 TSOK=1; [ -x "$T" ] || { TSOK=0; note "時系列AIの環境が無いので、時系列AIは前回の予想のまま"; }
 if [ "$part" != idx ]; then
