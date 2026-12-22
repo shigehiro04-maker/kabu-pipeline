@@ -45,13 +45,15 @@ for h in HORIZONS:
     if ind >= 6 and tt is not None and x["beat"].mean() < ref_beat and tt <= -1.65:
         alerts.append(f"成績の低下：{h}日先の上位1割の勝率が公開後 {x['beat'].mean():.1%}（検証 {ref_beat:.1%}、t {tt:.1f}、重ならない期間 {ind:.0f}回分）。原因を調べて再検証の計画を")
 
-# 2) 記録の短い材料
+# 2) 記録の短い材料（段階Bで検証済みのもの＝東証の大口空売りは、同じデータでやり直さないので除く。PREREG_業種の偏り.md、2026-12-22）
+COVERED = {"大口空売りの少なさ"} if m == "jp" else set()
 cand = []
 for r in (jl(D / "trial.json", {}) or {}).get("rows", []):
     g = r.get("h", {}).get("20") or {}
     ind, t = g.get("ind") or 0, g.get("t")
     st = dict(name=r["name"], src=r.get("src"), ind=ind, t=t, beat=g.get("beat"))
-    if ind >= 12 and t is not None and t >= 1.65:
+    if r["name"] in COVERED: st["covered"] = "段階Bで検証済み（ext_B の18か月の見直しで扱う）"
+    elif ind >= 12 and t is not None and t >= 1.65:
         st["ready"] = True; alerts.append(f"再検証の候補：{r['name']}（{r.get('src')}）。1か月先で重ならない期間 {ind:.0f}回分・t {t:.1f}・上位の勝率 {g.get('beat', 0):.1%}")
     cand.append(st)
 if m == "jp" and (D / "ext_B.json").exists():
@@ -67,7 +69,7 @@ if L.exists():
     top = q[q["rel20"].rank(pct=True) > .9]
     s = pd.Series(sectors(m, top["code"].values)).replace("", "不明").value_counts(normalize=True)
     conc = dict(asof=str(pd.Timestamp(q["date"].iloc[0]).date()), n=int(len(top)), top=[[k, round(float(v), 3)] for k, v in s.head(5).items()])
-    if len(s) and s.iloc[0] > .3: alerts.append(f"偏り：1か月先の上位1割の {s.iloc[0]:.0%} が「{s.index[0]}」（{len(top)}銘柄中）。業種をそろえた比較で効いているか確かめる")
+    if len(s) and s.iloc[0] > .3: alerts.append(f"偏り：1か月先の上位1割の {s.iloc[0]:.0%} が「{s.index[0]}」（{len(top)}銘柄中）。業種をそろえた比較で効いているか確かめる（aip_check_sector.py）")
 
 out = dict(m=m, asof=str(dt.date.today()), live=live, materials=cand, concentration=conc, alerts=alerts, notified=False)
 old = jl(D / "review.json")
