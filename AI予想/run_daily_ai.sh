@@ -18,6 +18,11 @@ st() {   # 失敗したら、どのプログラムかと出力の最後の3行�
   rm -f "$t"; return $rc
 }
 if [ ! -f "$B/data/ai_yosou/models/meta.json" ]; then note "学習済みモデルが無いので作りません"; exit 0; fi
+# 予備のサーバー（macos-15-intel）には torch が無い：予想は作り直さず、前回の予想のままページと per/ だけ作る
+if ! "$P" -c 'import importlib.util as u, sys; sys.exit(u.find_spec("torch") is None)'; then
+  note "torch が無い環境なので、前回の予想のまま表示します"
+  st "$P" -W ignore aip_page.py "$m"; exit 0
+fi
 TSOK=1; [ -x "$T" ] || { TSOK=0; note "時系列AIの環境が無いので、時系列AIは前回の予想のまま"; }
 if [ "$part" != idx ]; then
   if [ "$m" = us ]; then   # 米国の材料：SEC の差分は毎日、FINRA は新しい回があれば、分割・併合は月曜

@@ -127,7 +127,7 @@ jobs:
           key: aivenv-${{ runner.os }}-${{ runner.arch }}-${{ steps.py.outputs.python-version }}-${{ hashFiles('cloud/requirements_ai.txt') }}
 
       - name: AI予想の環境を作る
-        if: steps.aivenv.outputs.cache-hit != 'true'
+        if: steps.aivenv.outputs.cache-hit != 'true' && runner.arch == 'ARM64'   # Intel には torch が無い
         continue-on-error: true
         run: |
           python -m venv ~/.cache/ai_yosou_venv
