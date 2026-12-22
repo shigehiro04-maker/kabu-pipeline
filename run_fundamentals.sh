@@ -33,6 +33,11 @@ STATUS=$?
 "$PY" reconcile_edinet.py >> "$LOG" 2>&1 \
   || echo "有報との突き合わせに失敗しました（$LOG を確認）" >&2
 
+# EPS・株数・自己資本・CF・配当・外貨建ての会社を決算短信の公式値で点検して直す（通信は外貨の為替だけ・約10秒。2026-12-22）
+# 直した値は fundamentals/verify/official_fix.csv、決められないものは official_review.csv。
+"$PY" official_fix.py >> "$LOG" 2>&1 \
+  || echo "決算短信での点検・修正に失敗しました（$LOG を確認）" >&2
+
 # 発行済株式数の照合。まず公式値（決算短信・有報の株数×その後の分割）と突き合わせ（通信なし・数秒）、
 # ずれた銘柄だけ株探の「いまの株数」を取りに行く（1件3秒）。毎週土曜は分割台帳の銘柄＋無作為50件も。
 # 結果（fundamentals/shares_external.csv）は次回以降の reconcile_edinet.py が使う。
@@ -139,6 +144,11 @@ for pair in "fundamentals_nofin.html:fundamentals.html" "fundamentals_simple_nof
   printf '<!doctype html><meta charset="utf-8"><title>移動しました</title><meta http-equiv="refresh" content="0;url=%s"><link rel="canonical" href="%s"><p><a href="%s">東証スクリーニングへ移動しました</a></p>\n' \
     "$new" "$new" "$new" > "$DIR/data/charts/$old"
 done
+
+# 直したあとの全銘柄データの点検（通信なし・約10秒）。残っている疑わしい値を数え、増えたら run_daily.log に合図を残す。
+# 結果は data/charts/data_check.html と fundamentals/verify/data_check.csv（2026-12-22）
+"$PY" data_check.py >> "$LOG" 2>&1 \
+  || echo "全銘柄データの点検に失敗しました（$LOG を確認）" >&2
 
 # 30日より古いログは掃除する
 find "$DIR/logs" -name 'fundamentals_*.log' -mtime +30 -delete 2>/dev/null
