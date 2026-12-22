@@ -18,9 +18,9 @@ if [ "$MODE" = restore ]; then
   if gh release download "$TAG" -R "$REPO" -p "${M}_latest.enc" -D "$W" 2>/dev/null; then
     mkdir -p "$D"
     "$OPENSSL" enc -d -aes-256-cbc -pbkdf2 -iter 200000 -pass env:KABU_STATE_PASS < "$W/${M}_latest.enc" | tar -xzf - -C "$D"
-    echo "AI予想のデータ（$M）: $(du -sh "$D/ai_yosou" | cut -f1)・モデル $(ls "$D/ai_yosou/models" | wc -l | tr -d ' ') ファイル・記録 $(ls "$D/ai_yosou/history" 2>/dev/null | wc -l | tr -d ' ') 日分"
+    echo "AI予想のデータ（${M}）: $(du -sh "$D/ai_yosou" | cut -f1)・モデル $(ls "$D/ai_yosou/models" | wc -l | tr -d ' ') ファイル・記録 $(ls "$D/ai_yosou/history" 2>/dev/null | wc -l | tr -d ' ') 日分"
   else
-    echo "AI予想のデータ（$M）がまだありません"
+    echo "AI予想のデータ（${M}）がまだありません"
   fi
   exit 0
 fi
@@ -29,8 +29,8 @@ fi
 STAMP=$(TZ=Asia/Tokyo date +%Y%m%d_%H%M); OUT="$W/${M}_$STAMP.enc"
 tar -C "$D" --exclude='ai_yosou/bt_ts_*' --exclude='ai_yosou/bt_price_*' --exclude='ai_yosou/bt_lgb_*' \
     --exclude='ai_yosou/dl_*.parquet' --exclude='ai_yosou/ext_*.parquet' --exclude='ai_yosou/ext/leaky' --exclude='ai_yosou/ext/sentiment' \
-    --exclude='ai_yosou/per' --exclude='ai_yosou/value_hist.parquet.bak' --exclude='.DS_Store' --exclude='._*' -czf - ai_yosou \
-  | "$OPENSSL" enc -aes-256-cbc -pbkdf2 -iter 200000 -salt -pass env:KABU_STATE_PASS > "$OUT"
+    --exclude='ai_yosou/per' --exclude='ai_yosou/value_hist.parquet.bak' --exclude='.DS_Store' --exclude='._*' -cf - ai_yosou \
+  | gzip -6 | "$OPENSSL" enc -aes-256-cbc -pbkdf2 -iter 200000 -salt -pass env:KABU_STATE_PASS > "$OUT"
 "$OPENSSL" enc -d -aes-256-cbc -pbkdf2 -iter 200000 -pass env:KABU_STATE_PASS < "$OUT" | gzip -t
 gh release view "$TAG" -R "$REPO" >/dev/null 2>&1 || gh release create "$TAG" -R "$REPO" --title "AI予想のデータ（暗号化）" \
    --notes "AI予想の学習済みモデル・毎日の予想の記録など。暗号化されており、パスワードなしでは読めません。" >/dev/null
@@ -39,4 +39,4 @@ cp "$OUT" "$W/${M}_latest.enc"
 for i in 1 2 3; do gh release upload "$TAG" "$W/${M}_latest.enc" -R "$REPO" --clobber && break; sleep 10; done
 gh release view "$TAG" -R "$REPO" --json assets -q '.assets[].name' | grep -E "^${M}_[0-9]{8}_[0-9]{4}\.enc$" | sort -r | tail -n +$((KEEP + 1)) \
   | while read -r a; do gh release delete-asset "$TAG" "$a" -R "$REPO" -y >/dev/null || true; done
-echo "AI予想のデータ（$M）を保存しました（$(($(wc -c < "$OUT") / 1048576))MB）"
+echo "AI予想のデータ（${M}）を保存しました（$(($(wc -c < "$OUT") / 1048576))MB）"
