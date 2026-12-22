@@ -27,6 +27,8 @@ RE_HEAD = re.compile(r"<!--mobile-fix:[^>]*-->.*?<!--/mobile-fix-->", re.S)
 RE_TAIL = re.compile(r"<!--mobile-fix-spacer-->.*?<!--/mobile-fix-spacer-->", re.S)
 
 def fix(text):
+    if "<!--chart-page:" in text[:3000]:
+        return None  # 個別チャート（2026-12-22 作り直し）は1画面に収まる作りなので余白は足さない
     if "<html" not in text.lower()[:3000] and "<body" not in text.lower():
         return None  # HTMLの断片やリダイレクトだけのファイルは触らない
     t = RE_HEAD.sub("", text)

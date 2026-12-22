@@ -232,6 +232,8 @@ def move_to_corner(t):
 
 
 def fix(rel, text):
+    if "<!--chart-page:" in text[:3000]:
+        return None  # 個別チャート（2026-12-22 作り直し）は自分の切り替えボタンを持つ
     low = text.lower()
     if "<html" not in low[:3000] and "<body" not in low:
         return None
