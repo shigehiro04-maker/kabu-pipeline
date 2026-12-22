@@ -12,7 +12,6 @@
   セクターローテーション   sector.html（sector_rotation/sector_rotation.py が作る。要約 sector_summary.json）
   日米リードラグ予想     GitHub の jp-us-leadlag（~/jp-us-leadlag が毎朝公開）へのリンクカード。
                          要約 docs/summary.json を、作成時はローカルの clone から、表示時は公開ページから読む
-  日経225 入れ替え予想    nikkei225.html（日経225/run_nikkei225.sh が作る。要約 nikkei225_summary.json）
   理論株価                 valuation.html（理論株価/run_valuation.sh が作る。要約 valuation_summary.json）
   需給分析                 jukyu.html（需給分析/run_jukyu.sh が作る。要約 jukyu_summary.json）
   ヒートマップ             heatmap.html（ヒートマップ/make_heatmap.py が作る。要約 heatmap_summary.json）
@@ -100,7 +99,6 @@ SHORT = {
     "ヒートマップ": "業種×銘柄の騰落を色で一覧", "主要指数": "日米の指数・金利・為替・商品と騰落レシオ",
     "需給": "信用残・空売り・投資部門別の売買", "理論株価": "7手法の理論株価と株価の乖離",
     "セクターローテーション": "日米の相場局面と主導業種", "日米リードラグ予想": "米国業種ETFから今日の東京の業種を予想",
-    "日経225 入れ替え予想": "採用・除外の候補とウエート",
     "ドル円動向": "ドル円の妥当水準と方向感",
 }
 
@@ -414,29 +412,6 @@ def sector_card():
     except Exception:
         pass
     return card("./sector.html", "セクターローテーション", desc, big, rest, f"更新 {mtime(f)}")
-
-
-def nikkei_card():
-    """日経225 入れ替え予想（日経225/run_nikkei225.py が作る nikkei225.html）へのカード。次回の予想を添える"""
-    f = SITE / "nikkei225.html"
-    if not f.exists():
-        return ""
-    desc, big, rest = "日経平均の選定基準を再現した次回の採用・除外予想、ウエート・寄与度・キャップ監視", None, ""
-    try:
-        S = json.load(open(SITE / "nikkei225_summary.json", encoding="utf-8"))
-        big = ("次回", S["next_effective"][5:].replace("-", "/"), "")
-        rest = f'<span>基準日 <b>{S["next_base"][5:].replace("-", "/")}</b></span>'
-        if S.get("adds"):
-            rest += '<span>採用予想 <b>' + "・".join(f'{a[1]}' for a in S["adds"][:3]) + '</b></span>'
-        if S.get("dels"):
-            rest += '<span>除外予想 <b>' + "・".join(f'{a[1]}' for a in S["dels"][:3]) + '</b></span>'
-        if S.get("top"):
-            t = S["top"][0]
-            rest += f'<span>ウエート1位 <b>{t[1]} {t[2]:.1f}%</b></span>'
-        desc = "採用・除外の候補とウエート"
-    except Exception:
-        pass
-    return card("./nikkei225.html", "日経225 入れ替え予想", desc, big, rest, f"更新 {mtime(f)}")
 
 
 def valuation_card():
@@ -1082,7 +1057,7 @@ def main():
             .replace("__STOCKCARDS__", kessan_card() + "\n" + stock_cards(rows))
             .replace("__MARKET__", group("市場全体を見る", "指数・業種・需給の地合い",
                                          "" if has_heat else heatmap_card(), "" if has_idx else indices_card(),
-                                         jukyu_card(), valuation_card(), sector_card(), leadlag_card(), nikkei_card()))
+                                         jukyu_card(), valuation_card(), sector_card(), leadlag_card()))
             .replace("__MACRO__", group("マクロ・為替", "金利差・為替の方向感", usd)))
     if PREVIEW:
         Path(PREVIEW).parent.mkdir(parents=True, exist_ok=True)

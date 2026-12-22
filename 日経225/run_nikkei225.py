@@ -41,6 +41,7 @@ from nk_common import (FUND, NIKKEI_IDX, OUT, SITE, TOPIX_IDX, load_components, 
 from selection import (ABS_ADD, HIGH_LIQ, decisions_frame, liquidity_table, review_schedule,  # noqa: E402
                        simulate)
 
+SITE_PAGE = False    # サイトのページは 2026-12-22 に廃止（True で復活）。nikkei225.csv は他のページが使うので作り続ける
 AUM_DEFAULT = 10.0   # 日経平均連動の運用資産（兆円）の仮置き。Excelの「需給インパクト」シートで変えられる
 
 
@@ -186,9 +187,10 @@ def main(argv=None) -> int:
     except Exception as e:  # noqa: BLE001
         log(f"※ Excelの作成に失敗: {e}")
     SITE.mkdir(parents=True, exist_ok=True)
-    report.write_html(SITE / "nikkei225.html", ctx)
-    save_json(SITE / "nikkei225_summary.json", report.summary(ctx))
-    log(f"ダッシュボード: {SITE / 'nikkei225.html'}（{time.time() - t0:.0f}秒）")
+    if SITE_PAGE:
+        report.write_html(SITE / "nikkei225.html", ctx)
+        save_json(SITE / "nikkei225_summary.json", report.summary(ctx))
+    log(f"完了（{time.time() - t0:.0f}秒）")
     return 0
 
 
