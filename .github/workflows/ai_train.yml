@@ -1,6 +1,6 @@
 # AI予想の学習し直し（月1回。2026-12-22）
 #   毎月最初の日曜 12:17（日本時間）に、東証版・米国版それぞれ全期間の株価・材料で学習し直す。
-#   LightGBM（aip_predict.py --train）→ 深層学習（--train-nn、東証の MLP・1次元CNN。model.json で使う期間だけ）。
+#   点検（aip_review.py）→ LightGBM（aip_predict.py --train）→ 深層学習（--train-nn、東証の MLP・1次元CNN。model.json で使う期間だけ）。
 #   学習済みモデルと確率の直し方はリリース ai-yosou に保存し、次の日次更新から使う。
 #   LightGBM と torch は同じプログラムで動かすと止まるため、別々に起動する。
 name: AI予想の学習し直し
@@ -126,6 +126,13 @@ jobs:
           echo "==== run_daily.log"; tail -20 "$B/logs/run_daily.log" || true
           echo "==== ai_yosou_daily.log"; tail -150 "$B/logs/ai_yosou_daily.log" || true
           ls -la "$B/data/charts/" | grep -i ai_yosou || true
+
+      - name: 毎月の点検（公開後の成績・材料の記録・偏り。合図は次の日次更新で run_daily.log に）
+        if: ${{ !inputs.check }}
+        continue-on-error: true
+        run: |
+          cd AI予想
+          { echo '```'; ../.venv/bin/python -W ignore aip_review.py ${{ matrix.m }}; echo '```'; } | tee -a "$GITHUB_STEP_SUMMARY"
 
       - name: 学習し直す
         if: ${{ !inputs.check }}

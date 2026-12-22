@@ -70,7 +70,8 @@ h3{font-size:14px;margin:24px 0 8px;display:flex;align-items:baseline;gap:6px 10
   <h3>材料を足した効果<small>「株価だけ」と同じ日・同じ銘柄で比べた差。採用の基準は計算の前に決めたもの</small></h3><p class="lead">判定は、上位1割だけでなく<b>銘柄全体の並び順が良くなったか</b>と、<b>誤差の範囲を超えているか</b>で決めています。勝率が上がっていても、記録が短く偶然と区別できない材料は不合格です。</p><div class="tw"><table id="bt5"></table></div>
   <h3>記録が短い材料の試し<small id="bt-tr"></small></h3><div class="tw"><table id="bt6"></table></div>
   <h3>指数の成績<small id="bt-ixp"></small></h3><div class="tw"><table id="bt3"></table></div>
-  <h3>公開後の成績<small id="bt-hs"></small></h3><div id="bt4"></div></div>
+  <h3>公開後の成績<small id="bt-hs"></small></h3><div id="bt4"></div>
+  <h3>毎月の点検<small id="rv-d"></small></h3><div id="rv"></div></div>
 </div>
 <div class="note"><b>機械学習</b>：株価・出来高から作った33項目<span id="nt-u"></span>で、銘柄どうしの強弱を学習（LightGBM）。<span id="nt-m"></span>上昇確率は、学習に使っていない年の結果に合わせて直しています。
 <b>時系列AI</b>：公開されている学習済みモデル Chronos-3（合成データだけで学習した版）に、株価の並びだけを見せて先を予測させたもの。
@@ -155,6 +156,10 @@ function drawBt(){const B=D.bt.h,b=B[H],verd=s=>s.t_ic>=3&&s.top_beat>=.515&&s.t
   $('bt6').innerHTML='<tr><th>材料</th><th>種類</th>'+HZ.map(([h,t])=>`<th>${t}<small>勝率・重ならない期間の数</small></th>`).join('')+'</tr>'+TR.rows.map(x=>`<tr><td>${x.name}</td><td>${x.src}</td>${HZ.map(([h])=>tc(x,h)).join('')}</tr>`).join('');}
  const I=D.ih;$('bt-ixp').textContent=`${I.all[H].frm.slice(0,4)}年〜・5営業日おき・${hn()}${H===1?'':'先'}`;
  $('bt3').innerHTML='<tr><th>指数</th><th>機械学習<small>的中率</small></th><th>時系列AI<small>的中率</small></th><th>毎回「上がる」<small>と答えた場合</small></th><th>80%の幅に収まった割合<small>機械学習・時系列AI</small></th></tr>'+[['all','すべて'],...D.idx.map(x=>[x.k,x.n])].filter(x=>I[x[0]]).map(([k,n])=>{const a=I[k][H];return `<tr><td>${n}</td><td>${pc(a.hit_ml,1)}</td><td>${pc(a.hit_ts,1)}</td><td>${pc(a.up,1)}</td><td>${pc(a.cov_ml)}・${pc(a.cov_ts)}</td></tr>`}).join('');
+ if(D.rv){const R=D.rv;$('rv-d').textContent=R.asof.replace(/-/g,'/')+' ・ 月1回の学習し直しの前に点検';
+  const L=HZ.filter(h=>R.live[h[0]]).map(([h,t])=>{const s=R.live[h];return `<tr><td>${t}</td><td>${s.days?s.days+'日（'+s.ind+'回分）':'まだ'}</td><td>${s.beat!=null?pc(s.beat,1):'—'}<small> 検証 ${s.ref_beat!=null?pc(s.ref_beat,1):'—'}</small></td></tr>`}).join('');
+  const C=R.concentration?`<p class="lead">1か月先の上位1割（${R.concentration.n}銘柄）の業種：${R.concentration.top.map(([k,v])=>k+' '+pc(v,0)).join('・')}</p>`:'';
+  $('rv').innerHTML=`<p class="lead">${R.alerts.length?'<b>合図</b>：'+R.alerts.map(a=>'<br>・'+a).join(''):'合図はありません。'}</p><div class="tw"><table><tr><th>期間</th><th>公開後に採点した日</th><th>上位1割の勝率<small>公開後・過去の検証</small></th></tr>${L}</table></div>${C}<p class="lead">合図は「調べる・検証し直す」きっかけです。手法は、計算の前に基準を決めた検証に合格したときだけ変えます。</p>`}
  const S=D.hist;$('bt-hs').textContent=`${S.since.replace(/-/g,'/')} の予想から毎日記録`;
  $('bt4').innerHTML=Object.keys(S.h).length?`<div class="tw"><table><tr><th>期間</th><th>採点した日数</th><th>上位1割の勝率<small>機械学習・時系列AI</small></th><th>上げ下げの的中率<small>機械学習</small></th></tr>${HZ.filter(h=>S.h[h[0]]).map(([h,t])=>{const s=S.h[h];return `<tr><td>${t}</td><td>${s.n}</td><td>${pc(s.ml,1)}・${pc(s.ts,1)}</td><td>${pc(s.hit,1)}</td></tr>`}).join('')}</table></div>`:'<p class="lead">まだ結果の出た予想がありません。予想した期間が過ぎたものから、ここに実際の成績が出ます。</p>';}
 function draw(){[...$('hz').children].forEach(b=>b.classList.toggle('on',+b.dataset.h===H));drawRk();drawIx();drawBt();}

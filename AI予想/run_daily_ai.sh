@@ -33,5 +33,16 @@ st "$P" -W ignore aip_index.py ml "$m" --latest
 S=""; [ "$m" = us ] && [ -d "$B/data/sentiment/news" ] && S="$B/data/sentiment"
 if [ "$part" != idx ]; then st "$P" -W ignore aip_trial.py "$m" $S; st "$P" -W ignore aip_ref.py "$m" $S; fi
 st "$P" -W ignore aip_page.py "$m"
+# 毎月の点検（aip_review.py、月1回の学習し直しの前に作る）の合図を、新しいときだけ一度 run_daily.log に残す
+R="$B/data/ai_yosou/review.json"
+if [ -f "$R" ]; then
+  "$P" - "$R" <<'PY' | while IFS= read -r ln; do note "点検の合図：$ln"; done
+import json, sys
+p = sys.argv[1]; r = json.load(open(p, encoding="utf-8"))
+if r.get("alerts") and not r.get("notified"):
+    for a in r["alerts"]: print(a)
+    r["notified"] = True; json.dump(r, open(p, "w", encoding="utf-8"), ensure_ascii=False, indent=1)
+PY
+fi
 tail -n 4000 "$LOG" > "$LOG.tmp" && mv "$LOG.tmp" "$LOG"
 exit 0

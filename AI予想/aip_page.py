@@ -90,7 +90,7 @@ def main(m):
         json.dump(dict(asof=asof, cur=cf["cur"], px=r3(r["close"], 4), liq=bool(r["liquid"]), n=nl, h=H, g=GN, ref=RF.get(c, []), used=used,
                        bt={h: [bt["h"][str(h)][k][x] for k in ("ml", "ts") for x in ("top_beat", "hit", "up")] for h in HORIZONS}),
                   open(PER / f"{c}.json", "w"), ensure_ascii=False, separators=(",", ":"))
-    data = dict(mdl={int(k): v for k, v in jload(D / "models" / "meta.json").get("model", {}).items()}, m=m, cur=cf["cur"], asof=asof, built=dt.datetime.now().strftime("%Y-%m-%d %H:%M"), idx=index_block(m), ih=ih, rows=rows, nl=nl, g=GN, bt=bt, groups=cf["groups"], hist=hist, used=used, adopt=AD, ext={s: dict(j=jload(D / f"ext_{s}_judge.json"), r=jload(D / f"ext_{s}.json")) for s in ("A", "B") if (D / f"ext_{s}_judge.json").exists()}, trial=jload(D / "trial.json"))
+    data = dict(rv=jload(D / "review.json"), mdl={int(k): v for k, v in jload(D / "models" / "meta.json").get("model", {}).items()}, m=m, cur=cf["cur"], asof=asof, built=dt.datetime.now().strftime("%Y-%m-%d %H:%M"), idx=index_block(m), ih=ih, rows=rows, nl=nl, g=GN, bt=bt, groups=cf["groups"], hist=hist, used=used, adopt=AD, ext={s: dict(j=jload(D / f"ext_{s}_judge.json"), r=jload(D / f"ext_{s}.json")) for s in ("A", "B") if (D / f"ext_{s}_judge.json").exists()}, trial=jload(D / "trial.json"))
     tm = (HERE / "aip_template.html").read_text(encoding="utf-8"); head = ""
     try:
         sys.path.insert(0, str(B)); import make_home
