@@ -14,7 +14,7 @@ jobs:
     timeout-minutes: 40
     env:
       KAGGLE_API_TOKEN: ${{ secrets.KAGGLE_API_TOKEN }}
-      KAGGLE_USERNAME: genogeno04
+      KAGGLE_USERNAME: genogeno4
     steps:
       - uses: actions/setup-python@v5
         with:
@@ -33,15 +33,15 @@ jobs:
           import urllib.request; print("インターネット", urllib.request.urlopen("https://huggingface.co", timeout=20).status)
           PY
           cat > kernel-metadata.json <<'JS'
-          {"id": "genogeno04/kabu-gpu-check", "title": "kabu-gpu-check", "code_file": "check.py", "language": "python",
+          {"id": "genogeno4/kabu-gpu-check", "title": "kabu-gpu-check", "code_file": "check.py", "language": "python",
            "kernel_type": "script", "is_private": true, "enable_gpu": true, "enable_internet": true,
            "dataset_sources": [], "competition_sources": [], "kernel_sources": []}
           JS
           kaggle kernels push -p .
           for i in $(seq 1 60); do
-            s=$(kaggle kernels status genogeno04/kabu-gpu-check 2>&1 | tail -1); echo "$(date +%T) $s"
+            s=$(kaggle kernels status genogeno4/kabu-gpu-check 2>&1 | tail -1); echo "$(date +%T) $s"
             case "$s" in *complete*|*COMPLETE*|*error*|*ERROR*|*cancel*|*CANCEL*) break;; esac
             sleep 20
           done
-          mkdir -p out && kaggle kernels output genogeno04/kabu-gpu-check -p out || true
+          mkdir -p out && kaggle kernels output genogeno4/kabu-gpu-check -p out || true
           ls -la out; cat out/*.log 2>/dev/null | tail -40 || true
