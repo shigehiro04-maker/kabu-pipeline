@@ -79,15 +79,15 @@ td .sv{display:block;font-size:11px;color:var(--mut);line-height:1.3}td.ev{font-
 .dist{display:inline-flex;align-items:center;gap:8px}.dist i{display:inline-flex;height:10px;width:200px;border-radius:5px;overflow:hidden}.dist i u{display:block}
 .nav{position:relative}.nav summary{list-style:none}.nav summary::-webkit-details-marker{display:none}.nav>div{position:absolute;right:0;top:calc(100% + 4px);z-index:30;background:var(--card);border:1px solid var(--axis);border-radius:12px;padding:6px;display:grid;grid-template-columns:1fr 1fr;width:320px;max-width:calc(100vw - 20px);box-shadow:0 8px 24px rgba(0,0,0,.2)}.nav a{padding:9px 11px;border-radius:8px;color:var(--fg);text-decoration:none}.nav a:hover{background:var(--neubg)}#th{margin-left:0}.nav{margin-left:auto}
 tbody tr.sel td{background:color-mix(in srgb,var(--acc) 13%,var(--card))}
-#sp{position:fixed;z-index:25;background:var(--card);border:1px solid var(--axis);overflow:auto;right:0;top:0;bottom:0;width:330px;padding:14px 16px;border-width:0 0 0 1px}
-#sp h2{font-size:16px;margin:0;line-height:1.35}#sp h2 small{color:var(--mut);font-weight:400;font-size:12px;display:block}
-.sph{display:flex;gap:6px;align-items:center;margin:0 0 10px}.sph span{margin:0 auto 0 4px;color:var(--mut);font-size:12px}.sph .b{padding:5px 11px;min-height:34px}
-.spp{font-size:20px;font-weight:700;margin:6px 0 10px}.spp span{font-size:14px;font-weight:400}
-.spm{display:grid;gap:7px}.spm a,.spm button{display:block;text-align:center;text-decoration:none;border:1px solid var(--axis);border-radius:10px;padding:10px;background:none;color:var(--fg);cursor:pointer;font-size:14px}.spm a:first-child{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:700;grid-column:1/-1}.spm{grid-template-columns:1fr 1fr}
-#sp h3{font-size:12px;color:var(--mut);margin:16px 0 6px;font-weight:600}.spj{display:grid;grid-template-columns:1fr 1fr;gap:6px}.spj a,.spj button{border:1px solid var(--line);border-radius:8px;padding:8px 10px;color:var(--fg);text-decoration:none;font-size:13px;background:none;text-align:left;cursor:pointer}.spj a:hover,.spj button:hover,.spm a:hover,.spm button:hover{border-color:var(--acc)}
-.spk{display:grid;grid-template-columns:auto 1fr;gap:3px 12px;font-size:12.5px;margin:12px 0 0}.spk dt{color:var(--mut)}.spk dd{margin:0;text-align:right}
-@media (min-width:1101px){body.pn .wrap{margin-right:330px;max-width:none}body.pn .bar{grid-template-columns:1fr auto}body.pn .bar .r{grid-column:1/-1}body.pn #q{grid-area:1/1}body.pn #clr{grid-area:1/2;width:auto}}
-@media (max-width:1100px){#sp{top:auto;left:0;right:0;width:auto;max-height:78vh;border-width:1px 0 0;border-radius:16px 16px 0 0;box-shadow:0 -8px 28px rgba(0,0,0,.25);padding-bottom:26px}body.pn{padding-bottom:60vh}}
+#sp{position:fixed;background:var(--card);border:1px solid var(--axis);left:50%;transform:translateX(-50%);bottom:18px;width:min(560px,calc(100vw - 32px));padding:14px 18px 16px;border-radius:16px;box-shadow:0 8px 32px rgba(0,0,0,.28)}
+#sp .sph{display:flex;gap:4px 14px;align-items:flex-start;margin:0 0 12px}#sp h2{font-size:16px;margin:0;line-height:1.35;flex:1;min-width:0}#sp h2 small{color:var(--mut);font-weight:400;font-size:12px;display:block}
+#sp .sph .b{padding:0;width:38px;height:38px;min-height:0;flex:0 0 auto}
+.spp{font-size:17px;font-weight:700;text-align:right;line-height:1.35;white-space:nowrap}.spp span{font-size:13px;font-weight:400}.spp>span:last-child{display:block}
+.spm{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.spm a,.spm button{display:flex;align-items:center;justify-content:center;min-height:46px;text-decoration:none;border:1px solid var(--axis);border-radius:10px;padding:6px;background:none;color:var(--fg);cursor:pointer;font:inherit;font-size:14px}.spm a:hover,.spm button:hover{border-color:var(--acc)}.spm a:first-child{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:700}
+
+
+body.pn{padding-bottom:170px}
+@media (max-width:760px){#sp{left:0;right:0;bottom:0;transform:none;width:auto;border-width:1px 0 0;border-radius:16px 16px 0 0;box-shadow:0 -8px 28px rgba(0,0,0,.25);padding:14px 14px calc(16px + env(safe-area-inset-bottom,0px))}}
 @media (max-width:760px){.gg{gap:4px}.gg button{grid-template-columns:1fr;padding:5px 4px;text-align:center;justify-items:center}.gg svg{grid-row:auto;width:42px;height:28px}.gg b{font-size:10px;max-width:100%}.gg small{font-size:11px}#gp{padding:9px 8px}.r #shb{grid-column:auto}.r #add{grid-column:auto!important}.dist i{width:120px}#sp .b{min-height:40px}}
 /* 右上の共通の明暗スイッチ（z-index 60）より手前に、銘柄パネルと銘柄詳細を出す */
 #sp{z-index:70}#xhost{position:relative;z-index:200}
@@ -102,7 +102,7 @@ body.ld :is(#fp,#fr,#add,#ab,#tc,[data-t=sec],[data-p=d]){pointer-events:none;op
 <div class="tabs" role="tablist" aria-label="表示する列" id="tabs"></div>
 <div class="cnt" id="cnt" aria-live="polite"></div>
 <div class="hd" id="hd"></div><div class="bd" id="bd"></div><button class="b" id="more" type="button" hidden></button>
-<dialog id="dg" aria-labelledby="dt"><h2 id="dt"></h2><div id="dl"></div><form id="df"><input id="dn" maxlength="40" placeholder="新しいリストの名前" aria-label="新しいリストの名前"><button class="b">作る</button></form><button class="b" id="dc" type="button">閉じる</button></dialog><div id="xhost"></div><aside id="sp" hidden aria-label="銘柄のリンク"></aside><p class="nt"><button class="b" id="ab" type="button" style="padding:4px 11px;font-size:12px;margin-bottom:6px">指標の説明</button><br>銘柄名を押すと分析ダッシュボード、株価を押すとチャート、行のほかの場所を押すと、各ページへのリンクをまとめた銘柄パネルが開きます（↑↓キーで前後の銘柄、Enterで分析ダッシュボード、Escで閉じる）。列名を押すと並べ替え（3回目で時価総額順に戻る）。付箋を替えても、対象・条件・並び順はそのままです。☆ で監視リストに入れられます（この端末のブラウザに保存）。● 印は採用銘柄のリストで、入れ替わると自動で変わります。<br>
+<dialog id="dg" aria-labelledby="dt"><h2 id="dt"></h2><div id="dl"></div><form id="df"><input id="dn" maxlength="40" placeholder="新しいリストの名前" aria-label="新しいリストの名前"><button class="b">作る</button></form><button class="b" id="dc" type="button">閉じる</button></dialog><div id="xhost"></div><aside id="sp" hidden aria-label="選んだ銘柄"></aside><p class="nt"><button class="b" id="ab" type="button" style="padding:4px 11px;font-size:12px;margin-bottom:6px">指標の説明</button><br>銘柄名を押すと分析ダッシュボード、株価を押すとチャート、行のほかの場所を押すと、分析・チャート・全指標のボタンが出ます（PCは↑↓キーで前後の銘柄、Escで閉じる）。列名を押すと並べ替え（3回目で時価総額順に戻る）。付箋を替えても、対象・条件・並び順はそのままです。☆ で監視リストに入れられます（この端末のブラウザに保存）。● 印は採用銘柄のリストで、入れ替わると自動で変わります。<br>
 「赤字」は純損益がマイナス、「債務超過」は自己資本がマイナス、「―」はデータが無い項目です。AIの上昇確率は過去の検証で大きな差がつくものではなく、売買の判断を示すものではありません。</p></div>
 <script>/*KW*/</script>
 <script>/*ENG*/</script>
@@ -262,18 +262,13 @@ function drawG(){const b=$('gp').hidden;$('shb').textContent=`チャート形状
 $('shb').onclick=()=>{const h=$('gp').hidden=!$('gp').hidden;$('shb').setAttribute('aria-expanded',!h);if(!h&&(st.t==='base'||st.t==='sec'))st.t='tec';draw();};
 $('gg').onclick=e=>{const b=e.target.closest('button');if(!b)return;const j=+b.dataset.g;st.g=st.g.includes(j)?st.g.filter(x=>x!==j):[...st.g,j];go();const n=$('gg').children[j];if(n)n.focus({preventScroll:true});};
 /* 銘柄パネル：各ページへのリンクと前後の銘柄 */
-function openP(i){SEL=i;const h=HD[i],c=encodeURIComponent(h[0]),o=`${URL_}one/${c}.html`,p=LIST.indexOf(i),on=KW.own().some(l=>l.c.includes(h[0])),K=[['mc','時価総額'],['per','PER'],['pbr','PBR'],['dy','配当利回り'],['shp','形（3か月）'],['ov','シグナル'],['rt','投資判断'],['ai:20:p','機械学習 1か月']];
- $('sp').innerHTML=`<div class="sph"><button class="b" data-p="-1" aria-label="前の銘柄"${p>0?'':' disabled'}>↑</button><button class="b" data-p="1" aria-label="次の銘柄"${p>=0&&p<LIST.length-1?'':' disabled'}>↓</button><span>${p>=0?`${(p+1).toLocaleString()} / ${LIST.length.toLocaleString()}`:''}</span><button class="b" data-p="w" aria-label="監視リストに入れる">${on?'★':'☆'}</button><button class="b" data-p="x" aria-label="閉じる">×</button></div>
- <h2>${esc(h[1])}<small>${esc(h[0])}・${esc(h[2])}・${esc(h[3])}</small></h2><div class="spp">${cell('px',D.px[i])} <span>${cell('chg2',D.chg[i])}</span></div>
- <div class="spm"><a href="${o}">分析ダッシュボード</a><a href="${URL_}${c}.html">チャート</a><button type="button" data-p="d">概要・全指標</button></div>
- <h3>ダッシュボードの見たい欄へ</h3><div class="spj">${[['sigcard','売買シグナル'],['fundcard','業績'],['bscard','貸借対照表・株主'],['jkcard','需給'],['ancard','アナリスト予想'],['aicard','AI予想'],['sncard','センチメント'],['cocard','同業他社']].filter(x=>(x[0]!=='ancard'||D.an[i]!=null)&&(x[0]!=='aicard'||AIR[i])).map(x=>`<a href="${o}#${x[0]}">${x[1]}</a>`).join('')}</div>
- <h3>ほかのページ</h3><div class="spj"><a href="${URL_}valuation.html#stock=${c}">理論株価の内訳</a>${D.shp[i]!=null?`<button type="button" data-p="s">同じ形の銘柄</button>`:''}<button type="button" data-p="i">同じ業種の銘柄</button></div>
- <dl class="spk">${K.map(([k,l])=>`<dt>${l}</dt><dd>${tdv(def(k),i).replace(/<span class="rk2">.*?<\/span>/,'')}</dd>`).join('')}</dl>`;
- $('sp').hidden=false;$('sp').scrollTop=0;if(p>=lim)lim=Math.ceil((p+1)/STEP)*STEP;draw();const tr=$('bd').querySelector('tr.sel');if(tr){const b=tr.getBoundingClientRect(),top=60,bot=innerWidth>1100?innerHeight:innerHeight*.4;if(b.top<top||b.bottom>bot)scrollBy(0,b.top-(innerWidth>1100?innerHeight*.4:90));}}
+function openP(i){SEL=i;const h=HD[i],c=encodeURIComponent(h[0]),p=LIST.indexOf(i);
+ $('sp').innerHTML=`<div class="sph"><h2>${esc(h[1])}<small>${esc(h[0])}・${esc(h[2])}・${esc(h[3])}</small></h2><div class="spp"><span style="font-size:17px;font-weight:700">${cell('px',D.px[i])}</span><span>${cell('chg2',D.chg[i])}</span></div><button class="b" data-p="x" aria-label="閉じる">×</button></div>
+ <div class="spm"><a href="${URL_}one/${c}.html">分析</a><a href="${URL_}${c}.html">チャート</a><button type="button" data-p="d">全指標</button></div>`;
+ $('sp').hidden=false;$('sp').scrollTop=0;if(p>=lim)lim=Math.ceil((p+1)/STEP)*STEP;draw();const tr=$('bd').querySelector('tr.sel');if(tr){const b=tr.getBoundingClientRect(),top=60,bot=$('sp').getBoundingClientRect().top-8;if(b.top<top||b.bottom>bot)scrollBy(0,b.top-innerHeight*.4);}}
 function closeP(){SEL=null;$('sp').hidden=true;draw();}
 const stepP=d=>{const p=LIST.indexOf(SEL)+d;if(p>=0&&p<LIST.length)openP(LIST[p]);};
-$('sp').onclick=e=>{const b=e.target.closest('[data-p]');if(!b)return;const p=b.dataset.p,i=SEL;if(p==='x')closeP();else if(p==='w')ask(HD[i][0]);else if(p==='d'){eng();XR[i]?E.open(String(HD[i][0])):b.textContent='財務データなし';}
- else if(p==='s'||p==='i'){const l=st.l;SEL=null;$('sp').hidden=true;st={t:p==='s'?'tec':'base',l:'',m:'',s:p==='i'?HD[i][3]:'',g:p==='s'?[D.shp[i]]:[],p:'',r:'',x:{},o:['mc',-1],c:[]};go();scrollTo(0,0);}else{stepP(+p);const n=$('sp').querySelector(`[data-p="${p}"]`);if(n&&!n.disabled)n.focus({preventScroll:true});}};
+$('sp').onclick=e=>{const b=e.target.closest('[data-p]');if(!b)return;const p=b.dataset.p,i=SEL;if(p==='x')closeP();else if(p==='d'){eng();XR[i]?E.open(String(HD[i][0])):b.textContent='財務データなし';}};
 document.addEventListener('keydown',e=>{if(SEL==null||e.target.matches('input,select,textarea')||$('dg').open||E&&[...E.root.querySelectorAll('.detail')].some(x=>!x.hidden)||e.metaKey||e.ctrlKey||e.altKey)return;if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();stepP(e.key==='ArrowDown'?1:-1);}else if(e.key==='Escape')closeP();else if(e.key==='Enter'&&!e.target.closest('a,button'))location.href=`${URL_}one/${encodeURIComponent(HD[SEL][0])}.html`;});
 $('nav').querySelector('div').innerHTML=NAV.map(([f,n])=>`<a href="${URL_}${f}.html">${n}</a>`).join('');document.addEventListener('click',e=>{if(!e.target.closest('#nav'))$('nav').open=false;});
 /* ほかのページから戻ったとき、見ていた位置と銘柄に戻す */
