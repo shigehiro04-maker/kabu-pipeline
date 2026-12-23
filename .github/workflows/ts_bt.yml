@@ -1,5 +1,5 @@
 # 時系列AI（Chronos）のモデルの比較検証（PREREG_時系列AI_small.md。2026-12-23）
-#   固めた株価（リリース ai-yosou の ts_panel.enc）で、日付を分けて同時に計算し、最後に1台でまとめる。
+#   作業データから株価を固めて（panel。受け渡しと結果はどちらも KABU_STATE_PASS で暗号化）、、日付を分けて同時に計算し、最後に1台でまとめる。
 #   手動で起動：gh workflow run ts_bt.yml -f models="amazon/chronos-3-synth-mini amazon/chronos-3-synth-small"
 name: 時系列AIの比較検証
 
@@ -17,6 +17,39 @@ permissions:
   contents: read
 
 jobs:
+  panel:   # 作業データ（state・us-state）から株価だけ取り出して固め、暗号化して次の台へ渡す（Mac から送ると遅すぎたため。2026-12-23）
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      KABU_STATE_PASS: ${{ secrets.KABU_STATE_PASS }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: 株価だけ取り出して固める（受け渡しは暗号化したファイルだけ）
+        run: |
+          pip install -q pandas pyarrow numpy
+          for T in state us-state; do
+            D=$HOME/株分析; [ $T = us-state ] && D=$HOME/米国株分析; mkdir -p "$D"
+            gh release download $T -R "$GITHUB_REPOSITORY" -p state_latest.enc -D /tmp/$T
+            openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 -pass env:KABU_STATE_PASS < /tmp/$T/state_latest.enc | gzip -dc | tar -xf - -C "$D" ./data/prices
+            rm -rf /tmp/$T
+          done
+          mkdir -p /tmp/tspanel; cd AI予想
+          python -W ignore -c "
+          from aip_data import *
+          for m in ('jp','us'):
+              P=load_panel(m); P['close'].to_parquet(f'/tmp/tspanel/close_{m}.parquet'); P['volume'].to_parquet(f'/tmp/tspanel/volume_{m}.parquet'); print(m, P['close'].shape, P['close'].index[-1].date())
+          "
+          mkdir -p /tmp/enc; tar -C /tmp -czf - tspanel | openssl enc -aes-256-cbc -pbkdf2 -iter 200000 -salt -pass env:KABU_STATE_PASS > /tmp/enc/tspanel.enc
+          rm -rf /tmp/tspanel "$HOME/株分析/data" "$HOME/米国株分析/data"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: tspanel
+          path: /tmp/enc/tspanel.enc
+          retention-days: 3
+
   plan:
     runs-on: ubuntu-latest
     outputs:
@@ -26,7 +59,7 @@ jobs:
         run: echo "list=$(python3 -c "import json;print(json.dumps(list(range(int('${{ inputs.shards }}')))))")" >> "$GITHUB_OUTPUT"
 
   bt:
-    needs: plan
+    needs: [plan, panel]
     strategy:
       fail-fast: false
       max-parallel: 20
@@ -56,11 +89,12 @@ jobs:
           pip install -q torch==2.16.0 --index-url https://download.pytorch.org/whl/cpu
           grep -v '^torch==' cloud/requirements_ai.txt > /tmp/req.txt
           pip install -q -r /tmp/req.txt
+      - uses: actions/download-artifact@v4
+        with:
+          name: tspanel
+          path: /tmp/enc
       - name: 固めた株価を取り出す
-        run: |
-          gh release download ai-yosou -R "$GITHUB_REPOSITORY" -p ts_panel.enc -D /tmp
-          openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 -pass env:KABU_STATE_PASS < /tmp/ts_panel.enc | tar -xzf - -C /tmp
-          ls -la /tmp/tspanel
+        run: openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 -pass env:KABU_STATE_PASS < /tmp/enc/tspanel.enc | tar -xzf - -C /tmp
       - name: 計算する
         run: |
           mkdir -p /tmp/out; cd AI予想
@@ -71,8 +105,9 @@ jobs:
               python -W ignore aip_ts_backtest.py ${{ matrix.m }}
             echo "$M ${{ matrix.m }} shard ${{ matrix.shard }}: $(( $(date +%s) - start )) 秒" | tee -a /tmp/out/time_${{ matrix.m }}_p${{ matrix.shard }}.txt
           done
+          mkdir -p /tmp/enc_out; tar -C /tmp -czf - out | openssl enc -aes-256-cbc -pbkdf2 -iter 200000 -salt -pass env:KABU_STATE_PASS > /tmp/enc_out/ts_${{ matrix.m }}_${{ matrix.shard }}.enc
       - uses: actions/upload-artifact@v4
         with:
           name: ts_${{ matrix.m }}_${{ matrix.shard }}
-          path: /tmp/out
+          path: /tmp/enc_out
           retention-days: 14
