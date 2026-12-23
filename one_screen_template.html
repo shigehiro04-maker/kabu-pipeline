@@ -1237,8 +1237,8 @@ function sgUI(){const b=$('sgopt');if(!b)return;
 
 /* ================= チャート本体（2026-12 個別チャートと同じ操作。canvas で描く。外部の部品・通信なし） ================= */
 const CUS=/NYSE|NASDAQ/.test(I.market||''),fq=v=>v==null||!isFinite(v)?'―':typeof fp==='function'?fp(v):fmt(v,Math.abs(v)>=1e4||Math.round(v)===Math.round(v*10)/10?0:1);
-const TFS=[['5','5分'],['15','15分'],['60','1時間'],['D','日'],['W','週'],['M','月']],CTS=[['c','ローソク足'],['b','バー'],['l','ライン'],['a','エリア']];
-const RGS=[['1日','5',0],['5日','15',4],['10日','60',9],['1ヶ月','D',31],['3ヶ月','D',92],['6ヶ月','D',183],['1年','D',365],['3年','D',1096]];
+const TFS=[['5','5分'],['15','15分'],['60','1時間'],['D','日'],['W','週'],['M','月'],['Y','年']],CTS=[['c','ローソク足'],['b','バー'],['l','ライン'],['a','エリア']];
+const RGS=[['1日','5',0],['5日','15',4],['10日','60',9],['1ヶ月','D',31],['3ヶ月','D',92],['6ヶ月','D',183],['1年','D',365],['3年','D',1096],['5年','W',1826],['10年','M',3653],['最大','M',99999]];
 let CS={tf:'D',rg:5,ct:'c',log:false};try{Object.assign(CS,JSON.parse(localStorage.getItem('one-chart-v1')||'{}'));}catch(e){}
 if(/^\d+$/.test(CS.tf)){CS.tf='D';CS.rg=5;}
 const csave=()=>{try{localStorage.setItem('one-chart-v1',JSON.stringify(CS));}catch(e){}};
@@ -1247,11 +1247,19 @@ const tOf=s=>Date.UTC(+s.slice(0,4),+s.slice(5,7)-1,+s.slice(8,10),+s.slice(11,1
 const tfName=()=>{const n=TFS.find(x=>x[0]===CS.tf)[1];return isIn()?n:n+'足';};
 /* 足ごとのデータ（週足・月足・1時間足などは手元の日足・5分足をまとめる） */
 const SR={};
+/* 週足・月足の古い分（約10年）は、公開サイズを増やさないため、押したときに個別チャートのページ（../<コード>.html の RAW）から読む。
+   RAW は [日付,始,高,安,終,出来高(,売買代金)]。古い分は「同じ週・同じ月」でまとめた7列、直近2年は日足の6列。日足になった日からは手元の PX を使う */
+let HX=null;const needH=()=>(CS.tf==='W'||CS.tf==='M')&&!HX&&!!PX.yr&&PX.yr.d[0]<PX.d[0];
+function loadH(go){const done=h=>{HX=h||PX;delete SR.W;delete SR.M;if(CS.tf==='W'||CS.tf==='M')go();};
+  fetch('../'+encodeURIComponent(I.code)+'.html?v='+I.date).then(r=>r.ok?r.text():'').then(t=>{const m=t.match(/const RAW=(\[\[[^;]*\]\]);/),R=m?JSON.parse(m[1]):[],q=R.findIndex(r=>r.length<7);
+    if(q<1||R[q][0]<PX.d[0])return done();const k=PX.d.findIndex(d=>d>=R[q][0]);if(k<0)return done();const o={};
+    ['d','o','h','l','c','v'].forEach((x,j)=>o[x]=R.slice(0,q).map(r=>r[j]).concat(PX[x].slice(k)));done(o);}).catch(()=>done());}
 function grpPX(P,f){const o={d:[],o:[],h:[],l:[],c:[],v:[]};let k=null,j=-1;for(let i=0;i<P.c.length;i++){const g=f(i);
   if(g!==k){k=g;j++;o.d.push(P.d[i]);o.o.push(P.o[i]);o.h.push(P.h[i]);o.l.push(P.l[i]);o.c.push(P.c[i]);o.v.push(P.v[i]);}
   else{o.h[j]=Math.max(o.h[j],P.h[i]);o.l[j]=Math.min(o.l[j],P.l[i]);o.c[j]=P.c[i];o.v[j]+=P.v[i];}}return o;}
 function series(tf){if(SR[tf])return SR[tf];let P=null;
-  if(tf==='D')P=PX;else if(tf==='W')P=grpPX(PX,i=>Math.floor((tOf(PX.d[i])/86400+3)/7));else if(tf==='M')P=grpPX(PX,i=>PX.d[i].slice(0,7));
+  if(tf==='D')P=PX;else if(tf==='W'){const h=HX||PX;P=grpPX(h,i=>Math.floor((tOf(h.d[i])/86400+3)/7));}else if(tf==='M'){const h=HX||PX;P=grpPX(h,i=>h.d[i].slice(0,7));}
+  else if(tf==='Y')P=PX.yr||null;   // 年足は全期間の日足から作ったもの（make_one_screen.py の yearly）
   else if(typeof INTRA!=='undefined'&&INTRA&&INTRA.r&&INTRA.r.length){const r=INTRA.r,q={d:r.map(x=>INTRA.d[x[0]]+' '+p2(Math.floor(x[1]/100))+':'+p2(x[1]%100)),o:r.map(x=>x[2]),h:r.map(x=>x[3]),l:r.map(x=>x[4]),c:r.map(x=>x[5]),v:r.map(x=>x[6])};
     const op=CUS?570:540,mi=r.map(x=>Math.floor(x[1]/100)*60+x[1]%100);P=tf==='5'?q:grpPX(q,i=>r[i][0]+'_'+Math.floor((mi[i]-op)/+tf));}
   if(!P)return null;const n=P.c.length,ta=mkTA(P),mk={};
@@ -1272,7 +1280,7 @@ function setRange(){const n=B.n,d=CS.rg==null?null:RGS[CS.rg][2];let a;
   V={a,b:n+Math.max(1,(n-a)*.02,Math.min(futN(),(n-a)*.25))};YS=1;HOV=null;}
 function setTF(keep){const go=()=>{const s=series(CS.tf);if(!s){$('cmsg').hidden=false;$('cmsg').textContent='この銘柄には'+tfName()+'のデータがありません。';return;}
     $('cmsg').hidden=true;B=s;TA=s.ta;TAA=s.amt;for(const k in ICACHE)delete ICACHE[k];MKS=null;TMP=null;if(!keep)setRange();cBtns();draw();};
-  if(isIn()&&typeof INTRA==='undefined'){$('cmsg').hidden=false;$('cmsg').textContent='読み込み中…';const e=document.createElement('script');e.src='../intra/'+encodeURIComponent(I.code)+'.js?v='+I.date;e.onload=e.onerror=go;document.head.appendChild(e);}else go();}
+  if(isIn()&&typeof INTRA==='undefined'){$('cmsg').hidden=false;$('cmsg').textContent='読み込み中…';const e=document.createElement('script');e.src='../intra/'+encodeURIComponent(I.code)+'.js?v='+I.date;e.onload=e.onerror=go;document.head.appendChild(e);}else if(needH()){$('cmsg').hidden=false;$('cmsg').textContent='読み込み中…';loadH(go);}else go();}
 function vClamp(){const n=B.n,mx=n*1.25;let w=V.b-V.a;const c=(V.a+V.b)/2;if(w<8||w>mx){w=Math.max(8,Math.min(mx,w));V={a:c-w/2,b:c+w/2};}if(V.b<4)V={a:4-w,b:4};if(V.a>n-4)V={a:n-4,b:n-4+w};}
 function xTicks(cw,nw){const key=Math.round(Math.log2(cw)*6)+(nw?'n':'');if(MKS&&MKS.key===key)return MKS;const gap=(nw?54:58)/cw,R=[[],[],[],[],[]],D=B.P.d;
   for(let i=1;i<B.n;i++){const a=D[i],b=D[i-1];R[a.slice(0,4)!==b.slice(0,4)?0:a.slice(0,7)!==b.slice(0,7)?1:a.slice(0,10)!==b.slice(0,10)?2:a.slice(11,13)!==b.slice(11,13)?3:4].push(i);}
@@ -1280,7 +1288,7 @@ function xTicks(cw,nw){const key=Math.round(Math.log2(cw)*6)+(nw?'n':'');if(MKS&
     const d=D[i];on.splice(a,0,{i,k,s:k===0?d.slice(0,4)+'年':k===1?+d.slice(5,7)+'月':k===2?(isIn()?+d.slice(5,7)+'/':'')+(+d.slice(8,10)):d.slice(11)});}});
   on.key=key;return MKS=on;}
 const VF=v=>{const a=Math.abs(v);return a>=1e8?f1(v/1e8,a>=1e9?0:1)+'億':a>=1e4?f0(v/1e4)+'万':f0(v);};
-const dLab=(s,sh)=>CS.tf==='M'?s.slice(0,7).replace('-','/'):(sh?s.slice(5,10):s.slice(0,10)).replace(/-/g,'/')+(isIn()?s.slice(10):'（'+'日月火水木金土'[new Date(tOf(s)*1000).getUTCDay()]+'）');
+const dLab=(s,sh)=>CS.tf==='Y'?s.slice(0,4)+'年':CS.tf==='M'?s.slice(0,7).replace('-','/'):(sh?s.slice(5,10):s.slice(0,10)).replace(/-/g,'/')+(isIn()?s.slice(10):'（'+'日月火水木金土'[new Date(tOf(s)*1000).getUTCDay()]+'）');
 
 function draw(){
   const box=$('chart'),cv=$('ccv'),W=box.clientWidth;if(!B||!W)return;

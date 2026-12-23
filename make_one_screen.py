@@ -181,6 +181,19 @@ def co_block(code, T):
                 rec=[[c, nm(c)] for c in ci.get("rec") or [] if ok(c)])
 
 
+def yearly(rows):
+    """年足（チャートの「年」用）。画面に渡す日足は直近だけなので、全期間の日足からここで作る"""
+    y = dict(d=[], o=[], h=[], l=[], c=[], v=[])
+    for r in rows:
+        c = num(r["close"]); o, h, l = (num(r[k]) or c for k in ("open", "high", "low")); v = int(num(r["volume"]) or 0)
+        if not y["d"] or y["d"][-1][:4] != r["date"][:4]:
+            for k, x in zip("dohlcv", (r["date"], o, h, l, c, v)): y[k].append(x)
+        else:
+            y["h"][-1] = max(y["h"][-1], h); y["l"][-1] = min(y["l"][-1], l); y["c"][-1] = c; y["v"][-1] += v
+    for k in "ohlc": y[k] = [round(x, 2) for x in y[k]]
+    return y
+
+
 def build(code, T):
     prows = [r for r in read_csv(BASE / "data" / "prices" / f"{code}.csv") if num(r.get("close")) is not None]
     if len(prows) < 2:
@@ -194,7 +207,8 @@ def build(code, T):
               h=[compact(num(r["high"]) or num(r["close"])) for r in keep],
               l=[compact(num(r["low"]) or num(r["close"])) for r in keep],
               c=[compact(num(r["close"])) for r in keep],
-              v=[int(num(r["volume"]) or 0) for r in keep])
+              v=[int(num(r["volume"]) or 0) for r in keep],
+              yr=yearly(prows))
 
     lt, sc = T["latest"].get(code, {}), T["score"].get(code, {})
     sr, tk = T["sigrows"].get(code) or {}, T["tickers"].get(code, {})

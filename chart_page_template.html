@@ -223,7 +223,7 @@ const rgba=(h,a)=>{const n=parseInt(h.slice(1),16);return `rgba(${n>>16},${n>>8&
 
 /* ---- 指標の計算（個別チャートと同じ式） ---- */
 function IND(AGG){
-const UNIT={d:"日",w:"週",m:"月",i:"本",q:"本",o:"本"},FOOT={d:"日",w:"週",m:"月",i:"5分",q:"15分",o:"1時間"},VM="v";
+const UNIT={d:"日",w:"週",m:"月",y:"年",i:"本",q:"本",o:"本"},FOOT={d:"日",w:"週",m:"月",y:"年",i:"5分",q:"15分",o:"1時間"},VM="v";
 const MACOL=["#E8A33D","#3A7CA5","#8E5BA6"];
 /* ---------- 計算の部品：入力と同じ長さの配列を返す（計算できない所は null） ---------- */
 const NUL=n=>new Array(n).fill(null);
@@ -296,7 +296,7 @@ function psarA(f,step,mx){ const n=f.c.length, s=NUL(n), d=NUL(n), h=f.h, l=f.l;
   return {s,d}; }
 
 /* ---------- トレンド系（チャートに重ねる） ---------- */
-const EMAW=[5,25,75], WMAW=[5,25,75], ENVP={d:[2.5,5],w:[5,10],m:[10,20],i:[0.5,1],q:[0.75,1.5],o:[1,2]};
+const EMAW=[5,25,75], WMAW=[5,25,75], ENVP={d:[2.5,5],w:[5,10],m:[10,20],y:[20,40],i:[0.5,1],q:[0.75,1.5],o:[1,2]};
 const EMACOL=["#D9822B","#2B8A9E","#9C4F96"], WMACOL=["#B8962E","#4E79A7","#B07AA1"];
 const ICH={tk:"#E05A47",kj:"#3366CC",ck:"#8E5BA6",sa:"#E8A33D",sb:"#2E8B57"};
 const TRD=[
@@ -504,10 +504,10 @@ return {F,calc,rsiA,TRD,OSC,SGD,NOTE,UNIT,FOOT,EMAW,WMAW,ENVP,MACOL,EMACOL,WMACO
 const isM0=()=>H.classList.contains("m");
 /* ---- 設定（この端末に保存） ---- */
 const CT=[["c","ローソク足"],["b","バー"],["l","ライン"],["a","エリア"]];
-const TF=[["5","5分"],["15","15分"],["60","1時間"],["D","日"],["W","週"],["M","月"]];
+const TF=[["5","5分"],["15","15分"],["60","1時間"],["D","日"],["W","週"],["M","月"],["Y","年"]];
 /* 期間ボタン：[表示, 足, 本数の目安(暦日)] */
 const RG=[["1日","5",0],["5日","15",4],["10日","60",9],["1ヶ月","D",31],["2ヶ月","D",61],["3ヶ月","D",92],["6ヶ月","D",183],["1年","D",365],["2年","W",731],["3年","W",1096],["5年","W",1826],["10年","M",3653],["最大","M",99999]];
-const MAS={D:[5,25,75],W:[13,26,52],M:[9,24,60],I:[5,25,75]},BBN={D:25,W:26,M:20,I:20},AK={D:"d",W:"w",M:"m","5":"i","15":"q","60":"o"};
+const MAS={D:[5,25,75],W:[13,26,52],M:[9,24,60],Y:[3,5,10],I:[5,25,75]},BBN={D:25,W:26,M:20,Y:10,I:20},AK={D:"d",W:"w",M:"m",Y:"y","5":"i","15":"q","60":"o"};
 let S={tf:"D",rg:6,ct:"c",log:false,side:null};
 try{Object.assign(S,JSON.parse(localStorage.getItem(KEY)||"{}"));}catch(e){}
 if(S.side==null)S.side=innerWidth>1180;if(isM0())S.side=false;
@@ -529,7 +529,7 @@ function load(){
   const all=raw.map(r=>({time:T0(r[0]),open:r[1],high:r[2],low:r[3],close:r[4],v:r[5],a:r[6]!=null?r[6]:r[4]*r[5]}));
   const grp=(a,f)=>{const o=[];let k=null;for(const b of a){const g=f(b);
     if(g!==k){o.push({...b});k=g;}else{const x=o[o.length-1];x.high=Math.max(x.high,b.high);x.low=Math.min(x.low,b.low);x.close=b.close;x.v+=b.v;x.a+=b.a;}}return o;};
-  const D={D:all.filter((_,i)=>raw[i].length<7),W:grp(all,b=>Math.floor((b.time/86400+3)/7)),M:grp(all,b=>new Date(b.time*1000).toISOString().slice(0,7))};
+  const D={D:all.filter((_,i)=>raw[i].length<7),W:grp(all,b=>Math.floor((b.time/86400+3)/7)),M:grp(all,b=>new Date(b.time*1000).toISOString().slice(0,7)),Y:grp(all,b=>new Date(b.time*1000).getUTCFullYear())};
   if(intra&&intra.r.length){
     const op=US?570:540, m=intra.r.map(r=>({time:T0(intra.d[r[0]],r[1]),open:r[2],high:r[3],low:r[4],close:r[5],v:r[6],a:r[5]*r[6],mi:Math.floor(r[1]/100)*60+r[1]%100}));
     D["5"]=m;const by=n=>grp(m,b=>Math.floor(b.time/86400)+"_"+Math.floor((b.mi-op)/n));D["15"]=by(15);D["60"]=by(60);D.tz=intra.tz;}
@@ -543,7 +543,8 @@ let bars=[],cur=null,K=K0,PM=null,TD={},SG=null,LG=[],panes=[],draws=[],tmp=null
 const intraTF=()=>["5","15","60"].includes(S.tf);
 const W2="日月火水木金土",p2=n=>String(n).padStart(2,"0");
 const dT=t=>{const d=new Date(t*1000),y=d.getUTCFullYear(),m=p2(d.getUTCMonth()+1),a=p2(d.getUTCDate());
-  return S.tf==="M"?`${y}/${m}`:`${y}/${m}/${a}（${W2[d.getUTCDay()]}）`+(intraTF()?` ${p2(d.getUTCHours())}:${p2(d.getUTCMinutes())}`:"");};
+  return S.tf==="Y"?`${y}年`:S.tf==="M"?`${y}/${m}`:`${y}/${m}/${a}（${W2[d.getUTCDay()]}）`+(intraTF()?` ${p2(d.getUTCHours())}:${p2(d.getUTCMinutes())}`:"");};
+const dS=t=>S.tf==="Y"?dT(t):dT(t).slice(5);   // 年を省いた短い表示（年足は年のまま）
 const near=t=>{let a=0,b=bars.length-1;if(b<0)return 0;while(a<b){const m=(a+b)>>1;bars[m].time<t?a=m+1:b=m;}return a&&Math.abs(bars[a-1].time-t)<Math.abs(bars[a].time-t)?a-1:a;};
 const FIB=[0,.236,.382,.5,.618,.786,1];
 const VKEY="kabuVolMode";let VM="v";try{if(localStorage.getItem(VKEY)==="a")VM="a";}catch(e){}
@@ -762,10 +763,10 @@ function legend(){
   const pv=i?bars[i-1].close:null,g=pv?(b.close/pv-1)*100:null,k=cl(g||0);let sg="";
   if(SG){let a=0,z=0,li=-1;const lo=Math.max(0,Math.ceil(V.a-.5)),hi=Math.min(bars.length-1,Math.floor(V.b-.5));for(let j=lo;j<=hi;j++)if(SG[j]){a+=SG[j].b.length;z+=SG[j].s.length;li=j;}
     const nm=e=>e.b.map(d=>`<b class="bu">▲</b>${esc(d.bl(PM))}`).concat(e.s.map(d=>`<b class="se">▼</b>${esc(d.sl(PM))}`)).join(" ");
-    sg=`<div class="s"><i class="bu">買</i>${a}　<i class="se">売</i>${z}　`+(hov?(SG[i]?nm(SG[i]):""):li>=0?`直近 ${dT(bars[li].time).slice(5)} ${nm(SG[li])}`:"")+"</div>";}
+    sg=`<div class="s"><i class="bu">買</i>${a}　<i class="se">売</i>${z}　`+(hov?(SG[i]?nm(SG[i]):""):li>=0?`直近 ${dS(bars[li].time)} ${nm(SG[li])}`:"")+"</div>";}
   const ohl=[["始",b.open],["高",b.high],["安",b.low],["終",b.close]].filter(x=>!m||hov||x[0]==="終").map(x=>`<span>${x[0]} <b class="${k}">${fP(x[1])}</b></span>`).join("");
-  $("leg").innerHTML=(m?"":`<div class="n">${esc(r?r.nm:cur)}<small>${esc(cur)}・${TF.find(x=>x[0]===S.tf)[1]}${/[DWM]/.test(S.tf)?"足":""}・${esc(r?r.mk:"")}</small></div>`)+
-   `<div class="o"><span class="mut">${m?dT(b.time).slice(5):dT(b.time)}</span>${ohl}<span class="${k}"><b>${fC(g)}</b></span>${m&&hov?"":`<span>${VM==="a"?"売買代金":"出来高"} <b>${fVM(b)}</b></span>`}</div>`+
+  $("leg").innerHTML=(m?"":`<div class="n">${esc(r?r.nm:cur)}<small>${esc(cur)}・${TF.find(x=>x[0]===S.tf)[1]}${/[DWMY]/.test(S.tf)?"足":""}・${esc(r?r.mk:"")}</small></div>`)+
+   `<div class="o"><span class="mut">${m?dS(b.time):dT(b.time)}</span>${ohl}<span class="${k}"><b>${fC(g)}</b></span>${m&&hov?"":`<span>${VM==="a"?"売買代金":"出来高"} <b>${fVM(b)}</b></span>`}</div>`+
    `<div class="m">`+LG.map(([c,n,v])=>`<span style="color:${c}">${n} ${v}</span>`).join("")+`</div>`+sg;
 }
 let DT=null;
@@ -778,7 +779,7 @@ function paint(D,R){
 function btns(){
   [...$("tf").children].forEach(b=>b.classList.toggle("on",b.dataset.k===S.tf));
   [...$("rg").children].forEach((b,i)=>b.classList.toggle("on",i===S.rg));
-  $("tfb").textContent=TF.find(x=>x[0]===S.tf)[1]+(/[DWM]/.test(S.tf)?"足":"")+" ▾";[...document.querySelectorAll("#tfp [data-k]")].forEach(b=>b.classList.toggle("on",b.dataset.k===S.tf));[...document.querySelectorAll("#tfp [data-c]")].forEach(b=>b.classList.toggle("on",b.dataset.c===S.ct));
+  $("tfb").textContent=TF.find(x=>x[0]===S.tf)[1]+(/[DWMY]/.test(S.tf)?"足":"")+" ▾";[...document.querySelectorAll("#tfp [data-k]")].forEach(b=>b.classList.toggle("on",b.dataset.k===S.tf));[...document.querySelectorAll("#tfp [data-c]")].forEach(b=>b.classList.toggle("on",b.dataset.c===S.ct));
   $("ctb").textContent=CT.find(x=>x[0]===S.ct)[1];$("lgb").classList.toggle("on",S.log);$("sdb").classList.toggle("on",S.side);
 }
 /* いまの状態（日足で計算。これまでの個別チャートと同じ式） */
