@@ -8,7 +8,7 @@ from aip_eval import tstat
 D = sys.argv[1]; A, B = (sys.argv[2:4] if len(sys.argv) > 3 else ("mini", "small")); QS = (.1, .5, .9)
 pin = lambda y, q, a: np.maximum(a * (y - q), (a - 1) * (y - q))
 OUT = {}
-for m in ("jp", "us"):
+for m in [x for x in ("jp", "us") if glob.glob(f"{D}/ts_{x}_*/")]:
     C = pd.read_parquet(f"/tmp/tspanel/close_{m}.parquet"); lc = np.log(C); r20 = (lc - lc.shift(20)).stack().rename("r20"); r20.index.names = ["date", "code"]
     R = {}
     for h in HORIZONS:
