@@ -32,6 +32,8 @@ if [ "$part" != idx ]; then
   fi
   st "$P" -W ignore aip_predict.py "$m" --nn && st "$P" -W ignore aip_predict.py "$m"
   [ $TSOK = 1 ] && st "$T" -W ignore aip_ts_backtest.py "$m" --latest
+  # 急騰・急落した銘柄の予想の幅を直す（PREREG_予想の幅2.md で合格した市場・方法だけ。2026-12-23）
+  [ -f "band2_judge_$m.json" ] && st "$P" -W ignore aip_band2.py "$m" latest
 fi
 st "$P" -W ignore aip_index.py ml "$m" --latest
 [ $TSOK = 1 ] && st "$T" -W ignore aip_index.py ts "$m" --latest
