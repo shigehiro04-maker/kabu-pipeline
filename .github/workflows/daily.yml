@@ -26,7 +26,7 @@ on:
         type: boolean
         default: false
       runner:
-        description: '使う GitHub のサーバー（macos-15 が混んで取り消されたときは Cloudflare の見回りが macos-15-intel で起動し直す）'
+        description: '使う GitHub のサーバー（macos-15 が混んで取り消されたときは Cloudflare の見回りが ubuntu-latest で起動し直す）'
         type: string
         default: 'macos-15'
 
@@ -84,11 +84,23 @@ jobs:
       - name: Mac と同じ場所に見えるようにする
         run: |
           ln -s "$GITHUB_WORKSPACE" "$HOME/株分析"
-          sudo ln -s "$HOME" /Users/shigenohiroto
+          sudo mkdir -p /Users && sudo ln -s "$HOME" /Users/shigenohiroto   # Linux には /Users が無い
           # fetch_related_yahoo.py が ~/米国株分析/us_fetch_profile.py を読むので、その写しを置く
           mkdir -p "$HOME/米国株分析" && cp cloud/us/us_fetch_profile.py "$HOME/米国株分析/"
 
+      - name: 道具を入れる（Linux。予備のサーバー）
+        if: runner.os == 'Linux'
+        env:
+          JQ_CRED: ${{ secrets.JQUANTS_CREDENTIALS }}
+        run: |
+          sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/lib/android /usr/local/.ghcup /opt/hostedtoolcache/CodeQL   # 空き容量を作る
+          sudo apt-get update -qq && sudo apt-get install -y -qq pigz fonts-noto-cjk > /dev/null
+          mkdir -p "$HOME/.config/jquants"
+          printf '%s' "$JQ_CRED" > "$HOME/.config/jquants/credentials.json"
+          chmod 600 "$HOME/.config/jquants/credentials.json"
+          (eval "$(/home/linuxbrew/.linuxbrew/bin/brew shellenv)" && brew tap j-quants/tap && brew install j-quants/tap/jquants && sudo ln -sf "$(command -v jquants)" /usr/local/bin/jquants) || echo "※ jquants を入れられませんでした"
       - name: 道具を入れる（jquants・pigz）
+        if: runner.os == 'macOS'
         env:
           JQ_CRED: ${{ secrets.JQUANTS_CREDENTIALS }}
         run: |
@@ -115,6 +127,7 @@ jobs:
         run: |
           python -m venv .venv
           .venv/bin/pip install -q --upgrade pip
+          if [ "$RUNNER_OS" = Linux ]; then .venv/bin/pip install -q "$(grep -oE '^torch==[0-9.]+' cloud/requirements.txt)" --index-url https://download.pytorch.org/whl/cpu; fi   # CPU 版
           .venv/bin/pip install -q -r cloud/requirements.txt
 
       - name: AI予想の環境をキャッシュから戻す（時系列AI Chronos と、そのモデル）
@@ -127,11 +140,12 @@ jobs:
           key: aivenv-${{ runner.os }}-${{ runner.arch }}-${{ steps.py.outputs.python-version }}-${{ hashFiles('cloud/requirements_ai.txt') }}
 
       - name: AI予想の環境を作る
-        if: steps.aivenv.outputs.cache-hit != 'true' && runner.arch == 'ARM64'   # Intel には torch が無い
+        if: steps.aivenv.outputs.cache-hit != 'true' && (runner.arch == 'ARM64' || runner.os == 'Linux')   # Intel の Mac には torch が無い
         continue-on-error: true
         run: |
           python -m venv ~/.cache/ai_yosou_venv
           ~/.cache/ai_yosou_venv/bin/pip install -q --upgrade pip
+          if [ "$RUNNER_OS" = Linux ]; then ~/.cache/ai_yosou_venv/bin/pip install -q "$(grep -oE '^torch==[0-9.]+' cloud/requirements_ai.txt)" --index-url https://download.pytorch.org/whl/cpu; fi
           ~/.cache/ai_yosou_venv/bin/pip install -q -r cloud/requirements_ai.txt
 
       - name: 作業データを取り出す
