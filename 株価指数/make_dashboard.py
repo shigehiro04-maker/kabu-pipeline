@@ -274,6 +274,16 @@ def build(outdir: Path, html: Path | None = None, home: str | None = None) -> Pa
         intra = {k: S[IK.get(k, k)] for k, *_ in INDICES if S.get(IK.get(k, k))}
     except Exception:
         intra = {}
+    # 指数ごとのチャート（idx/<キー>.html。個別チャートと同じ画面。2026-12-23）。失敗しても前回のページを使う
+    if html:
+        try:
+            import make_index_charts
+            make_index_charts.build(outdir, Path(html).parent, INDICES, MARKET)
+        except Exception as e:  # noqa: BLE001
+            print(f"指数のチャートの作成に失敗（前回のページを使います）: {e}")
+        for x in payload:
+            if (Path(html).parent / "idx" / f"{x['key']}.html").exists():
+                x["ch"] = 1
     home_link = (f'<a class="home" href="{home}" title="トップへ">‹</a>' if home else "")
     page = (TEMPLATE.replace("__DATA__", json.dumps(payload, ensure_ascii=False, separators=(",", ":")))
             .replace("__INTRA__", json.dumps(intra, ensure_ascii=False, separators=(",", ":")))
@@ -484,6 +494,7 @@ th{font-weight:800;letter-spacing:.04em;border-bottom:2px solid var(--ink)}
     <section class="panel">
       <div class="controls">
         <h2 style="margin:0;flex:1" id="mainTitle">推移</h2>
+        <select class="btn" id="mainSel" aria-label="推移を出す指数"></select>
         <label class="chk"><input type="checkbox" id="ma"> 25日・200日移動平均</label>
         <label class="chk"><input type="checkbox" id="log"> 対数目盛</label>
       </div>
@@ -588,14 +599,14 @@ function renderCards() {
       if (x.monthly) chs = `<span>月末値（世界統計データ）</span>`;
       else if (rate) chs = `<span class="pc${big}">${arw}${nf(Math.abs(m.chg), 3)}pt</span>`;
       else chs = `<span class="pc${big}">${arw}${nf(Math.abs(m.chgPct), 2)}%</span><em>${sgn(m.chg, dec(x))}</em>`;
-      b.setAttribute("aria-pressed", x.key === state.key);
+      if (x.ch) b.title = `${x.name}のチャートを開く`; else b.setAttribute("aria-pressed", x.key === state.key);
       b.innerHTML = `
         <div class="nm"><span class="n">${x.name}</span>${dl}${badge}</div>
         <div class="bv">${nf(m.close, dec(x))}${rate ? "<i>%</i>" : ""}</div>
         <div class="ch ${c}">${chs}</div>
         ${tileGraph(x, iday, live)}
         ${live ? `<div class="dd">${m.date}</div>` : ""}${m.stale ? '<div class="dd stale">更新停止?</div>' : ""}`;
-      b.onclick = () => { state.key = x.key; save(); renderCards(); renderMain(); b.focus(); document.getElementById("main").scrollIntoView({behavior:"smooth", block:"center"}); };
+      b.onclick = () => { if (x.ch) { location.href = `./idx/${x.key}.html`; return; } state.key = x.key; save(); renderCards(); renderMain(); b.focus(); document.getElementById("main").scrollIntoView({behavior:"smooth", block:"center"}); };
       g.appendChild(b);
     }
   }
@@ -770,6 +781,9 @@ function renderMain() {
   const x = byKey[state.key], el = document.getElementById("main");
   if (!x || x.missing) { el.innerHTML = ""; return; }
   document.getElementById("mainTitle").textContent = `${x.name} の推移`;
+  const ms = document.getElementById("mainSel");
+  if (!ms.options.length) { ms.innerHTML = avail.map(q => `<option value="${q.key}">${q.name}</option>`).join(""); ms.onchange = () => { state.key = ms.value; save(); renderCards(); renderMain(); }; }
+  ms.value = state.key;
   const r = sliceRange(x);
   const series = [], leg = [];
   const start = state.range ? x.d[x.d.length-1] - state.range : -Infinity;

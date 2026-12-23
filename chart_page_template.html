@@ -212,11 +212,14 @@ const $=id=>document.getElementById(id), H=document.documentElement;
 const nk=s=>String(s==null?"":s).normalize("NFKC");
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const BY={[CODE]:{code:CODE,...INFO,nm:nk(INFO.nm)}};
+/* INFO.ix＝主要指数のページ（株価指数/make_index_charts.py）。dp＝小数の桁、op＝1時間足などの区切りの始まり（分）、pt＝変化を差（pt）で出す、nx＝そのまま売買できないもの（VIX・日経VI・金利）：売買サインと買われすぎの言葉を出さない */
 const fP=v=>{if(v==null||!isFinite(v))return "—";const a=Math.abs(v);
+  if(INFO.dp!=null){const n=a>=10000&&isM0()?0:INFO.dp;return v.toLocaleString("ja-JP",{minimumFractionDigits:n,maximumFractionDigits:n});}   // 携帯は目盛りの幅が狭いので5桁以上は整数
   return US?(a>=1?v.toLocaleString("en-US",{minimumFractionDigits:2,maximumFractionDigits:2}):v.toFixed(4))
            :v.toLocaleString("ja-JP",{maximumFractionDigits:a>=10000?0:1});};
 const fV=v=>v>=1e8?(v/1e8).toFixed(2)+"億":v>=1e6?Math.round(v/1e4).toLocaleString()+"万":v>=1e4?(v/1e4).toFixed(1)+"万":String(Math.round(v||0));
 const fC=v=>v==null?"—":(v>0?"+":"")+v.toFixed(2)+"%";
+const gR=(a,b)=>INFO.pt?a-b:(a/b-1)*100,fG=v=>INFO.pt?(v==null?"—":(v>0?"+":"")+v.toFixed(3)+"pt"):fC(v);
 const cl=v=>v>0?"up":v<0?"dn":"";
 const css=n=>getComputedStyle(H).getPropertyValue(n).trim();
 const rgba=(h,a)=>{const n=parseInt(h.slice(1),16);return `rgba(${n>>16},${n>>8&255},${n&255},${a})`;};
@@ -531,7 +534,7 @@ function load(){
     if(g!==k){o.push({...b});k=g;}else{const x=o[o.length-1];x.high=Math.max(x.high,b.high);x.low=Math.min(x.low,b.low);x.close=b.close;x.v+=b.v;x.a+=b.a;}}return o;};
   const D={D:all.filter((_,i)=>raw[i].length<7),W:grp(all,b=>Math.floor((b.time/86400+3)/7)),M:grp(all,b=>new Date(b.time*1000).toISOString().slice(0,7)),Y:grp(all,b=>new Date(b.time*1000).getUTCFullYear())};
   if(intra&&intra.r.length){
-    const op=US?570:540, m=intra.r.map(r=>({time:T0(intra.d[r[0]],r[1]),open:r[2],high:r[3],low:r[4],close:r[5],v:r[6],a:r[5]*r[6],mi:Math.floor(r[1]/100)*60+r[1]%100}));
+    const op=INFO.op!=null?INFO.op:US?570:540, m=intra.r.map(r=>({time:T0(intra.d[r[0]],r[1]),open:r[2],high:r[3],low:r[4],close:r[5],v:r[6],a:r[5]*r[6],mi:Math.floor(r[1]/100)*60+r[1]%100}));
     D["5"]=m;const by=n=>grp(m,b=>Math.floor(b.time/86400)+"_"+Math.floor((b.mi-op)/n));D["15"]=by(15);D["60"]=by(60);D.tz=intra.tz;}
   return D;
 }
@@ -539,7 +542,7 @@ function load(){
 /* ---- チャート（自前の描画。外部の部品・通信なし） ---- */
 const isM=()=>H.classList.contains("m");
 const cv=$("cv"),cx=cv.getContext("2d");
-let bars=[],cur=null,K=K0,PM=null,TD={},SG=null,LG=[],panes=[],draws=[],tmp=null,tool="cur",V={a:0,b:1},ys=1,geo=null,hov=null,marks=null,raf=0;
+let NV=false,bars=[],cur=null,K=K0,PM=null,TD={},SG=null,LG=[],panes=[],draws=[],tmp=null,tool="cur",V={a:0,b:1},ys=1,geo=null,hov=null,marks=null,raf=0;
 const intraTF=()=>["5","15","60"].includes(S.tf);
 const W2="日月火水木金土",p2=n=>String(n).padStart(2,"0");
 const dT=t=>{const d=new Date(t*1000),y=d.getUTCFullYear(),m=p2(d.getUTCMonth()+1),a=p2(d.getUTCDate());
@@ -547,7 +550,7 @@ const dT=t=>{const d=new Date(t*1000),y=d.getUTCFullYear(),m=p2(d.getUTCMonth()+
 const dS=t=>S.tf==="Y"?dT(t):dT(t).slice(5);   // 年を省いた短い表示（年足は年のまま）
 const near=t=>{let a=0,b=bars.length-1;if(b<0)return 0;while(a<b){const m=(a+b)>>1;bars[m].time<t?a=m+1:b=m;}return a&&Math.abs(bars[a-1].time-t)<Math.abs(bars[a].time-t)?a-1:a;};
 const FIB=[0,.236,.382,.5,.618,.786,1];
-const VKEY="kabuVolMode";let VM="v";try{if(localStorage.getItem(VKEY)==="a")VM="a";}catch(e){}
+const VKEY="kabuVolMode";let VM="v";try{if(localStorage.getItem(VKEY)==="a"&&!INFO.ix)VM="a";}catch(e){}
 const fA=v=>{const u=US?"ドル":"円";return v>=1e12?(v/1e12).toFixed(2)+"兆"+u:v>=1e8?(v/1e8).toFixed(v>=1e10?0:1).replace(/\B(?=(\d{3})+(?!\d))/g,",")+"億"+u:Math.round(v/1e4).toLocaleString("ja-JP")+"万"+u;},fVM=b=>VM==="a"?fA(b.a):fV(b.v);
 const DK=()=>KEY+"Draw";
 const allD=()=>{try{return JSON.parse(localStorage.getItem(DK())||"{}");}catch(e){return{};}};
@@ -557,6 +560,7 @@ const req=()=>{if(!raf)raf=requestAnimationFrame(()=>{raf=0;draw();});};
 /* 指標は足や指標を変えたときに1度だけ計算し、移動・拡大では描き直すだけ */
 const fO=v=>{if(v==null||!isFinite(v))return "—";const a=Math.abs(v);return a>=1000?Math.round(v).toLocaleString("ja-JP"):a>=10?v.toFixed(1):v.toFixed(2);};
 function build(){
+  NV=bars.every(b=>!b.v);   // 出来高の無い指数
   const k=AK[S.tf],q=intraTF()?"I":S.tf;marks=null;PM={agg:k,mas:MAS[q],bbAgg:k,bb:BBN[q]};
   K=IND({[k]:bars.map(b=>({t:b.time,o:b.open,h:b.high,l:b.low,c:b.close,v:b.v,a:b.a}))});
   const f=K.F[k],c=f.c,n=c.length,T=TD={};
@@ -571,7 +575,7 @@ function build(){
   if(on("pivot")){const o={p:[null],r1:[null],r2:[null],s1:[null],s2:[null]};
     for(let i=1;i<=n;i++){const a=f.h[i-1],b=f.l[i-1],p=(a+b+c[i-1])/3,x={p,r1:2*p-b,s1:2*p-a,r2:p+a-b,s2:p-a+b};if(i<n)for(const j in x)o[j].push(x[j]);else o.next=x;}T.pivot=o;}
   T.vma=K.smaA(f[VM],25);
-  SG=null;const sg=K.SGD.filter(x=>SEL.sg.has(x.k));
+  SG=null;const sg=INFO.nx?[]:K.SGD.filter(x=>SEL.sg.has(x.k));
   if(sg.length){SG=K.NUL(n);for(const d of sg){const e=d.calc(f,k,PM);for(let i=0;i<n;i++){if(e.b[i])(SG[i]||(SG[i]={b:[],s:[]})).b.push(d);if(e.s[i])(SG[i]||(SG[i]={b:[],s:[]})).s.push(d);}}}
   panes=K.OSC.filter(d=>d.calc&&SEL.os.has(d.k)).map(d=>({d,v:K.oscData(k,d.k,PM),ls:typeof d.lines==="function"?d.lines(PM):d.lines}));
 }
@@ -619,7 +623,8 @@ function draw(){
     if(T_.ichi){take(T_.ichi.tk);take(T_.ichi.kj);take(T_.ichi.sa,ie);take(T_.ichi.sb,ie);}if(T_.psar)take(T_.psar.s);
     if(T_.env)T_.env.u.concat(T_.env.l).forEach(A=>take(A));if(T_.hl){take(T_.hl.H);take(T_.hl.L);}if(T_.pivot){take(T_.pivot.r1);take(T_.pivot.s1);}}
   if(!isFinite(lo)){lo=bars[bars.length-1].low;hi=bars[bars.length-1].high;}if(hi<=lo)hi=lo*1.01+.01;
-  const T=S.log?Math.log:v=>v,U=S.log?Math.exp:v=>v,VL=SEL.os.has("vol"),top=(m?46:78)+(SG?26:0),bt=(VL?mh*.19:mh*.05)+(SG?14:0);
+  if(S.log&&lo<=0)lo=hi/20;   // 原油先物のマイナスの日など
+  const T=S.log?v=>Math.log(Math.max(v,1e-9)):v=>v,U=S.log?Math.exp:v=>v,VL=SEL.os.has("vol")&&!NV,top=(m?46:78)+(SG?26:0),bt=(VL?mh*.19:mh*.05)+(SG?14:0);
   let a=T(lo),z=T(hi);const mid=(a+z)/2,h2=(z-a)/2*ys;a=mid-h2;z=mid+h2;
   const Y=v=>top+(z-T(v))/(z-a)*(mh-top-bt),IY=y=>U(z-(y-top)/(mh-top-bt)*(z-a));
   const hl=(y,x0,x1,col)=>{c.strokeStyle=col;c.lineWidth=1;c.beginPath();c.moveTo(x0,Math.round(y)+.5);c.lineTo(x1,Math.round(y)+.5);c.stroke();};
@@ -760,19 +765,19 @@ function setTool(t){tool=t;if(t!=="cur")$("cw").scrollTop=0;tmp=null;document.qu
   $("hint").textContent=t==="hl"?"引きたい高さを押してください":"始点から終点までなぞる、または2点を押してください";req();}
 function legend(){
   const r=BY[cur],i=hov?hov.i:bars.length-1,b=bars[i],m=isM();if(!b){$("leg").innerHTML="";return;}
-  const pv=i?bars[i-1].close:null,g=pv?(b.close/pv-1)*100:null,k=cl(g||0);let sg="";
+  const pv=i?bars[i-1].close:null,g=pv?gR(b.close,pv):null,k=cl(g||0);let sg="";
   if(SG){let a=0,z=0,li=-1;const lo=Math.max(0,Math.ceil(V.a-.5)),hi=Math.min(bars.length-1,Math.floor(V.b-.5));for(let j=lo;j<=hi;j++)if(SG[j]){a+=SG[j].b.length;z+=SG[j].s.length;li=j;}
     const nm=e=>e.b.map(d=>`<b class="bu">▲</b>${esc(d.bl(PM))}`).concat(e.s.map(d=>`<b class="se">▼</b>${esc(d.sl(PM))}`)).join(" ");
     sg=`<div class="s"><i class="bu">買</i>${a}　<i class="se">売</i>${z}　`+(hov?(SG[i]?nm(SG[i]):""):li>=0?`直近 ${dS(bars[li].time)} ${nm(SG[li])}`:"")+"</div>";}
   const ohl=[["始",b.open],["高",b.high],["安",b.low],["終",b.close]].filter(x=>!m||hov||x[0]==="終").map(x=>`<span>${x[0]} <b class="${k}">${fP(x[1])}</b></span>`).join("");
-  $("leg").innerHTML=(m?"":`<div class="n">${esc(r?r.nm:cur)}<small>${esc(cur)}・${TF.find(x=>x[0]===S.tf)[1]}${/[DWMY]/.test(S.tf)?"足":""}・${esc(r?r.mk:"")}</small></div>`)+
-   `<div class="o"><span class="mut">${m?dS(b.time):dT(b.time)}</span>${ohl}<span class="${k}"><b>${fC(g)}</b></span>${m&&hov?"":`<span>${VM==="a"?"売買代金":"出来高"} <b>${fVM(b)}</b></span>`}</div>`+
+  $("leg").innerHTML=(m?"":`<div class="n">${esc(r?r.nm:cur)}<small>${INFO.ix?"":esc(cur)+"・"}${TF.find(x=>x[0]===S.tf)[1]}${/[DWMY]/.test(S.tf)?"足":""}・${esc(r?r.mk:"")}</small></div>`)+
+   `<div class="o"><span class="mut">${m?dS(b.time):dT(b.time)}</span>${ohl}<span class="${k}"><b>${fG(g)}</b></span>${(m&&hov)||NV||(INFO.ix&&!b.v)?"":`<span>${VM==="a"?"売買代金":"出来高"} <b>${fVM(b)}</b></span>`}</div>`+
    `<div class="m">`+LG.map(([c,n,v])=>`<span style="color:${c}">${n} ${v}</span>`).join("")+`</div>`+sg;
 }
 let DT=null;
 function paint(D,R){
   D=DT;
-  if(!D[S.tf]||!D[S.tf].length){$("msg").hidden=false;$("msg").textContent="この銘柄には"+TF.find(x=>x[0]===S.tf)[1]+"足のデータがありません。日足以上に切り替えてください。";bars=[];$("leg").innerHTML="";btns();return;}
+  if(!D[S.tf]||!D[S.tf].length){$("msg").hidden=false;$("msg").textContent=(INFO.ix?"この指数":"この銘柄")+"には"+TF.find(x=>x[0]===S.tf)[1]+"足のデータがありません。日足以上に切り替えてください。";bars=[];$("leg").innerHTML="";btns();return;}
   bars=D[S.tf];$("msg").hidden=true;build();if(!$("inp").hidden)ipaint();if(R){V=R;}else range();btns();req();
   $("st").textContent=(intraTF()?D.tz+"・":"")+"データ "+dT(bars[bars.length-1].time)+" まで";
 }
@@ -786,7 +791,7 @@ function btns(){
 function STATE(bars,el){const smaA=K0.smaA,rsiA=K0.rsiA;if(bars.length<30){el.remove();return;}
   const c=bars.map(b=>b.c), n=c.length, L=c[n-1], f0=v=>Math.round(v).toLocaleString();
   const fx=fP;
-  const pc=(v,d=1)=>v==null||!isFinite(v)?'—':`<span class="${v>0?'u':v<0?'d':''}">${v>0?'+':''}${v.toFixed(d)}%</span>`;
+  const pc=(v,d=1)=>v==null||!isFinite(v)?'—':`<span class="${v>0?'u':v<0?'d':''}">${v>0?'+':''}${INFO.pt?v.toFixed(2)+'pt':v.toFixed(d)+'%'}</span>`;
   const m25=smaA(c,25), m75=smaA(c,75), a=m25[n-1], b=n>=75?m75[n-1]:null, a5=m25[n-6];
   let tr, tc='';
   if(b!=null&&L>a&&a>b&&a>=a5){tr='上昇トレンド';tc='u';}
@@ -808,7 +813,7 @@ function STATE(bars,el){const smaA=K0.smaA,rsiA=K0.rsiA;if(bars.length<30){el.re
     pS=(Math.log(L/c[n-N]))*100; pK=q*100;
     pr=pS>=15?0:pS>=5?1:pS>-5?2:pS>-15?3:4;
     pk=pK<=-8?0:pK<=-3?1:pK<3?2:pK<8?3:4; })();
-  const pname=PN[pr][pk], pcls=pr<2?'u':pr>2?'d':'';
+  const pname=INFO.nx?tr:PN[pr][pk], pcls=pr<2?'u':pr>2?'d':'';
   function arrow(r,k){ const s=[1.4,.8,0,-.8,-1.4][r], q=(r===0||r===4?[-.7,-.35,0,.35,.7]:[-1,-.5,0,.5,1])[k], W=62, H=44, P=5;
     const f=x=>s*x+q*x*x, ys=[]; for(let i=0;i<=40;i++){ const x=-1+i/20; ys.push(f(x)); }
     const m0=Math.min(...ys), m1=Math.max(...ys), mid=(m0+m1)/2, sp=Math.max(m1-m0,1.6)/2, lo=mid-sp, hi=mid+sp, X=x=>P+(x+1)/2*(W-2*P-4), Y=v=>P+(hi-v)/(hi-lo)*(H-2*P);
@@ -819,23 +824,24 @@ function STATE(bars,el){const smaA=K0.smaA,rsiA=K0.rsiA;if(bars.length<30){el.re
     const col=r<2?'var(--up)':r>2?'var(--dn)':'var(--fg)';
     return `<svg class="ar" viewBox="0 0 ${W} ${H}" aria-hidden="true"><path d="M${pts.map(p=>p[0].toFixed(1)+','+p[1].toFixed(1)).join('L')}" fill="none" stroke="${col}" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><path d="M${h[0][0].toFixed(1)},${h[0][1].toFixed(1)}L${x1.toFixed(1)},${y1.toFixed(1)}L${h[1][0].toFixed(1)},${h[1][1].toFixed(1)}" fill="none" stroke="${col}" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>`; }
   const grid='<div class="pg" title="25通りの中の位置（縦＝傾き、横＝曲がり方）">'+[0,1,2,3,4].map(r=>[0,1,2,3,4].map(k=>`<i class="${r===pr&&k===pk?'on':''}"></i>`).join('')).join('')+'</div>';
-  const r=rsiA(c,14)[n-1], dev=(L/a-1)*100;
+  const r=rsiA(c,14)[n-1], dev=gR(L,a);
   let ov='中立', oc='';
   if(r>=70||dev>=10){ov='過熱（買われすぎ）';oc='u';}
   else if(r<=30||dev<=-10){ov='売られすぎ';oc='d';}
   else if(r>=60){ov='やや過熱';}
   else if(r<=40){ov='やや売られすぎ';}
-  const ch=k=>n>k?(L/c[n-1-k]-1)*100:null;
+  if(INFO.nx){ov=r==null?'—':r.toFixed(0);oc='';}
+  const ch=k=>n>k?gR(L,c[n-1-k]):null;
   const w=bars.slice(-245), hi=Math.max(...w.map(x=>x.h)), lo=Math.min(...w.map(x=>x.l)), pos=hi>lo?(L-lo)/(hi-lo)*100:50;
   el.innerHTML=
-   `<div><div class="k">トレンド<span style="font-weight:400;letter-spacing:0;margin-left:6px">直近3か月の形</span></div><div class="pt">${arrow(pr,pk)}<div><div class="v ${pcls}">${pname}</div><div class="s">${tr}・<a class="pl" href="./list.html#shape=${pr}-${pk}" target="_top">同じ形の銘柄 ›</a></div></div>${grid}</div></div>`+
-   `<div><div class="k">過熱感</div><div class="v ${oc}">${ov}</div><div class="s">RSI(14) <b>${r==null?'—':r.toFixed(0)}</b>・25日線から ${pc(dev)}</div></div>`+
+   `<div><div class="k">トレンド<span style="font-weight:400;letter-spacing:0;margin-left:6px">直近3か月の形</span></div><div class="pt">${arrow(pr,pk)}<div><div class="v ${pcls}">${pname}</div><div class="s">${INFO.nx?"":tr}${INFO.ix?"":`・<a class="pl" href="./list.html#shape=${pr}-${pk}" target="_top">同じ形の銘柄 ›</a>`}</div></div>${grid}</div></div>`+
+   `<div><div class="k">${INFO.nx?"RSI":"過熱感"}</div><div class="v ${oc}">${ov}</div><div class="s">${INFO.nx?"14日":`RSI(14) <b>${r==null?'—':r.toFixed(0)}</b>`}・25日線から ${pc(dev)}</div></div>`+
    `<div><div class="k">騰落率</div><div class="ch3"><div><em>1か月</em><b>${pc(ch(21))}</b></div><div><em>3か月</em><b>${pc(ch(63))}</b></div><div><em>1年</em><b>${pc(ch(245))}</b></div></div></div>`+
    `<div><div class="k">1年の高安の中の位置</div><div class="rg"><i style="left:${Math.max(0,Math.min(100,pos))}%"></i></div><div class="rl"><span>安値 ${fx(lo)}</span><span>${pos.toFixed(0)}%</span><span>高値 ${fx(hi)}</span></div></div>`;
 }
 function detail(){
   const n=RAW.length,L=RAW[n-1][4],p=n>1?RAW[n-2][4]:null,c=p?L-p:0,k=cl(c);
-  $("det").innerHTML=`<div class="t">${esc(BY[CODE].nm)}</div><div class="mut">${esc([CODE,INFO.mk,INFO.sc].filter(Boolean).join("・"))}</div><div class="p">${fP(L)}<small class="${k}">${c>0?"+":""}${fP(c)}（${fC(p?c/p*100:null)}）</small></div>`;
+  $("det").innerHTML=`<div class="t">${esc(BY[CODE].nm)}</div><div class="mut">${esc([INFO.ix?"":CODE,INFO.mk,INFO.sc].filter(Boolean).join("・"))}</div><div class="p">${fP(L)}<small class="${k}">${c>0?"+":""}${fP(c)}${INFO.pt?"pt":`（${fC(p?c/p*100:null)}）`}</small></div>`;
   STATE(RAW.map(r=>({t:r[0],o:r[1],h:r[2],l:r[3],c:r[4],v:r[5]})),$("state"));$("dn").textContent=DATANOTE.replace(/^ ※/,"※");
 }
 
@@ -858,10 +864,11 @@ $("lnb").onclick=e=>pop($("lnp"),e.currentTarget);$("und2").onclick=()=>$("und")
 $("und").onclick=()=>{draws.pop();saveD();};$("clr").onclick=()=>{draws=[];saveD();};
 function pop(p,btn){const o=!p.hidden;$("inp").hidden=$("ctp").hidden=$("lnp").hidden=$("tfp").hidden=true;if(o)return;const r=btn.getBoundingClientRect();p.hidden=false;p.style.top=r.bottom+6+"px";p.style.left=Math.max(6,Math.min(r.left,innerWidth-p.offsetWidth-6))+"px";}
 let IG="tr";
+if(INFO.nx)document.querySelector('.gb[data-g="sg"]').remove();
 function ipaint(){
   document.querySelectorAll(".gb").forEach(b=>{const n=SEL[b.dataset.g].size;b.innerHTML=GN[b.dataset.g]+(n?`<em>${n}</em>`:"");b.classList.toggle("on",!$("inp").hidden&&IG===b.dataset.g);});
-  $("itab").innerHTML=Object.keys(GN).map(g=>`<button data-g="${g}" class="${g===IG?"on":""}">${GN[g]}<em>${SEL[g].size}</em></button>`).join("");
-  $("iss").hidden=IG!=="sg";$("ivs").hidden=IG!=="os";[...$("ivm").children].forEach(b=>b.classList.toggle("on",b.dataset.m===VM));$("ivl").checked=SGVL;[...$("ist").children].forEach(b=>b.classList.toggle("on",b.dataset.st===SGST));
+  $("itab").innerHTML=Object.keys(GN).filter(g=>g!=="sg"||!INFO.nx).map(g=>`<button data-g="${g}" class="${g===IG?"on":""}">${GN[g]}<em>${SEL[g].size}</em></button>`).join("");
+  $("iss").hidden=IG!=="sg";$("ivs").hidden=IG!=="os"||!!INFO.ix;[...$("ivm").children].forEach(b=>b.classList.toggle("on",b.dataset.m===VM));$("ivl").checked=SGVL;[...$("ist").children].forEach(b=>b.classList.toggle("on",b.dataset.st===SGST));
   const P0=PM||{agg:"d",mas:MAS.D,bbAgg:"d",bb:25};
   $("ili").innerHTML=GL[IG].map(d=>`<label><input type="checkbox" value="${d.k}"${SEL[IG].has(d.k)?" checked":""}><span>${esc(d.name)}</span><small>${esc(d.k==="vol"?"チャートの下端・25本平均":d.prm(P0))}</small></label>`).join("");
   const u=K.UNIT[P0.agg];$("ino").innerHTML=GL[IG].filter(d=>SEL[IG].has(d.k)).map(d=>{let s=d.desc?d.desc(u,P0):K.NOTE[d.k]?K.NOTE[d.k](u,P0):"";if(d.k==="sma")s=P0.mas.join("・")+u+"の終値の平均。";if(d.k==="vol")s=(VM==="a"?"各足の売買代金（終値×出来高の概算）":"各足の出来高")+"。陽線と陰線で色を分け、線は25本の平均です。";return s?`<p><b>${esc(d.name)}</b> ${esc(s)}</p>`:"";}).join("")+(IG==="sg"?"<p>足の終値で判定した機械的な目安で、売買を勧めるものではありません。だましも多く出ます。</p>":"");
