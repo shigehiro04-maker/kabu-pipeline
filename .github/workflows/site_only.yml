@@ -1,0 +1,121 @@
+# 軽い更新：データを取り直さず、ページだけ作り直して公開する（2026-12-23）。体裁や表示のプログラムを直したときに使う。
+#   Mac から: gh workflow run site_only.yml -R shigehiro04-maker/kabu-pipeline -f market=jp（us・both も可）
+#   ・作業データは最後に保存したもの（読むだけ。保存しない）。公開中のページより古い日付になるときは公開しない。
+#   ・日次更新が動いている間は公開しない（日次更新がそのまま全部を公開するため）。
+name: 軽い更新（ページだけ作り直す）
+
+on:
+  workflow_dispatch:
+    inputs:
+      market:
+        description: 'どちらを作り直すか'
+        type: choice
+        options: [jp, us, both]
+        default: both
+      deploy:
+        description: '公開する'
+        type: boolean
+        default: true
+
+permissions:
+  contents: write
+  actions: read
+
+jobs:
+  site:
+    strategy:
+      fail-fast: false
+      matrix:
+        m: [jp, us]
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    concurrency:
+      group: site-only-${{ matrix.m }}
+      cancel-in-progress: false
+    env:
+      TZ: Asia/Tokyo
+      KABU_CLOUD: '1'
+      GH_TOKEN: ${{ github.token }}
+      KABU_STATE_REPO: ${{ github.repository }}
+      KABU_STATE_PASS: ${{ secrets.KABU_STATE_PASS }}
+      M: ${{ matrix.m }}
+      GO: ${{ inputs.market == 'both' || inputs.market == matrix.m }}
+      DEPLOY: ${{ github.event_name == 'workflow_dispatch' && inputs.deploy }}
+    steps:
+      - uses: actions/checkout@v4
+        if: env.GO == 'true'
+      - name: 準備（置き場所・道具）
+        if: env.GO == 'true'
+        run: |
+          ln -s "$GITHUB_WORKSPACE" "$HOME/株分析"
+          sudo mkdir -p /Users && sudo ln -s "$HOME" /Users/shigenohiroto
+          if [ "$M" = us ]; then (git clone -q --depth 1 -b "$GITHUB_REF_NAME" https://github.com/shigehiro04-maker/us-pipeline.git "$HOME/米国株分析" || git clone -q --depth 1 https://github.com/shigehiro04-maker/us-pipeline.git "$HOME/米国株分析"); echo "B=$HOME/米国株分析" >> "$GITHUB_ENV"; echo "SITE=us-charts" >> "$GITHUB_ENV"; echo "WF=us_daily.yml" >> "$GITHUB_ENV"
+          else echo "B=$HOME/株分析" >> "$GITHUB_ENV"; echo "SITE=kabu-charts" >> "$GITHUB_ENV"; echo "WF=daily.yml" >> "$GITHUB_ENV"; fi
+          sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/lib/android
+          sudo apt-get install -y -qq pigz > /dev/null
+      - uses: actions/setup-python@v5
+        if: env.GO == 'true'
+        id: py
+        with:
+          python-version: '3.12'
+      - name: Python の環境をキャッシュから戻す
+        if: env.GO == 'true'
+        id: venv
+        uses: actions/cache@v4
+        with:
+          path: .venv
+          key: site-venv-${{ runner.os }}-${{ steps.py.outputs.python-version }}-${{ hashFiles('cloud/requirements.txt') }}
+      - name: Python の環境を作る（torch は使わない）
+        if: env.GO == 'true' && steps.venv.outputs.cache-hit != 'true'
+        run: |
+          python -m venv .venv
+          .venv/bin/pip install -q --upgrade pip
+          grep -v '^torch' cloud/requirements.txt > "$RUNNER_TEMP/req.txt"
+          .venv/bin/pip install -q -r "$RUNNER_TEMP/req.txt"
+      - name: 作業データを取り出す
+        if: env.GO == 'true'
+        run: |
+          bash cloud/restore_state.sh
+          git checkout -f -- .
+          if [ "$M" = us ]; then KABU_STATE_TAG=us-state KABU_STATE_DIR="$B" bash cloud/restore_state.sh; git -C "$B" checkout -f -- .; fi
+          bash cloud/aip_io.sh restore "$M" || true
+          W="$RUNNER_TEMP/sent"; mkdir -p "$W" "$B/data"
+          if gh release download "$M-sentiment" -R "$GITHUB_REPOSITORY" -p sentiment_latest.enc -D "$W"; then
+            openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 -pass env:KABU_STATE_PASS < "$W/sentiment_latest.enc" > "$W/s.tgz"
+            if [ "$M" = us ]; then tar --exclude='._*' -xzf "$W/s.tgz" -C "$B/data"; else tar --exclude='._*' -xzf "$W/s.tgz" -C "$B/data" sentiment/news sentiment/filings 2>/dev/null || true; fi
+          fi
+      - name: 公開中のサイトを取り出す
+        if: env.GO == 'true'
+        env:
+          K_JP: ${{ secrets.PAGES_DEPLOY_KEY }}
+          K_US: ${{ secrets.US_PAGES_DEPLOY_KEY }}
+        run: |
+          mkdir -p ~/.ssh; if [ "$M" = us ]; then printf '%s\n' "$K_US"; else printf '%s\n' "$K_JP"; fi > ~/.ssh/pages; chmod 600 ~/.ssh/pages
+          ssh-keyscan -t ed25519 github.com >> ~/.ssh/known_hosts 2>/dev/null
+          export GIT_SSH_COMMAND="ssh -i $HOME/.ssh/pages -o IdentitiesOnly=yes"; echo "GIT_SSH_COMMAND=$GIT_SSH_COMMAND" >> "$GITHUB_ENV"
+          S="$B/data/charts"; rm -rf "$S"; git clone -q --depth 1 "git@github.com:shigehiro04-maker/$SITE.git" "$S"
+          git -C "$S" config user.name "$SITE bot"; git -C "$S" config user.email "$SITE@localhost"
+          cp "$S/_summary.json" "$RUNNER_TEMP/before.json"
+      - name: ページを作り直す
+        if: env.GO == 'true'
+        run: |
+          cd "$B"; [ "$M" = us ] && "$HOME/株分析/.venv/bin/python" -W ignore "$HOME/株分析/AI予想/aip_page.py" us > /dev/null || true
+          N0=$(wc -l < logs/run_daily.log 2>/dev/null || echo 0)
+          python3 "$HOME/株分析/cloud/steptime.py" "$RUNNER_TEMP/steptime.tsv" bash run_site.sh
+          tail -n +$((N0 + 1)) logs/run_daily.log | tee "$RUNNER_TEMP/ng.txt"
+          ! grep -q "失敗" "$RUNNER_TEMP/ng.txt"
+      - name: 公開する
+        if: env.GO == 'true'
+        run: |
+          cd "$B"
+          python3 - "$RUNNER_TEMP/before.json" data/charts/_summary.json <<'PY'
+          import json, sys
+          a, b = (json.load(open(p, encoding="utf-8")) for p in sys.argv[1:])
+          d = lambda x: max(r.get("date", "") for r in x)
+          print(f"公開中 {d(a)} {len(a)}銘柄 → 今回 {d(b)} {len(b)}銘柄")
+          sys.exit("公開中より古いので公開しません" if d(b) < d(a) or len(b) < len(a) * 0.95 else 0)
+          PY
+          if [ "$DEPLOY" != true ]; then echo "試し運転なので公開しません"; exit 0; fi
+          n=$(gh run list -R "$GITHUB_REPOSITORY" --workflow "$WF" --status in_progress --json databaseId --jq length)
+          if [ "$n" != 0 ]; then echo "✘ 日次更新が動いているので公開しません。終わってからもう一度動かしてください"; exit 1; fi
+          bash deploy_github.sh

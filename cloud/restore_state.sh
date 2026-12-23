@@ -27,5 +27,17 @@ for i in 1 2 3; do
   sleep 20
 done
 "$OPENSSL" enc -d -aes-256-cbc -pbkdf2 -iter 200000 -pass env:KABU_STATE_PASS < "$WORK/$NAME" \
-  | $DEC | tar -xf - -C "${KABU_TARGET:-$DIR}"
+  | $DEC | tar --exclude='._*' -xf - -C "${KABU_TARGET:-$DIR}"
+# Mac で作った名前の濁点の形（NFD）を、Linux ではプログラムと同じ形（NFC）にそろえる
+if [ "$(uname)" = Linux ]; then python3 - "${KABU_TARGET:-$DIR}" <<'PY'
+import os, sys, unicodedata
+n = 0
+for d, ds, fs in os.walk(sys.argv[1], topdown=False):
+    for x in ds + fs:
+        y = unicodedata.normalize("NFC", x)
+        if x != y and not os.path.exists(os.path.join(d, y)):
+            os.rename(os.path.join(d, x), os.path.join(d, y)); n += 1
+print(f"名前の形をそろえました: {n}件")
+PY
+fi
 echo "✅ 展開しました（$(du -sh "${KABU_TARGET:-$DIR}" | cut -f1)）"

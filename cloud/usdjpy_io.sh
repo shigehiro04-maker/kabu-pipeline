@@ -4,6 +4,7 @@
 #   save    … ドル円モデル/ の4ファイルを暗号化してリリース usdjpy に保存（最初の1回は Mac から）
 #   push    … data/charts/usdjpy_data.json だけを公開サイト（kabu-charts）へ送る
 set -euo pipefail
+export COPYFILE_DISABLE=1
 export PATH="/opt/homebrew/bin:/usr/local/bin:$PATH"
 DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"; M="$DIR/ドル円モデル"
 REPO="${KABU_STATE_REPO:-shigehiro04-maker/kabu-pipeline}"; TAG=usdjpy
@@ -17,7 +18,7 @@ fi
 case "${1:-}" in
 restore)
   gh release download "$TAG" -R "$REPO" -p usdjpy_latest.enc -D "$W"
-  "$OPENSSL" enc -d -aes-256-cbc -pbkdf2 -iter 200000 -pass env:KABU_STATE_PASS < "$W/usdjpy_latest.enc" | tar -xzf - -C "$M"
+  "$OPENSSL" enc -d -aes-256-cbc -pbkdf2 -iter 200000 -pass env:KABU_STATE_PASS < "$W/usdjpy_latest.enc" | tar --exclude='._*' -xzf - -C "$M"
   echo "✅ ドル円のデータを取り出しました（$(tail -1 "$M/data.csv" | cut -d, -f1) まで）";;
 save)
   for f in "${FILES[@]}"; do [ -s "$M/$f" ] || { echo "$f がありません" >&2; exit 1; }; done

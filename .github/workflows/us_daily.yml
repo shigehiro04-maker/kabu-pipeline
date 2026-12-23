@@ -5,6 +5,8 @@
 #     東証版のプログラム（Python 環境・株価指数など共用部分）はこのリポジトリ。
 #   ・作業データ: 米国版はリリース「us-state」に保存。東証版の作業データ（リリース「state」）は読むだけで保存しない。
 #   ・サイトの公開: auto・定時実行はリポジトリ変数 KABU_US_DEPLOY が 1 のときだけ。手動実行は「deploy」にチェック
+#   ・2026-12-23 から Linux（ubuntu-latest）で動かす（macos-15 は混んで割り当てられないことが多いため。利用者の了承済み）。
+#     Mac でも動く：手動で runner に macos-15 か macos-15-intel を入れる。見回りの起動し直しは今までどおり macos-15-intel。
 name: 米国株データの日次更新
 
 on:
@@ -27,7 +29,7 @@ on:
       runner:
         description: '使う GitHub のサーバー（macos-15 が混んで取り消されたときは Cloudflare の見回りが macos-15-intel で起動し直す）'
         type: string
-        default: 'macos-15'
+        default: 'ubuntu-latest'
 
 concurrency:
   group: us-daily
@@ -61,7 +63,7 @@ jobs:
   us:
     needs: gate
     if: needs.gate.outputs.skip != '1'
-    runs-on: ${{ inputs.runner || 'macos-15' }}
+    runs-on: ${{ inputs.runner || 'ubuntu-latest' }}
     timeout-minutes: 330
     env:
       TZ: Asia/Tokyo
@@ -81,11 +83,17 @@ jobs:
       - name: Mac と同じ場所に見えるようにする
         run: |
           ln -s "$GITHUB_WORKSPACE" "$HOME/株分析"
-          sudo ln -s "$HOME" /Users/shigenohiroto
+          sudo mkdir -p /Users && sudo ln -s "$HOME" /Users/shigenohiroto
           git clone -q --depth 1 https://github.com/shigehiro04-maker/us-pipeline.git "$HOME/米国株分析"
 
-      - name: 道具を入れる（pigz）
-        run: brew install pigz libomp   # libomp は LightGBM（AI予想）が使う
+      - name: 道具を入れる
+        run: |
+          if [ "$RUNNER_OS" = Linux ]; then
+            sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/lib/android /usr/local/.ghcup   # 空き容量をつくる
+            sudo apt-get update -qq && sudo apt-get install -y -qq pigz fonts-noto-cjk > /dev/null
+          else
+            brew install pigz libomp   # libomp は LightGBM（AI予想）が使う
+          fi
 
       - uses: actions/setup-python@v5
         id: py
@@ -104,6 +112,7 @@ jobs:
         run: |
           python -m venv .venv
           .venv/bin/pip install -q --upgrade pip
+          if [ "$RUNNER_OS" = Linux ]; then .venv/bin/pip install -q "$(grep -oE '^torch==[0-9.]+' cloud/requirements.txt)" --index-url https://download.pytorch.org/whl/cpu; fi
           .venv/bin/pip install -q -r cloud/requirements.txt
 
       - name: AI予想の環境をキャッシュから戻す（時系列AI Chronos と、そのモデル）
@@ -116,11 +125,12 @@ jobs:
           key: aivenv-${{ runner.os }}-${{ runner.arch }}-${{ steps.py.outputs.python-version }}-${{ hashFiles('cloud/requirements_ai.txt') }}
 
       - name: AI予想の環境を作る
-        if: steps.aivenv.outputs.cache-hit != 'true' && runner.arch == 'ARM64'   # Intel には torch が無い
+        if: steps.aivenv.outputs.cache-hit != 'true' && (runner.arch == 'ARM64' || runner.os == 'Linux')   # Intel の Mac には torch が無い
         continue-on-error: true
         run: |
           python -m venv ~/.cache/ai_yosou_venv
           ~/.cache/ai_yosou_venv/bin/pip install -q --upgrade pip
+          if [ "$RUNNER_OS" = Linux ]; then ~/.cache/ai_yosou_venv/bin/pip install -q "$(grep -oE '^torch==[0-9.]+' cloud/requirements_ai.txt)" --index-url https://download.pytorch.org/whl/cpu; fi
           ~/.cache/ai_yosou_venv/bin/pip install -q -r cloud/requirements_ai.txt
 
       - name: 作業データを取り出す（東証版は読むだけ・米国版）
@@ -148,7 +158,7 @@ jobs:
             [ -x "$OPENSSL" ] || OPENSSL=$(command -v openssl)
             mkdir -p "$HOME/米国株分析/data"
             "$OPENSSL" enc -d -aes-256-cbc -pbkdf2 -iter 200000 -pass env:KABU_STATE_PASS < "$W/sentiment_latest.enc" \
-              | tar -xzf - -C "$HOME/米国株分析/data"
+              | tar --exclude='._*' -xzf - -C "$HOME/米国株分析/data"
             echo "センチメント: ニュース $(ls "$HOME/米国株分析/data/sentiment/news" | wc -l) 銘柄"
           else
             echo "センチメントのデータがまだありません（ページは作られません）"
@@ -181,7 +191,7 @@ jobs:
           SEC_CONTACT: ${{ secrets.SEC_CONTACT }}
         run: |
           echo "START_LINE=$(( $(wc -l < "$HOME/米国株分析/logs/run_daily.log" 2>/dev/null || echo 0) + 1 ))" >> "$GITHUB_ENV"
-          bash "$HOME/米国株分析/run_daily.sh"
+          python3 cloud/steptime.py "$RUNNER_TEMP/steptime.tsv" bash "$HOME/米国株分析/run_daily.sh"   # 処理ごとの時間も記録
 
       - name: AI予想のデータを保存する
         if: always() && steps.restore.outcome == 'success' && env.SAVE_STATE == 'true'
