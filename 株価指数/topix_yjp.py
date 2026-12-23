@@ -6,8 +6,8 @@
 遅れると数か月分ずれがたまっていた（2026-11-25 に約1%）。Yahoo!ファイナンス（日本）の 998405.T
 （TOPIX）の時系列ページと現在値ページから、指数そのものの値を取る。
 
-  data/topix_yjp.csv（Date,Open,High,Low,Close）にためる。初回は 2009年からさかのぼって取る
-  （1か月ずつ、1ページ20日分。全部で数分）。2回目からは直近2か月の取り直し＋当日分だけ（数秒）。
+  data/topix_yjp.csv（Date,Open,High,Low,Close）にためる。毎回、直近20日分と当日分を取り、
+  2009年までの足りない月は新しい順に1回24か月ずつ足す（1か月ずつ、1ページ20日分。約9回でそろう）。
   当日分：時系列ページは夕方まで当日が載らないので、現在値ページの値（15:30 の終値）を使う。
   現在値ページの「前日比」から逆算した前日終値が時系列の最新の終値と合うときだけ当日分として足す
   （祝日に前の日の値を当日として足さないため）。
@@ -27,6 +27,7 @@ URL = "https://finance.yahoo.co.jp/quote/998405.T"
 UA = {"User-Agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0 Safari/537.36"}
 JST = ZoneInfo("Asia/Tokyo")
 START = dt.date(2009, 1, 1)
+MAXM, LIMIT = 24, 240   # 過去分は1回に最大何か月・何秒まで取るか（残りは次の回）
 ROW = re.compile(r'<th[^>]*>(\d{4}/\d{1,2}/\d{1,2})</th>(.*?)</tr>', re.S)
 NUM = re.compile(r'_StyledNumber__value[^>]*>([-\d,\.]+)<')
 num = lambda s: float(s.replace(",", ""))
@@ -87,26 +88,22 @@ def update(path: Path, log=print) -> pd.DataFrame:
     except FileNotFoundError:
         have = {}
     today = dt.datetime.now(JST).date()
-    # 足りない月（初回は2009年から）＋直近2か月は取り直す
-    months, m = [], dt.date(START.year, START.month, 1)
-    got = {(d.year, d.month) for d in have}
-    recent = {(today.year, today.month), ((today.replace(day=1) - dt.timedelta(days=1)).year, (today.replace(day=1) - dt.timedelta(days=1)).month)}
-    while m <= today:
-        if (m.year, m.month) not in got or (m.year, m.month) in recent:
-            months.append(m)
-        m = (m.replace(day=28) + dt.timedelta(days=4)).replace(day=1)
-    if len(months) > 3:
-        log(f"  TOPIX（Yahoo!ファイナンス）: {len(months)}か月分を取得します（初回は数分）")
     n0 = len(have)
-    if len(months) <= 2:
-        have.update(history(pages=1))                # 直近20日分（1ページ）
-    else:
-        for i, m in enumerate(months):
-            end = (m.replace(day=28) + dt.timedelta(days=4)).replace(day=1) - dt.timedelta(days=1)
-            have.update(history(m, end))
-            time.sleep(0.5)
-    if not have:
-        raise ValueError("Yahoo!ファイナンス：TOPIX の時系列が取れません")
+
+    def save() -> pd.DataFrame:
+        df = pd.DataFrame([(pd.Timestamp(d), *v) for d, v in sorted(have.items())],
+                          columns=["Date", "Open", "High", "Low", "Close"]).set_index("Date")
+        path.parent.mkdir(parents=True, exist_ok=True)
+        df.to_csv(path)
+        return df
+
+    # まず直近20日分（1ページ）。取れないときは、ためた分があればそれで続ける
+    try:
+        have.update(history(pages=1))
+    except Exception as ex:
+        if not have:
+            raise
+        log(f"  TOPIX 直近分: 取れません（{ex}）。ためてある分を使います")
     # 当日分（引け後に時系列へ載る前）
     try:
         q = quote()
@@ -119,10 +116,37 @@ def update(path: Path, log=print) -> pd.DataFrame:
             log(f"  TOPIX 当日分（現在値ページ）: {today} {q['price']:,.2f}（前日比 {q['chg']:+.2f}）")
     except Exception as ex:
         log(f"  TOPIX 当日分: 取れません（{ex}）")
-    df = pd.DataFrame([(pd.Timestamp(d), *v) for d, v in sorted(have.items())],
-                      columns=["Date", "Open", "High", "Low", "Close"]).set_index("Date")
-    path.parent.mkdir(parents=True, exist_ok=True)
-    df.to_csv(path)
+    save()
+    # 足りない月を新しい順に、1回に最大 MAXM か月。Yahoo は続けて100回以上頼むと 500 を返し続けるので少しずつ取り、
+    #   取れた分は残して続きは次の回に（2026-12-24。前は1回の失敗で全部捨て、11/27 から毎回やり直していた。
+    #   止まると現在値ページも取れなくなるため、当日分は上で先に取る）
+    months, m = [], dt.date(START.year, START.month, 1)
+    while m <= today:
+        n = sum(1 for d in have if (d.year, d.month) == (m.year, m.month))
+        now_m = (m.year, m.month) == (today.year, today.month)
+        if (n0 == 0) if now_m else (n < 15):      # 1か月の営業日は17日以上。今月は直近分で足りる（初回だけ取る）
+            months.append(m)
+        m = (m.replace(day=28) + dt.timedelta(days=4)).replace(day=1)
+    if len(months) > 3:
+        log(f"  TOPIX（Yahoo!ファイナンス）: {len(months)}か月分が未取得。新しい順に最大{MAXM}か月を取ります")
+    t0, miss, streak = time.time(), [], 0
+    for i, m in enumerate(reversed(months)):
+        if i >= MAXM or streak >= 2 or time.time() - t0 > LIMIT:
+            miss += list(reversed(months))[i:]
+            break
+        end = (m.replace(day=28) + dt.timedelta(days=4)).replace(day=1) - dt.timedelta(days=1)
+        try:
+            have.update(history(m, end))
+            streak = 0
+        except Exception:
+            miss.append(m)
+            streak += 1
+        time.sleep(1)
+    if miss:
+        log(f"  TOPIX: {len(miss)}か月分は次の回から取ります（それまでは ETF 換算）")
+    if not have:
+        raise ValueError("Yahoo!ファイナンス：TOPIX の時系列が取れません")
+    df = save()
     log(f"  TOPIX（Yahoo!ファイナンス）: {df.index[0].date()} 〜 {df.index[-1].date()}（{len(df)}日、+{len(df) - n0}）")
     return df
 
