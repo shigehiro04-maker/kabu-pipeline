@@ -1133,13 +1133,6 @@ def main():
         return
     (SITE / "index.html").write_text(page, encoding="utf-8")
     (SITE / "leadlag.html").write_text(LEADLAG_PAGE.replace("__URL__", LEADLAG_URL), encoding="utf-8")
-    # 監視銘柄（タイトル別の一覧表。2026-11-15 から make_watch.py で作る）
-    head = TMPL[TMPL.index("<script>(function(){var m="):TMPL.index("</style>") + len("</style>")]
-    try:
-        import make_watch
-        make_watch.build(head)
-    except Exception as ex:
-        print(f"監視銘柄ページを作れませんでした: {ex}")
     print(f"トップ画面を作成: {SITE/'index.html'}（ダッシュボード {n} ファイルを更新）")
 
 

@@ -131,20 +131,6 @@ bash "$DIR/fetch_jq_summary.sh" >> "$LOG" 2>&1 \
        --badge "金融の安全性・収益性は評価しない" >> "$LOG" 2>&1 \
   || echo "ファンダメンタル分析のページの再生成に失敗しました（$LOG を確認）" >&2
 
-# かんたん表示（ランキング・スクリーニング・業種マップだけの軽いページ。通信なし・数秒）
-"$PY" make_fundamental_simple.py \
-       --src fundamentals/analysis_nofin/dashboard_data.json \
-       --out data/charts/fundamentals_simple.html \
-       --full-url fundamentals.html >> "$LOG" 2>&1 \
-  || echo "かんたん表示の再生成に失敗しました（$LOG を確認）" >&2
-
-# 以前の金融除外版のURL（ブックマーク用）は、同じ内容の新しいページへ転送する
-for pair in "fundamentals_nofin.html:fundamentals.html" "fundamentals_simple_nofin.html:fundamentals_simple.html"; do
-  old="${pair%%:*}"; new="${pair##*:}"
-  printf '<!doctype html><meta charset="utf-8"><title>移動しました</title><meta http-equiv="refresh" content="0;url=%s"><link rel="canonical" href="%s"><p><a href="%s">東証スクリーニングへ移動しました</a></p>\n' \
-    "$new" "$new" "$new" > "$DIR/data/charts/$old"
-done
-
 # 直したあとの全銘柄データの点検（通信なし・約10秒）。残っている疑わしい値を数え、増えたら run_daily.log に合図を残す。
 # 結果は data/charts/data_check.html と fundamentals/verify/data_check.csv（2026-12-22）
 "$PY" data_check.py >> "$LOG" 2>&1 \

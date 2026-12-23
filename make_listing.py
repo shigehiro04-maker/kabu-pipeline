@@ -349,6 +349,8 @@ def redirect():
 <script>(function(){{var h=location.hash.slice(1),t={js};location.replace('{to}'+(t?'#'+t:''));}})();</script>
 <p>「{name}」は銘柄一覧にまとめました。<a href="{to}">銘柄一覧を開く</a></p>
 """, encoding="utf-8")
+    for f in ("watch_data.js", "fundamentals_simple.html", "fundamentals_nofin.html", "fundamentals_simple_nofin.html"):   # 使わなくなったファイル
+        (SITE / f).unlink(missing_ok=True)
     print(f"古い一覧ページ {len(OLD)}枚を銘柄一覧への転送にしました")
 
 
