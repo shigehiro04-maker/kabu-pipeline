@@ -31,9 +31,9 @@ jobs:
         run: |
           pip install -q pandas pyarrow numpy
           for T in state us-state; do
-            D=$HOME/株分析; [ $T = us-state ] && D=$HOME/米国株分析; mkdir -p "$D"
+            D=$GITHUB_WORKSPACE; [ $T = us-state ] && D=$HOME/米国株分析; mkdir -p "$D"   # 東証の場所は aip_data の JP（このリポジトリ）
             gh release download $T -R "$GITHUB_REPOSITORY" -p state_latest.enc -D /tmp/$T
-            openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 -pass env:KABU_STATE_PASS < /tmp/$T/state_latest.enc | gzip -dc | tar -xf - -C "$D" ./data/prices
+            openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 -pass env:KABU_STATE_PASS < /tmp/$T/state_latest.enc | gzip -dc | tar --warning=no-unknown-keyword -xf - -C "$D" ./data/prices
             rm -rf /tmp/$T
           done
           mkdir -p /tmp/tspanel; cd AI予想
@@ -43,7 +43,7 @@ jobs:
               P=load_panel(m); P['close'].to_parquet(f'/tmp/tspanel/close_{m}.parquet'); P['volume'].to_parquet(f'/tmp/tspanel/volume_{m}.parquet'); print(m, P['close'].shape, P['close'].index[-1].date())
           "
           mkdir -p /tmp/enc; tar -C /tmp -czf - tspanel | openssl enc -aes-256-cbc -pbkdf2 -iter 200000 -salt -pass env:KABU_STATE_PASS > /tmp/enc/tspanel.enc
-          rm -rf /tmp/tspanel "$HOME/株分析/data" "$HOME/米国株分析/data"
+          rm -rf /tmp/tspanel "$GITHUB_WORKSPACE/data" "$HOME/米国株分析/data"
       - uses: actions/upload-artifact@v4
         with:
           name: tspanel
