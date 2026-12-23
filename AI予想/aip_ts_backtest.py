@@ -72,7 +72,10 @@ def windows(lc, i, sel):
 if __name__ == "__main__":
     m = sys.argv[1]; mode = sys.argv[2] if len(sys.argv) > 2 else ""
     pipe, dev = load_model(); print(MODEL, dev, flush=True)
-    P = load_panel(m); C = P["close"]; V = P["volume"]
+    if os.environ.get("AIP_PANEL"):   # クラウドでの比較用：固めた株価（close・volume の parquet）を使う（2026-12-23）
+        PD = os.environ["AIP_PANEL"]; C = pd.read_parquet(f"{PD}/close_{m}.parquet"); V = pd.read_parquet(f"{PD}/volume_{m}.parquet")
+    else:
+        P = load_panel(m); C = P["close"]; V = P["volume"]
     lc = np.log(C).values.astype("float32")
     t20 = (C * V).rolling(20, min_periods=10).mean()
     liq = ((t20 >= CFG[m]["min_turn"]) & (C >= CFG[m]["min_price"]) & (V > 0)).values
@@ -88,6 +91,10 @@ if __name__ == "__main__":
             r[f"p{h}"] = prob_up(q[:, k]); r[f"lo{h}"], r[f"md{h}"], r[f"hi{h}"] = q[:, k, 1], q[:, k, 5], q[:, k, 9]
         r["date"] = C.index[i]; r.to_parquet(out_dir(m) / "latest_ts.parquet"); print(len(r), "銘柄"); sys.exit()
     didx = [i for i in np.arange(260, len(C), 5)[::4] if C.index[i].year >= 2020 and i < len(C) - 1]
+    SH = os.environ.get("AIP_SHARD")   # "i/n"：日付を n 個に分けた i 番目だけ（クラウドで同時に計算するため）
+    if SH:
+        a, b = map(int, SH.split("/")); didx = didx[a::b]
+    OUTD = Path(os.environ["AIP_OUT_DIR"]) if os.environ.get("AIP_OUT_DIR") else out_dir(m); TAG = os.environ.get("AIP_TAG", "")
     acc = {h: [] for h in HORIZONS}; t = time.time()
     for n, i in enumerate(didx):
         sel = np.nonzero(liq[i] & enough[i])[0]
@@ -100,5 +107,5 @@ if __name__ == "__main__":
         if n % 10 == 0:
             print(n, len(didx), C.index[i].date(), len(sel), f"{time.time()-t:.0f}s", flush=True)
     for h in HORIZONS:
-        r = pd.concat(acc[h]); r[np.isfinite(r["fwd"])].to_parquet(out_dir(m) / f"bt_ts_{h}.parquet")
+        r = pd.concat(acc[h]); r[np.isfinite(r["fwd"])].to_parquet(OUTD / f"bt_ts{TAG}_{h}.parquet")
     print("完了", m, flush=True)

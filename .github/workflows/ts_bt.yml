@@ -1,0 +1,78 @@
+# 時系列AI（Chronos）のモデルの比較検証（PREREG_時系列AI_small.md。2026-12-23）
+#   固めた株価（リリース ai-yosou の ts_panel.enc）で、日付を分けて同時に計算し、最後に1台でまとめる。
+#   手動で起動：gh workflow run ts_bt.yml -f models="amazon/chronos-3-synth-mini amazon/chronos-3-synth-small"
+name: 時系列AIの比較検証
+
+on:
+  workflow_dispatch:
+    inputs:
+      models:
+        description: '比べるモデル（空白区切り）'
+        default: 'amazon/chronos-3-synth-mini amazon/chronos-3-synth-small'
+      shards:
+        description: '日付を分ける数'
+        default: '12'
+
+permissions:
+  contents: read
+
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    outputs:
+      list: ${{ steps.p.outputs.list }}
+    steps:
+      - id: p
+        run: echo "list=$(python3 -c "import json;print(json.dumps(list(range(int('${{ inputs.shards }}')))))")" >> "$GITHUB_OUTPUT"
+
+  bt:
+    needs: plan
+    strategy:
+      fail-fast: false
+      max-parallel: 20
+      matrix:
+        m: [jp, us]
+        shard: ${{ fromJson(needs.plan.outputs.list) }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 340
+    env:
+      GH_TOKEN: ${{ github.token }}
+      KABU_STATE_PASS: ${{ secrets.KABU_STATE_PASS }}
+      HF_HUB_DISABLE_PROGRESS_BARS: '1'
+      TS_CPU: '1'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cache/pip
+            ~/.cache/huggingface
+          key: tsbt-${{ runner.os }}-${{ hashFiles('cloud/requirements_ai.txt') }}
+      - name: 道具を入れる（torch は CPU 版）
+        run: |
+          pip install -q torch==2.16.0 --index-url https://download.pytorch.org/whl/cpu
+          grep -v '^torch==' cloud/requirements_ai.txt > /tmp/req.txt
+          pip install -q -r /tmp/req.txt
+      - name: 固めた株価を取り出す
+        run: |
+          gh release download ai-yosou -R "$GITHUB_REPOSITORY" -p ts_panel.enc -D /tmp
+          openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 -pass env:KABU_STATE_PASS < /tmp/ts_panel.enc | tar -xzf - -C /tmp
+          ls -la /tmp/tspanel
+      - name: 計算する
+        run: |
+          mkdir -p /tmp/out; cd AI予想
+          for M in ${{ inputs.models }}; do
+            TAG="_$(basename "$M" | sed 's/chronos-3-synth-//')_p${{ matrix.shard }}"
+            echo "== $M $TAG"; start=$(date +%s)
+            AIP_PANEL=/tmp/tspanel AIP_SHARD="${{ matrix.shard }}/${{ inputs.shards }}" AIP_OUT_DIR=/tmp/out AIP_TAG="$TAG" TS_MODEL="$M" \
+              python -W ignore aip_ts_backtest.py ${{ matrix.m }}
+            echo "$M ${{ matrix.m }} shard ${{ matrix.shard }}: $(( $(date +%s) - start )) 秒" | tee -a /tmp/out/time_${{ matrix.m }}_p${{ matrix.shard }}.txt
+          done
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ts_${{ matrix.m }}_${{ matrix.shard }}
+          path: /tmp/out
+          retention-days: 14
