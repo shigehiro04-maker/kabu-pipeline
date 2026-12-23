@@ -1,6 +1,6 @@
 #!/bin/bash
 # クラウド（GitHub Actions）が集めた最新の作業データを Mac の ~/株分析 に取り込む。
-#   データ（株価・ファンダ・需給・指数など）だけを上書きし、プログラム（.py .sh .js など）・
+#   データ（株価・ファンダ・需給・指数など）だけを上書きし、プログラム（.py .sh .js・ひな型 *_template.html など）・
 #   ログ・研究用フォルダには触れない。手元にだけあるファイルは消さない。
 #   使い方:  bash ~/株分析/cloud/pull_state.sh        （launchd からも定時に呼ぶ）
 #   すでに取り込み済みの版なら何もしない（--force で取り込み直す）。
@@ -40,7 +40,7 @@ fi
 # データだけを上書き（プログラム・ログ・キー類・Python環境は手元のものを残す）
 if rsync -a \
      --exclude='*.py' --exclude='*.sh' --exclude='*.js' --exclude='*.css' --exclude='*.md' \
-     --exclude='*.command' --exclude='*.yml' --exclude='/cloud/' --exclude='/.github/' \
+     --exclude='*_template.html' --exclude='*.command' --exclude='*.yml' --exclude='/cloud/' --exclude='/.github/' \
      --exclude='/logs/' --exclude='.venv' --exclude='/edinet_key.txt' --exclude='/.edinetdb_key' \
      --exclude='/.chart_auth' --exclude='secret/' \
      "$WORK/tree/" "$DIR/" >> "$LOG" 2>&1; then
