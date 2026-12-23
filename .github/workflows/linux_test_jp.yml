@@ -1,0 +1,231 @@
+# 株分析の日次更新（Mac の run_daily.sh を GitHub のサーバー上で動かす）
+#   ・平日 15:40（速報値）・20:40（確報値の取り直し）（日本時間）に、Cloudflare Workers（kabu-dispatch）が
+#     「auto」付きで実行を始める（GitHub の定時実行は混むと何時間も遅れるため）。
+#     GitHub の定時実行（16:10・21:10）は予備で、直前20時間に手動・auto の実行（成功・実行中のもの）があれば何もしない。
+#   ・手動実行は Actions 画面の「Run workflow」から
+#   ・作業データは暗号化してこのリポジトリのリリース「state」に保存（cloud/save_state.sh）
+#   ・サイトの公開: 自動実行はリポジトリ変数 KABU_DEPLOY が 1 のときだけ。手動実行は「deploy」にチェック
+name: Linux試し運転（東証版）
+
+on:
+  push:
+    branches: [linux-test]
+
+concurrency:
+  group: linux-test-jp
+  cancel-in-progress: true
+
+permissions:
+  contents: write
+  actions: read
+
+jobs:
+  # 予備の定時実行のとき、直前20時間に Cloudflare などからの起動があれば本体を動かさない
+  # （GitHub の定時実行は何時間も遅れて夜中に動くことがあるため、3時間では足りなかった。2026-11-27）
+  gate:
+    runs-on: ubuntu-latest
+    outputs:
+      skip: ${{ steps.chk.outputs.skip }}
+    steps:
+      - id: chk
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          skip=0
+          if [ "${{ github.event_name }}" = "schedule" ]; then
+            since=$(date -u -d '20 hours ago' +%Y-%m-%dT%H:%M:%SZ)
+            n=$(gh run list -R "$GITHUB_REPOSITORY" --workflow daily.yml --event workflow_dispatch \
+                  --created ">=$since" --json status,conclusion \
+                  --jq 'map(select(.status != "completed" or .conclusion == "success")) | length')
+            [ "${n:-0}" -gt 0 ] && skip=1
+          fi
+          echo "skip=$skip" >> "$GITHUB_OUTPUT"
+          echo "skip=$skip"
+
+  daily:
+    needs: gate
+    if: needs.gate.outputs.skip != '1'
+    runs-on: ubuntu-latest
+    timeout-minutes: 330
+    env:
+      TZ: Asia/Tokyo
+      KABU_CLOUD: '1'
+      HOMEBREW_NO_AUTO_UPDATE: '1'
+      HOMEBREW_NO_INSTALL_CLEANUP: '1'
+      GH_TOKEN: ${{ github.token }}
+      KABU_STATE_REPO: ${{ github.repository }}
+      KABU_STATE_PASS: ${{ secrets.KABU_STATE_PASS }}
+      DEPLOY: 'false'
+      SAVE_STATE: 'false'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+
+      - name: Mac と同じ場所に見えるようにする
+        run: |
+          ln -s "$GITHUB_WORKSPACE" "$HOME/株分析"
+          sudo mkdir -p /Users && sudo ln -s "$HOME" /Users/shigenohiroto
+          # fetch_related_yahoo.py が ~/米国株分析/us_fetch_profile.py を読むので、その写しを置く
+          mkdir -p "$HOME/米国株分析" && cp cloud/us/us_fetch_profile.py "$HOME/米国株分析/"
+
+      - name: 道具を入れる（Linux）
+        env:
+          JQ_CRED: ${{ secrets.JQUANTS_CREDENTIALS }}
+        run: |
+          sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/lib/android /usr/local/.ghcup /opt/hostedtoolcache/CodeQL
+          sudo apt-get update -qq && sudo apt-get install -y -qq pigz fonts-noto-cjk > /dev/null
+          df -h / | tail -1
+          mkdir -p "$HOME/.config/jquants"
+          printf '%s' "$JQ_CRED" > "$HOME/.config/jquants/credentials.json"
+          chmod 600 "$HOME/.config/jquants/credentials.json"
+          (eval "$(/home/linuxbrew/.linuxbrew/bin/brew shellenv)" && brew tap j-quants/tap && brew install j-quants/tap/jquants && sudo ln -sf "$(command -v jquants)" /usr/local/bin/jquants) || echo "※ jquants を入れられませんでした"
+
+      - uses: actions/setup-python@v5
+        id: py
+        with:
+          python-version: '3.12'
+
+      - name: Python の環境をキャッシュから戻す
+        id: venv
+        uses: actions/cache@v4
+        with:
+          path: .venv
+          key: lx-venv-${{ runner.os }}-${{ runner.arch }}-${{ steps.py.outputs.python-version }}-${{ hashFiles('cloud/requirements.txt') }}
+
+      - name: Python の環境を作る
+        if: steps.venv.outputs.cache-hit != 'true'
+        run: |
+          python -m venv .venv
+          .venv/bin/pip install -q --upgrade pip
+          .venv/bin/pip install -q torch==2.14.0 --index-url https://download.pytorch.org/whl/cpu
+          .venv/bin/pip install -q -r cloud/requirements.txt
+
+      - name: AI予想の環境をキャッシュから戻す（時系列AI Chronos と、そのモデル）
+        id: aivenv
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cache/ai_yosou_venv
+            ~/.cache/huggingface
+          key: lx-aivenv-${{ runner.os }}-${{ runner.arch }}-${{ steps.py.outputs.python-version }}-${{ hashFiles('cloud/requirements_ai.txt') }}
+
+      - name: AI予想の環境を作る
+        if: steps.aivenv.outputs.cache-hit != 'true' && true
+        continue-on-error: true
+        run: |
+          python -m venv ~/.cache/ai_yosou_venv
+          ~/.cache/ai_yosou_venv/bin/pip install -q --upgrade pip
+          ~/.cache/ai_yosou_venv/bin/pip install -q torch==2.16.0 --index-url https://download.pytorch.org/whl/cpu
+          ~/.cache/ai_yosou_venv/bin/pip install -q -r cloud/requirements_ai.txt
+
+      - name: 作業データを取り出す
+        id: restore
+        run: |
+          bash cloud/restore_state.sh
+          # データに含まれる古いプログラムを、リポジトリの最新版で上書きする
+          git checkout -f -- .
+          rm -rf jpx_prices/.venv && ln -s ../.venv jpx_prices/.venv
+          rm -f logs/cloud_result.env logs/cloud_notify.txt
+          rmdir logs/run_daily.lock 2>/dev/null || true
+          python3 - <<'PY'
+          import os, unicodedata
+          n = 0
+          for b in (os.path.expanduser('~/株分析/'), os.path.expanduser('~/米国株分析/')):
+              for d, ds, fs in os.walk(b, topdown=False):
+                  for x in ds + fs:
+                      y = unicodedata.normalize('NFC', x)
+                      if x != y:
+                          n += 1; print('名前の文字の形が違う:', os.path.join(d, x)) if n < 20 else None
+          print('NFD の名前', n, '件')
+          PY
+
+      - name: AI予想のデータを取り出す（学習済みモデル・毎日の予想の記録。リリース ai-yosou）
+        continue-on-error: true
+        run: bash cloud/aip_io.sh restore jp
+
+      - name: センチメントのデータを取り出す（jp_sentiment.yml が保存したもの）
+        continue-on-error: true
+        run: |
+          W="$RUNNER_TEMP/sent"; mkdir -p "$W"
+          if gh release download jp-sentiment -R "$GITHUB_REPOSITORY" -p sentiment_latest.enc -D "$W"; then
+            OPENSSL=/opt/homebrew/opt/openssl@3/bin/openssl
+            [ -x "$OPENSSL" ] || OPENSSL=/usr/local/opt/openssl@3/bin/openssl
+            [ -x "$OPENSSL" ] || OPENSSL=$(command -v openssl)
+            mkdir -p data
+            # 市場の心理（market_*）はこの日次更新で作り直すので、ニュース・決算短信だけ使う
+            "$OPENSSL" enc -d -aes-256-cbc -pbkdf2 -iter 200000 -pass env:KABU_STATE_PASS < "$W/sentiment_latest.enc" \
+              | tar --exclude='._*' -xzf - -C data sentiment/news sentiment/filings 2>/dev/null || true
+            echo "センチメント: ニュース $(ls data/sentiment/news 2>/dev/null | wc -l) 銘柄・決算短信 $(ls data/sentiment/filings 2>/dev/null | wc -l) 銘柄"
+          else
+            echo "センチメントのデータがまだありません"
+          fi
+
+      - name: ドル円の最新データを取り出す（usdjpy.yml が保存したもの。市場予想・発表日を引き継ぐ）
+        continue-on-error: true
+        run: bash cloud/usdjpy_io.sh restore
+
+      - name: 公開中のサイトを取り出す
+        env:
+          DEPLOY_KEY: ${{ secrets.PAGES_DEPLOY_KEY }}
+        run: |
+          mkdir -p ~/.ssh
+          printf '%s\n' "$DEPLOY_KEY" > ~/.ssh/kabu_pages
+          chmod 600 ~/.ssh/kabu_pages
+          ssh-keyscan -t ed25519 github.com >> ~/.ssh/known_hosts 2>/dev/null
+          echo "GIT_SSH_COMMAND=ssh -i $HOME/.ssh/kabu_pages -o IdentitiesOnly=yes" >> "$GITHUB_ENV"
+          export GIT_SSH_COMMAND="ssh -i $HOME/.ssh/kabu_pages -o IdentitiesOnly=yes"
+          rm -rf data/charts
+          git clone -q --depth 1 git@github.com:shigehiro04-maker/kabu-charts.git data/charts
+          git -C data/charts config user.name "kabu-charts bot"
+          git -C data/charts config user.email "kabu-charts@localhost"
+          if [ "$DEPLOY" != "true" ]; then
+            # 試験運用：公開しない（run_daily.sh は .git が無いと公開を飛ばす）
+            mv data/charts/.git "$RUNNER_TEMP/charts.git"
+            echo "公開はしません（試験運用）"
+          fi
+
+      - name: 日次更新（run_daily.sh）
+        id: run
+        continue-on-error: true
+        run: python3 cloud/steptime.py "$RUNNER_TEMP/steptime.tsv" bash run_daily.sh
+
+      - name: AI予想のデータを保存する
+        if: always() && steps.restore.outcome == 'success' && env.SAVE_STATE == 'true'
+        continue-on-error: true
+        run: bash cloud/aip_io.sh save jp
+
+      - name: 作業データを保存する
+        if: always() && steps.restore.outcome == 'success' && env.SAVE_STATE == 'true'
+        run: bash cloud/save_state.sh
+
+      - name: 結果のまとめ
+        if: always() && steps.restore.outcome == 'success'
+        run: |
+          {
+            echo "## 株データの日次更新 $(date '+%Y-%m-%d %H:%M')"
+            echo "- 公開: $DEPLOY"
+            [ -f logs/cloud_result.env ] && sed 's/^/- /' logs/cloud_result.env
+            echo "- 最新の日次ファイル: $(ls data/daily 2>/dev/null | sort | tail -1)"
+            echo "- 株価CSVの最新日（7203）: $(tail -1 data/prices/7203.csv 2>/dev/null | cut -d, -f1)"
+            if [ -f logs/cloud_notify.txt ]; then echo; echo '### 通知'; sed 's/^/- /' logs/cloud_notify.txt; fi
+            echo; echo '### この回の run_daily.log（失敗の行）'
+            grep -F "$(date '+%F')" logs/run_daily.log | grep -E "失敗|中止|あきらめ" | sed 's/^/    /' | tail -40 || true
+          } > "$RUNNER_TEMP/summary.md"
+          cat "$RUNNER_TEMP/summary.md" >> "$GITHUB_STEP_SUMMARY"
+          cat "$RUNNER_TEMP/summary.md"   # gh run view --log でも読めるように
+
+      - name: 比べるためのファイルを集める（公開サイトと同じものだけ）
+        if: always()
+        run: |
+          mkdir -p "$RUNNER_TEMP/out/one" && cd data/charts
+          cp list.html list_x.js list_summary.json index.html indices.html valuation.html ai_yosou.html data_check.html heatmap_summary.json market_summary.json "$RUNNER_TEMP/out/" || true
+          cp one/7203.html "$RUNNER_TEMP/out/one/" || true
+          cp "$RUNNER_TEMP/steptime.tsv" "$RUNNER_TEMP/out/" || true
+          df -h / | tail -1
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: linux-test
+          path: ${{ runner.temp }}/out
+          retention-days: 3

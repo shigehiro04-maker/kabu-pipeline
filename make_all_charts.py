@@ -281,6 +281,19 @@ apply();
 """
 
 
+def _one(a):
+    """1銘柄のチャートを作る（同時処理の1件分）→ (コード, 一覧の行, 除外した行数, エラー)"""
+    code, info, years = a
+    try:
+        df, dropped = mc.load_prices(code)          # 異常値を除外して読む
+        if df is None or len(df) < 10:
+            return code, None, 0, None
+        mc.build(code, years=years)
+        return code, summarize(code, info, df), dropped, None
+    except Exception as e:
+        return code, None, 0, str(e)
+
+
 def main(codes=None, years=0):
     names = mc.load_names()
     cat = mc.catalog()
@@ -289,18 +302,24 @@ def main(codes=None, years=0):
     log(f"開始: {len(targets)}銘柄" + (f" / 直近{years}年ぶん" if years else ""))
 
     summaries, t0, ng, dirty = [], time.time(), 0, []
-    for i, code in enumerate(targets, 1):
-        try:
-            df, dropped = mc.load_prices(code)          # 異常値を除外して読む
-            if df is None or len(df) < 10:
-                ng += 1; continue
-            if dropped:
-                dirty.append((code, dropped))
-            mc.build(code, years=years)
-            summaries.append(summarize(code, cat.get(code, {}), df))
-        except Exception as e:
+    jobs = [(c, cat.get(c, {}), years) for c in targets]
+    nw = int(os.environ.get("KABU_WORKERS") or (os.cpu_count() or 1 if os.environ.get("KABU_CLOUD") else 1))   # クラウドだけ同時に（Mac はメモリが少ないので1つずつ）
+    if nw > 1 and len(jobs) > 50:
+        from concurrent.futures import ProcessPoolExecutor
+        head = [_one(j) for j in jobs[:1]]          # 共通の CSS・JS は最初の1件で書き出しておく
+        pool = ProcessPoolExecutor(nw)
+        res = (x for part in (head, pool.map(_one, jobs[1:], chunksize=20)) for x in part)
+    else:
+        res = map(_one, jobs)
+    for i, (code, row, dropped, err) in enumerate(res, 1):
+        if row is None:
             ng += 1
-            log(f"  失敗 {code}: {e}")
+            if err:
+                log(f"  失敗 {code}: {err}")
+            continue
+        if dropped:
+            dirty.append((code, dropped))
+        summaries.append(row)
         if i % 100 == 0:
             el = time.time() - t0
             log(f"  {i}/{len(targets)}  経過{el:.0f}秒  残り約{el/i*(len(targets)-i):.0f}秒")

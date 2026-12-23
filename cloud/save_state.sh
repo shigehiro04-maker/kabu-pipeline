@@ -25,10 +25,11 @@ OPENSSL=/opt/homebrew/opt/openssl@3/bin/openssl                 # Apple シリ�
 [ -x "$OPENSSL" ] || OPENSSL=$(command -v openssl)
 COMP="gzip -6"; command -v pigz >/dev/null 2>&1 && COMP="pigz -6"
 cd "$DIR"
+export COPYFILE_DISABLE=1   # Mac の付属ファイル「._*」を入れない
 
 echo "▶ 作業データを圧縮・暗号化しています"
 tar --exclude-from="$EXCL" --exclude='__pycache__' --exclude='*.pre_*' \
-    --exclude='*.zip' --exclude='.DS_Store' --exclude='_to_delete' -cf - . \
+    --exclude='*.zip' --exclude='.DS_Store' --exclude='._*' --exclude='_to_delete' -cf - . \
   | $COMP \
   | "$OPENSSL" enc -aes-256-cbc -pbkdf2 -iter 200000 -salt -pass env:KABU_STATE_PASS > "$OUT"
 BYTES=$(wc -c < "$OUT" | tr -d ' ')

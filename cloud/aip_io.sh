@@ -5,6 +5,7 @@
 # 作業データ（state・us-state）には入れない（state_excludes.txt に data/ai_yosou）。検証の大きな結果（bt_ts・dl など）は送らない。
 # パスワード: KABU_STATE_PASS（なければ ~/.config/kabu/state_pass）
 set -euo pipefail
+export COPYFILE_DISABLE=1
 export PATH="/opt/homebrew/bin:/usr/local/bin:$PATH"
 MODE="$1"; M="$2"
 REPO="${KABU_STATE_REPO:-shigehiro04-maker/kabu-pipeline}"; TAG=ai-yosou; KEEP=3
@@ -17,7 +18,7 @@ W="${RUNNER_TEMP:-/tmp}/aip_io_$$"; mkdir -p "$W"; trap 'rm -rf "$W"' EXIT
 if [ "$MODE" = restore ]; then
   if gh release download "$TAG" -R "$REPO" -p "${M}_latest.enc" -D "$W" 2>/dev/null; then
     mkdir -p "$D"
-    "$OPENSSL" enc -d -aes-256-cbc -pbkdf2 -iter 200000 -pass env:KABU_STATE_PASS < "$W/${M}_latest.enc" | tar -xzf - -C "$D"
+    "$OPENSSL" enc -d -aes-256-cbc -pbkdf2 -iter 200000 -pass env:KABU_STATE_PASS < "$W/${M}_latest.enc" | tar --exclude='._*' -xzf - -C "$D"
     echo "AI予想のデータ（${M}）: $(du -sh "$D/ai_yosou" | cut -f1)・モデル $(ls "$D/ai_yosou/models" | wc -l | tr -d ' ') ファイル・記録 $(ls "$D/ai_yosou/history" 2>/dev/null | wc -l | tr -d ' ') 日分"
   else
     echo "AI予想のデータ（${M}）がまだありません"
