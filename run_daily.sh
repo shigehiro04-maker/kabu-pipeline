@@ -278,10 +278,17 @@ bash "$DIR/AI予想/run_daily_ai.sh" jp idx
 "$PY" make_market.py >> logs/market.log 2>&1 \
   || echo "[$(date '+%F %T')] マーケット概況の作成に失敗（logs/market.log）" >> logs/run_daily.log
 
+# 3b-9) 銘柄一覧（各ページの一覧表を1つにまとめたページ。通信なし・約40秒。2026-12-23）→ data/charts/list.html・list_x.js
+"$PY" make_listing.py >> logs/listing.log 2>&1 \
+  || echo "[$(date '+%F %T')] 銘柄一覧の作成に失敗（logs/listing.log。前回の一覧のまま）" >> logs/run_daily.log
+
 # 3c) トップ画面（4画面への入口）の再生成と、株式分析ダッシュボードを公開フォルダへ複製（数十秒）
 #     dashboards/one/ → data/charts/one/、data/charts/index.html を作る。チャート一覧は charts.html。
 "$PY" make_home.py >> logs/home.log 2>&1 \
   || echo "[$(date '+%F %T')] トップ画面の再生成に失敗（logs/home.log）" >> logs/run_daily.log
+# 古い一覧ページ（チャート一覧・監視銘柄・スクリーニング・形状検索・売買シグナル・ダッシュボードの一覧）を銘柄一覧への転送に替える
+"$PY" make_listing.py --redirect >> logs/listing.log 2>&1 \
+  || echo "[$(date '+%F %T')] 古い一覧ページの転送に失敗（logs/listing.log）" >> logs/run_daily.log
 
 # 4) GitHub Pages へ公開（初回に deploy_github.sh を一度実行してあれば自動で走る）
 # 全ページの明暗ボタンの見た目・表記・保存先をそろえる（ボタンが無いページには追加）

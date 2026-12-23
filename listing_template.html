@@ -1,0 +1,325 @@
+<!DOCTYPE html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>銘柄一覧（__MKT__）</title>
+<script>(function(){try{var t=localStorage.getItem('fdb-theme');if(t)document.documentElement.setAttribute('data-theme',t);}catch(e){}})();</script>
+<style>
+:root{--bg:#f9f9f7;--card:#fcfcfb;--fg:#0b0b0b;--fg2:#52514e;--mut:#75736d;--line:#e1e0d9;--axis:#c3c2b7;--neubg:#efeee9;--acc:#2a78d6;--up:#b91c24;--dn:#08705a;color-scheme:light}
+@media (prefers-color-scheme:dark){:root:where(:not([data-theme="light"])){--bg:#0d0d0d;--card:#1a1a19;--fg:#fff;--fg2:#c3c2b7;--mut:#989690;--line:#2c2c2a;--axis:#383835;--neubg:#262624;--acc:#3987e5;--up:#ff7378;--dn:#3fd0a4;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0d0d0d;--card:#1a1a19;--fg:#fff;--fg2:#c3c2b7;--mut:#989690;--line:#2c2c2a;--axis:#383835;--neubg:#262624;--acc:#3987e5;--up:#ff7378;--dn:#3fd0a4;color-scheme:dark}
+*{box-sizing:border-box}[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--fg);font:13px/1.5 system-ui,-apple-system,"Hiragino Sans","Noto Sans CJK JP",sans-serif;font-variant-numeric:tabular-nums}
+.wrap{max-width:1680px;margin:0 auto;padding:10px 16px 40px}
+header{display:flex;align-items:baseline;gap:4px 12px;flex-wrap:wrap}h1{font-size:19px;margin:0}h1 a{color:inherit;text-decoration:none;margin-right:8px}
+.meta{color:var(--mut);font-size:12px}#th{margin-left:auto}
+button,select,input{font:inherit;color:var(--fg)}
+.b,select,input{border:1px solid var(--line);border-radius:10px;background:var(--card);padding:7px 10px}
+.b{cursor:pointer;color:var(--fg2);white-space:nowrap}.b:hover{color:var(--fg)}
+:focus-visible{outline:2px solid var(--acc);outline-offset:1px}
+.bar{display:grid;grid-template-columns:minmax(200px,1fr) 3fr auto;gap:8px;margin:10px 0 8px}.r{display:grid;grid-template-columns:1fr 1fr 1.2fr 1.2fr auto auto;gap:8px}
+.bar>*,.r>*{min-width:0;width:100%}
+#pan{border:1px solid var(--line);border-radius:12px;background:var(--card);padding:10px 12px;margin:0 0 8px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+#pan input{width:110px}#pan .un{color:var(--mut);font-size:12px}
+#chips{display:flex;gap:6px;flex-wrap:wrap}#chips:not(:empty){margin:0 0 8px}
+#chips button{border:1px solid var(--acc);border-radius:99px;background:none;padding:4px 11px;font-size:12px;cursor:pointer}
+.tabs{display:flex;gap:2px;overflow-x:auto;scrollbar-width:none;border-bottom:1px solid var(--axis)}.tabs::-webkit-scrollbar{display:none}
+.tabs button{border:0;background:none;padding:9px 14px 8px;color:var(--fg2);cursor:pointer;white-space:nowrap;border-bottom:3px solid transparent;font-size:14px}
+.tabs button:focus-visible{outline-offset:-3px}
+.tabs [aria-selected=true]{color:var(--fg);font-weight:700;border-color:var(--acc)}
+.cnt{color:var(--mut);font-size:12px;margin:7px 2px 6px;display:flex;gap:4px 14px;flex-wrap:wrap}.cnt b{color:var(--fg)}
+.hd{position:sticky;top:0;z-index:5;overflow:hidden;background:var(--card);border:1px solid var(--line);border-bottom-color:var(--axis);border-radius:12px 12px 0 0}
+.bd{overflow-x:auto;background:var(--card);border:1px solid var(--line);border-top:0;border-radius:0 0 12px 12px}
+table{border-collapse:separate;border-spacing:0;table-layout:fixed;width:100%;white-space:nowrap;--nm:250px;--k:1}
+col.c0{width:auto}th,td{text-align:right;padding:7px 10px 7px 4px}td{border-bottom:1px solid var(--line)}tr:last-child td{border-bottom:0}th{padding:0}
+th button{all:unset;box-sizing:border-box;display:block;width:100%;padding:10px 10px 9px 2px;font-size:11.5px;font-weight:600;color:var(--mut);cursor:pointer;text-align:right}
+th button:hover,th.on button{color:var(--fg)}th.on button{font-weight:800}th button:focus-visible{outline:2px solid var(--acc);outline-offset:-2px}
+th:first-child,td:first-child{position:sticky;left:0;z-index:1;text-align:left;background:var(--card);padding-left:12px;overflow:hidden}
+th:first-child{padding-left:0}th:first-child button{text-align:left;padding-left:12px}
+.sc th:first-child,.sc td:first-child{box-shadow:1px 0 0 var(--axis)}
+td a{color:var(--fg);text-decoration:none}td a:hover{text-decoration:underline}
+td:first-child a{display:block;overflow:hidden;text-overflow:ellipsis}td:first-child b{margin-right:8px}
+td small{display:block;color:var(--mut);font-size:11px;overflow:hidden;text-overflow:ellipsis}
+tbody tr:hover td{background:var(--neubg)}
+.u{color:var(--up)}.d{color:var(--dn)}.na,.t{color:var(--mut)}.t{font-size:11.5px}
+.none{padding:22px 14px;color:var(--mut);margin:0}
+#more{display:block;width:100%;margin:8px 0}.nt{font-size:11.5px;line-height:1.75;color:var(--mut);margin:12px 2px}
+@media (max-width:1000px){.bar{grid-template-columns:1fr 1fr}#clr{grid-area:1/2;width:auto}#q{grid-area:1/1}.bar{grid-template-columns:1fr auto}.bar .r{grid-column:1/-1}}
+@media (max-width:760px){header{flex-wrap:nowrap;align-items:center}h1{flex:none;font-size:17px}.meta{flex:1;font-size:11px;line-height:1.35}#th{flex:none;padding:5px 9px;font-size:12px}.lm{display:none}.nmc{grid-template-columns:18px minmax(0,1fr);gap:5px}th button,td{letter-spacing:-.01em}#csv{margin-left:auto}.r{grid-template-columns:1fr 1fr}#add{grid-column:1/-1}.wrap{padding:10px 10px 40px}table{--nm:134px;--k:.82;font-size:12.5px}col.c0{width:134px}.tabs button{padding:9px 11px 8px;font-size:13.5px}
+input,select{font-size:16px}td:first-child b{display:block;margin:0}td:first-child a{font-size:12px}td:first-child,th:first-child button{padding-left:10px}td,th button{padding-right:8px}}
+.tg{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;margin:10px 0 0;padding:2px}.tg::-webkit-scrollbar{display:none}
+.tg button{flex:none;border:1px solid var(--line);border-radius:99px;background:var(--card);padding:6px 13px;cursor:pointer;color:var(--fg2);white-space:nowrap}
+.tg small{color:var(--mut);margin-left:5px}.tg [aria-pressed=true]{background:var(--fg);color:var(--bg);border-color:var(--fg);font-weight:700}.tg [aria-pressed=true] small{color:inherit;opacity:.75}
+.tg .new{border-style:dashed}
+#wl{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin:8px 0 0}#wl .b{padding:5px 11px;font-size:12.5px}#wl .sr{position:relative;flex:0 1 300px}#wl .sr input{width:100%}#wl .warn{color:#fff;background:#b91c24;border-color:#b91c24}
+.sg{position:absolute;z-index:20;left:0;right:0;top:calc(100% + 3px);background:var(--card);border:1px solid var(--axis);border-radius:10px;overflow:hidden;box-shadow:0 8px 24px rgba(0,0,0,.2)}
+.sg button{display:block;width:100%;text-align:left;border:0;background:none;padding:8px 11px;cursor:pointer;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.sg button:hover,.sg button:first-child{background:var(--neubg)}
+#pd{margin:0 0 8px;color:var(--fg2);font-size:12.5px;line-height:1.7;max-width:110ch}
+.nmc{display:grid;grid-template-columns:22px minmax(0,1fr);gap:6px;align-items:center}
+.st{all:unset;cursor:pointer;font-size:16px;line-height:1;text-align:center;color:var(--mut);padding:8px 0}.st.on{color:#c98a00}.st:hover{color:var(--fg)}.st:focus-visible{outline:2px solid var(--acc)}
+dialog{border:1px solid var(--axis);border-radius:14px;background:var(--card);color:var(--fg);padding:16px;width:min(360px,calc(100vw - 32px))}dialog::backdrop{background:rgba(0,0,0,.35)}
+dialog h2{font-size:15px;margin:0 0 10px}dialog label{display:flex;gap:9px;align-items:center;padding:7px 0}dialog label input{width:18px;height:18px;padding:0}
+dialog form{display:flex;gap:6px;margin:10px 0}dialog form input{flex:1;min-width:0}#dc{width:100%}
+#pan{display:block;padding:12px 14px}.pt{display:flex;gap:6px 16px;flex-wrap:wrap;align-items:center;margin:0 0 6px;font-size:12.5px;color:var(--fg2)}.pt label{display:flex;gap:6px;align-items:center}.pt input[type=checkbox]{width:16px;height:16px;margin:0}
+.cd{display:grid;grid-template-columns:minmax(150px,1.3fr) minmax(210px,1fr) minmax(180px,1.6fr) 32px;gap:4px 14px;align-items:center;border-top:1px solid var(--line);padding:8px 0}
+.cd .io{display:flex;gap:6px;align-items:center}#pan .cd input[type=number]{width:84px;padding:5px 8px}.cd .un{color:var(--mut);font-size:12px;white-space:nowrap}
+.cd .x{border:0;background:none;font-size:17px;color:var(--mut);cursor:pointer;padding:4px}.cd .vs{grid-column:2/4;display:flex;gap:5px;flex-wrap:wrap}.cd .vs button{border:1px solid var(--line);border-radius:99px;background:none;padding:3px 10px;font-size:12px;cursor:pointer}.cd .vs [aria-pressed=true]{background:var(--acc);border-color:var(--acc);color:#fff}
+.rs{position:relative;height:42px}.hs{position:absolute;inset:0 8px 15px;display:flex;align-items:flex-end;gap:1px}.hs i{flex:1;background:var(--axis);min-height:1px;border-radius:1px 1px 0 0}.hs i.in{background:var(--acc)}
+#pan .rs input{width:100%}#pan input[type=checkbox]{width:16px}#pan .pk>input{width:100%}td:not(:first-child) small{display:inline;margin-left:2px}.rs input{position:absolute;left:0;right:0;bottom:4px;width:100%;height:20px;margin:0;padding:0;border:0;background:none;-webkit-appearance:none;appearance:none;pointer-events:none}
+.rs input::-webkit-slider-runnable-track{height:3px;background:transparent}.rs input::-moz-range-track{height:3px;background:transparent}.rs:after{content:"";position:absolute;left:8px;right:8px;bottom:12px;height:3px;background:var(--line);z-index:-1}.rs{z-index:0}
+.rs input::-webkit-slider-thumb{-webkit-appearance:none;pointer-events:auto;width:17px;height:17px;margin-top:-7px;border-radius:50%;background:var(--card);border:2px solid var(--acc);cursor:grab}.rs input::-moz-range-thumb{pointer-events:auto;width:13px;height:13px;border-radius:50%;background:var(--card);border:2px solid var(--acc);cursor:grab}
+.pk{border-top:1px solid var(--line);padding-top:10px}.pk>input{width:100%;max-width:440px}#pl{max-height:300px;overflow:auto;margin-top:8px}#pl details{border-bottom:1px solid var(--line)}#pl summary{cursor:pointer;padding:7px 2px;font-size:13px;color:var(--fg2)}#pl summary small{color:var(--mut);margin-left:6px}#pl div{display:flex;flex-wrap:wrap;gap:5px;padding:2px 0 10px}#pl button{border:1px solid var(--line);border-radius:8px;background:none;padding:4px 9px;font-size:12px;cursor:pointer;text-align:left}#pl button:hover{border-color:var(--acc)}#pl button[disabled]{opacity:.4}
+.tabs .cx{font-weight:700;color:var(--acc)}td.wy{font-size:11.5px;color:var(--fg2);overflow:hidden;text-overflow:ellipsis}tbody tr{cursor:pointer}tbody tr.nd{cursor:default}
+td.key{background:color-mix(in srgb,var(--acc) 8%,transparent)}
+@media (max-width:760px){.cd{grid-template-columns:1fr 32px}.cd .io,.cd .rs,.cd .vs{grid-column:1/-1}.cd .x{grid-area:1/2}#pan .cd input[type=number]{width:40%;flex:1}}
+.dnt{display:inline-flex;align-items:center;gap:7px;vertical-align:middle}.dnt svg{width:42px;height:42px;flex:none}.dnt text{font-size:12px;font-weight:700;fill:var(--fg)}.dnt>span{font-size:11px;line-height:1.35;text-align:left;display:block}.dnt b{display:inline-block;min-width:14px;text-align:right}.dnt i{display:inline-block;width:7px;height:7px;border-radius:2px;margin-right:4px}
+@media (max-width:760px){.dnt{gap:4px}.dnt svg{width:36px;height:36px}.dnt>span{font-size:10.5px}}
+.rk2{display:block;font-size:11px;color:var(--mut);line-height:1.3}th{vertical-align:bottom}th button{line-height:1.35}:root{--neu:#a9a79f}.sh{display:inline-grid;justify-items:end;vertical-align:middle}.sh svg{width:38px;height:25px}.sh span{font-size:11.5px;line-height:1.3}
+#gp{border:1px solid var(--line);border-radius:12px;background:var(--card);padding:12px 14px;margin:0 0 8px}.gx{display:flex;justify-content:space-between;font-size:11.5px;color:var(--mut);margin:0 0 6px;gap:8px}
+.gg{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}.gg button{border:1px solid var(--line);border-radius:10px;background:none;padding:6px 9px;cursor:pointer;display:grid;grid-template-columns:52px 1fr;gap:0 9px;align-items:center;text-align:left;min-width:0}.gg svg{width:52px;height:36px;grid-row:1/3}.gg b{font-size:12.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.gg small{color:var(--mut);font-size:12px}.gg [aria-pressed=true]{border-color:var(--acc);box-shadow:inset 0 0 0 1px var(--acc);background:color-mix(in srgb,var(--acc) 9%,transparent)}.gg button:hover{border-color:var(--acc)}
+.bdg{display:inline-block;font-size:11.5px;border-radius:6px;padding:1px 7px;border:1px solid var(--axis);color:var(--fg2)}.bdg.g0{background:#c8323a;border-color:#c8323a;color:#fff}.bdg.g1{color:var(--up);border-color:var(--up)}.bdg.g3{color:var(--dn);border-color:var(--dn)}.bdg.g4{background:#0f7f63;border-color:#0f7f63;color:#fff}
+td .sv{display:block;font-size:11px;color:var(--mut);line-height:1.3}td.ev{font-size:11.5px;color:var(--fg2);overflow:hidden;text-overflow:ellipsis}
+.dist{display:inline-flex;align-items:center;gap:8px}.dist i{display:inline-flex;height:10px;width:200px;border-radius:5px;overflow:hidden}.dist i u{display:block}
+.nav{position:relative}.nav summary{list-style:none}.nav summary::-webkit-details-marker{display:none}.nav>div{position:absolute;right:0;top:calc(100% + 4px);z-index:30;background:var(--card);border:1px solid var(--axis);border-radius:12px;padding:6px;display:grid;grid-template-columns:1fr 1fr;width:320px;max-width:calc(100vw - 20px);box-shadow:0 8px 24px rgba(0,0,0,.2)}.nav a{padding:9px 11px;border-radius:8px;color:var(--fg);text-decoration:none}.nav a:hover{background:var(--neubg)}#th{margin-left:0}.nav{margin-left:auto}
+tbody tr.sel td{background:color-mix(in srgb,var(--acc) 13%,var(--card))}
+#sp{position:fixed;z-index:25;background:var(--card);border:1px solid var(--axis);overflow:auto;right:0;top:0;bottom:0;width:330px;padding:14px 16px;border-width:0 0 0 1px}
+#sp h2{font-size:16px;margin:0;line-height:1.35}#sp h2 small{color:var(--mut);font-weight:400;font-size:12px;display:block}
+.sph{display:flex;gap:6px;align-items:center;margin:0 0 10px}.sph span{margin:0 auto 0 4px;color:var(--mut);font-size:12px}.sph .b{padding:5px 11px;min-height:34px}
+.spp{font-size:20px;font-weight:700;margin:6px 0 10px}.spp span{font-size:14px;font-weight:400}
+.spm{display:grid;gap:7px}.spm a,.spm button{display:block;text-align:center;text-decoration:none;border:1px solid var(--axis);border-radius:10px;padding:10px;background:none;color:var(--fg);cursor:pointer;font-size:14px}.spm a:first-child{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:700;grid-column:1/-1}.spm{grid-template-columns:1fr 1fr}
+#sp h3{font-size:12px;color:var(--mut);margin:16px 0 6px;font-weight:600}.spj{display:grid;grid-template-columns:1fr 1fr;gap:6px}.spj a,.spj button{border:1px solid var(--line);border-radius:8px;padding:8px 10px;color:var(--fg);text-decoration:none;font-size:13px;background:none;text-align:left;cursor:pointer}.spj a:hover,.spj button:hover,.spm a:hover,.spm button:hover{border-color:var(--acc)}
+.spk{display:grid;grid-template-columns:auto 1fr;gap:3px 12px;font-size:12.5px;margin:12px 0 0}.spk dt{color:var(--mut)}.spk dd{margin:0;text-align:right}
+@media (min-width:1101px){body.pn .wrap{margin-right:330px;max-width:none}body.pn .bar{grid-template-columns:1fr auto}body.pn .bar .r{grid-column:1/-1}body.pn #q{grid-area:1/1}body.pn #clr{grid-area:1/2;width:auto}}
+@media (max-width:1100px){#sp{top:auto;left:0;right:0;width:auto;max-height:78vh;border-width:1px 0 0;border-radius:16px 16px 0 0;box-shadow:0 -8px 28px rgba(0,0,0,.25);padding-bottom:26px}body.pn{padding-bottom:60vh}}
+@media (max-width:760px){.gg{gap:4px}.gg button{grid-template-columns:1fr;padding:5px 4px;text-align:center;justify-items:center}.gg svg{grid-row:auto;width:42px;height:28px}.gg b{font-size:10px;max-width:100%}.gg small{font-size:11px}#gp{padding:9px 8px}.r #shb{grid-column:auto}.r #add{grid-column:auto!important}.dist i{width:120px}#sp .b{min-height:40px}}
+/* 右上の共通の明暗スイッチ（z-index 60）より手前に、銘柄パネルと銘柄詳細を出す */
+#sp{z-index:70}#xhost{position:relative;z-index:200}
+body.ld :is(#fp,#fr,#add,#ab,#tc,[data-t=sec],[data-p=d]){pointer-events:none;opacity:.45}
+</style></head><body><div class="wrap">
+<header><h1><a href="__TOP__" aria-label="トップへ">‹</a>銘柄一覧</h1><span class="meta"><span class="lm">__MKT__ __N__銘柄・金額は</span>__CUR__・__DAY__ 終値</span><details class="nav" id="nav"><summary class="b">ほかのページ ▾</summary><div></div></details><button class="b" id="theme" type="button">明暗</button></header>
+<div class="tg" id="tg" role="group" aria-label="対象の銘柄"></div><div id="wl" hidden></div><div class="bar"><input id="q" type="search" placeholder="__PH__" aria-label="検索" autocomplete="off">
+<div class="r"><select id="fm" aria-label="市場"></select><select id="fs" aria-label="業種"></select>
+<select id="fp" aria-label="既成の条件"></select><select id="fr" aria-label="ランキング"></select><button class="b" id="shb" type="button" aria-expanded="false">チャート形状 ▼</button><button class="b" id="add" type="button" aria-expanded="false">条件</button></div><button class="b" id="clr" type="button">クリア</button></div>
+<div id="gp" hidden><div class="gx"><span>← 伸び悩み・天井型</span><span>上段ほど上昇、下段ほど下落（直近60営業日）。いくつでも選べます</span><span>加速・底打ち型 →</span></div><div class="gg" id="gg"></div></div><div id="pan" hidden><div class="pt"><span>除く銘柄</span><label><input type="checkbox" data-x="s">決算が古い</label><label><input type="checkbox" data-x="b">データ不整合</label><label><input type="checkbox" data-x="l">赤字</label><label><input type="checkbox" data-x="p"><span id="pmin"></span></label></div><div id="cl"></div><div class="pk"><input id="pq" type="search" placeholder="＋ 条件を追加：項目名で探す（例：RSI・配当・クロス）" aria-label="条件の項目を探す"><div id="pl"></div></div></div>
+<p id="pd" hidden></p><div id="chips"></div>
+<div class="tabs" role="tablist" aria-label="表示する列" id="tabs"></div>
+<div class="cnt" id="cnt" aria-live="polite"></div>
+<div class="hd" id="hd"></div><div class="bd" id="bd"></div><button class="b" id="more" type="button" hidden></button>
+<dialog id="dg" aria-labelledby="dt"><h2 id="dt"></h2><div id="dl"></div><form id="df"><input id="dn" maxlength="40" placeholder="新しいリストの名前" aria-label="新しいリストの名前"><button class="b">作る</button></form><button class="b" id="dc" type="button">閉じる</button></dialog><div id="xhost"></div><aside id="sp" hidden aria-label="銘柄のリンク"></aside><p class="nt"><button class="b" id="ab" type="button" style="padding:4px 11px;font-size:12px;margin-bottom:6px">指標の説明</button><br>銘柄名を押すと分析ダッシュボード、株価を押すとチャート、行のほかの場所を押すと、各ページへのリンクをまとめた銘柄パネルが開きます（↑↓キーで前後の銘柄、Enterで分析ダッシュボード、Escで閉じる）。列名を押すと並べ替え（3回目で時価総額順に戻る）。付箋を替えても、対象・条件・並び順はそのままです。☆ で監視リストに入れられます（この端末のブラウザに保存）。● 印は採用銘柄のリストで、入れ替わると自動で変わります。<br>
+「赤字」は純損益がマイナス、「債務超過」は自己資本がマイナス、「―」はデータが無い項目です。AIの上昇確率は過去の検証で大きな差がつくものではなく、売買の判断を示すものではありません。</p></div>
+<script>/*KW*/</script>
+<script>/*ENG*/</script>
+<script>
+const US=__US__,CUR='__CUR__',PRE=/*PRE*/0,SG=/*SG*/0,NAV=/*NAV*/0,HID=/*HID*/0,AIR=/*AIR*/0,AIG=/*AIG*/0,AIB=/*AIB*/0,TABS=/*TABS*/0,HD=/*HEAD*/0,D=/*COLS*/0,LS=/*LISTS*/0,URL_='__URL__';
+const $=i=>document.getElementById(i),esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const FIX=[['px','株価',86,'px',-1,'直近の終値（__CUR__）。押すとチャート'],['chg','前日比',78,'chg2',-1,'前の営業日の終値からの騰落率']];
+const DEF={};[...FIX,...TABS.flatMap(t=>t[3])].forEach(c=>{if(!DEF[c[0]]||!DEF[c[0]][5])DEF[c[0]]=c;});
+HID.forEach(c=>DEF[c[0]]=c);
+/* シグナルの判定（元の売買シグナルのページと同じ区切り） */
+const lvl=(s,k)=>{if(s==null)return -1;const[a,b,c,d]=SG.lv[k];return s>=a?0:s>=b?1:s>c?2:s>d?3:4;},LVN={t:SG.n,f:SG.n,tr:SG.tr,os:SG.os};
+function overall(i){const d=(s,k)=>{const x=lvl(s,k);return x<0?null:x<=1?1:x>=3?-1:0;},t=d(D.ts[i],'t'),f=d(D.fd[i],'f');if(t==null&&f==null)return null;if(f==null)return t>0?['やや良好',1]:t<0?['注意',3]:['中立',2];const a=(t||0)+f;return a===2?['買い候補',0]:a===1?['やや良好',1]:a===-2?['避ける',4]:a===-1?['注意',3]:t&&f?['様子見',2]:['中立',2];}
+for(let i=0;i<HD.length;i++){D.ov[i]=D.ts[i]==null&&D.fd[i]==null?null:(D.ts[i]||0)+(D.fd[i]||0);D.pb[i]=D.tt[i]==null||D.to[i]==null?null:D.tt[i]+D.to[i];}
+/* 形の絵（チャート形状検索と同じ描き方） */
+const ARW={};function arrow(n){if(ARW[n])return ARW[n];const r=Math.floor(n/5),k=n%5,s=[1.4,.8,0,-.8,-1.4][r],q=(r===0||r===4?[-.7,-.35,0,.35,.7]:[-1,-.5,0,.5,1])[k],W=62,H=44,P=5,f=x=>s*x+q*x*x,ys=[];for(let i=0;i<=40;i++)ys.push(f(-1+i/20));
+ const a=Math.min(...ys),b=Math.max(...ys),m=(a+b)/2,h=Math.max(b-a,1.6)/2,X=x=>P+(x+1)/2*(W-2*P-4),Y=v=>P+(m+h-v)/(2*h)*(H-2*P);let p=ys.map((v,i)=>[X(-1+i/20),Y(v)]);if(k===2){p=[];for(let i=0;i<=8;i++){const x=-1+i/4;p.push([X(x),Y(f(x)+(i%2?-.3:.3)*(s<0?-1:1)*(i&&i<8?1:0))]);}}
+ const[x1,y1]=p[p.length-1],[x0,y0]=p[p.length-(k===2?2:3)],g=Math.atan2(y1-y0,x1-x0),e=d=>`${(x1-8*Math.cos(g+d)).toFixed(1)},${(y1-8*Math.sin(g+d)).toFixed(1)}`,st=`fill="none" stroke="${r<2?'var(--up)':r>2?'var(--dn)':'var(--fg)'}" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"`;
+ return ARW[n]=`<svg viewBox="0 0 ${W} ${H}" aria-hidden="true"><path d="M${p.map(c=>c[0].toFixed(1)+','+c[1].toFixed(1)).join('L')}" ${st}/><path d="M${e(-.5)}L${x1.toFixed(1)},${y1.toFixed(1)}L${e(.5)}" ${st}/></svg>`;}
+const HZ={1:'翌営業日',5:'1週間',20:'1か月',60:'3か月'},AF={p:[0,'上昇確率','pct',-1],r:[1,'機械学習の順位','rk',1],t:[2,'時系列AI 確率','pct',-1],u:[3,'時系列AIの順位','rk',1],a:[4,'80%の幅 下','chg1',-1],z:[5,'80%の幅 上','chg1',-1],w:[8,'根拠（機械学習）','why',0]},HI={1:0,5:1,20:2,60:3};
+for(const h in HZ)for(const f in AF){const k=`ai:${h}:${f}`,a=AF[f];if(!DEF[k])DEF[k]=[k,f==='w'?a[1]:`${HZ[h]} ${a[1]}`,f==='w'?330:f==='u'?168:150,a[2],a[3],HZ[h]+'先の'+a[1]];}
+/* スクリーニングの全項目（x:項目名）。中身は別ファイル（list_x.js）で、表を出した後に読む */
+let E=null,XR=[],ORD=[];/* ORD＝同点のときの順（総合評価の順） */function eng(){if(E)return E;E=ENG(window.LISTX,URL_);$('xhost').dataset.theme=dark()?'dark':'light';const m={};E.S.forEach(r=>m[String(r[E.ix['コード']])]=r);XR=HD.map(h=>m[h[0]]||null);E.S.forEach((r,n)=>r._n=n);ORD=XR.map(r=>r?r._n:null);return E;}
+const dark=()=>{const a=document.documentElement.getAttribute('data-theme');return a?a==='dark':matchMedia('(prefers-color-scheme:dark)').matches;};
+const RAW=k=>k.slice(2);
+function def(k){if(DEF[k])return DEF[k];if(k.startsWith('x:')){const e=eng(),n=RAW(k),l=n==='予想PER'?n:n==='PER(時価総額ベース)'?'PER(時価総額)':e.short(n).replace(/（.*$/,''),low=/PER|PBR|PSR|EV\/EBITDA|PEG|PCFR|P\/FCF|日数/.test(n);return DEF[k]=[k,l,Math.max(/\((株|百万円)\)$/.test(n)?142:/\(円\)$/.test(n)?112:n==='新値3本足'?150:84,Math.min(170,l.length*12+20)),'x',low?1:-1,e.label(n)];}return [k,k,90,'txt',-1,''];}
+const POS={per:1,fper:1,pbr:1,psr:1,ev:1},TXT={shp:1,inz:1,evt:1,inm:1,kb:1,rg:1,jj:1,ed:1,fy:1,jd:1},KEY=US?'usListing2':'jpListing2',STEP=200;
+const UNIT={mc:'億'+CUR,mcn:'億'+CUR,usd:CUR,px:CUR,yen2:'円',int:'株',per:'倍',pbr:'倍',psr:'倍',x1:'',x2:'倍',man:'人',rk:'位',of9:'点',of5:'点',of4:'回',sig:'点'};
+const unit=k=>{if(k.startsWith('x:')){const m=eng().METRIC[RAW(k)];return m?m[2]:'';}const t=def(k)[3];return k==='sd'?'日':k==='ev'?'倍':t in UNIT?UNIT[t]:/^(pct|chg|aip)/.test(t)?'%':'';};
+let st={t:'base',l:'',m:'',s:'',g:[],p:'',r:'',x:{},o:['mc',-1],c:[]},lim=STEP;
+const nf=(v,d)=>v.toLocaleString('ja-JP',{minimumFractionDigits:d,maximumFractionDigits:d}).replace('-','−');
+const NA='<span class="na">―</span>',T=s=>`<span class="t">${s}</span>`,col=(v,s)=>`<span class="${v>0?'u':v<0?'d':''}">${v>0?'+':''}${s}</span>`;
+const sgc=(v,k)=>{const l=lvl(v,k);return `<span class="${k==='os'?'':l<=1?'u':l>=3?'d':''}">${LVN[k][l].replace('トレンド','')}</span><span class="sv">${v>0?'+':''}${nf(v,0)}</span>`;};
+/* 投資判断の人数の円グラフ：買い＝上昇色・中立＝灰・売り＝下落色 */
+function donut(a){const n=a[0]+a[1]+a[2],C=2*Math.PI*15,W=['買い','中立','売り'],K=['var(--up)','var(--neu)','var(--dn)'];let o=0;
+ return `<span class="dnt" role="img" aria-label="${a.map((v,i)=>`${W[i]}${v}人`).join('、')}"><svg viewBox="0 0 40 40">${a.map((v,i)=>{if(!v)return '';const l=v/n*C,s=`<circle cx="20" cy="20" r="15" fill="none" stroke-width="6" style="stroke:${K[i]}" stroke-dasharray="${l.toFixed(2)} ${(C-l).toFixed(2)}" stroke-dashoffset="${(-o).toFixed(2)}" transform="rotate(-90 20 20)"/>`;o+=l;return s;}).join('')}<text x="20" y="24.3" text-anchor="middle">${n}</text></svg><span>${a.map((v,i)=>`<i style="background:${K[i]}"></i>${W[i]} <b>${v}</b>`).join('<br>')}</span></span>`;}
+function money(v){const a=Math.abs(v);return a>=10000?nf(v/10000,a>=100000?1:2)+'兆':a<1?nf(v*100,a<.1?(a<.001&&a?2:1):0)+'百万':nf(v,a<10?1:0)+'億';}
+function cell(t,v){if(v==null)return NA;switch(t){
+ case'px':return US?nf(v,v<1?4:v>=1e4?0:2):nf(v,v%1?1:0);case'usd':return nf(v,Math.abs(v)>=1e4?0:2);case'yen2':return nf(v,2);case'int':return nf(v,0);
+ case'mc':return money(v);case'mcn':return v<0?`<span class="d">${money(v)}</span>`:money(v);
+ case'per':return v<=0?T('赤字'):nf(v,v>=1000?0:1);case'pbr':return v<=0?T('債務超過'):nf(v,v>=100?0:2);case'psr':return v<0?NA:nf(v,v>=100?0:2);
+ case'chg0':case'chg1':case'chg2':return Math.abs(v)>=1000?col(v,(v<0?'−':'')+'1000%超'):col(v,nf(v,+t[3])+'%');
+ case'pct':case'pct0':case'pct2':return Math.abs(v)>=1000?(v<0?'−':'')+'1,000%超':nf(v,t==='pct'?1:+t[3])+'%';
+ case'x1':return v<=0?NA:nf(v,1);case'x2':return nf(v,2)+'倍';case'n0':return nf(v,0);case'sig':return col(v,nf(v,0));case'tone':return col(v,nf(v,2));
+ case'of9':return v+T(' /9');case'of5':return v+T(' /5');case'dn':return donut(v);case'shp':return `<span class="sh">${arrow(v)}<span>${SG.pn[v]}</span></span>`;case'sgt':return sgc(v,'t');case'sgr':return sgc(v,'tr');case'sgo':return sgc(v,'os');case'sgf':return sgc(v,'f');case'inm':return `<span class="bdg ${/IN可/.test(v)?'g1':/押し目/.test(v)?'':'g3'}">${v.replace('現値付近で','')}</span>`;case'rng':{const f=x=>US&&x>=1000?nf(x,0):cell('px',x);return v.length>1?f(v[0])+'〜'+f(v[1]):f(v[0])+T(' 超え');}case'evt':return esc(v);case'of4':return v+T(' /4');case'n0s':return col(v,nf(v,0));case'tone2':return v?`<span class="${v<0?'u':'d'}">${v>0?'+':''}${nf(v,2)}</span>`:'0';case'why':return v.map(j=>`<span class="${j>0?'u':'d'}">${j>0?'＋':'−'}</span>${AIG[Math.abs(j)-1]}`).join('　');case'man':return v+T('人');case'rk':return nf(v,0)+T('位');
+ case'rate':return nf(v,1)+T(' '+(v<1.5?'強い買い':v<2.5?'買い':v<3.5?'中立':v<4.5?'売り':'強い売り'));
+ case'date':return (v.endsWith('*')?T('予 '):'')+(+v.slice(5,7))+'/'+(+v.slice(8,10));case'md':return (+v.slice(5,7))+'/'+(+v.slice(8,10));case'ym':return v.slice(0,4)+'/'+(+v.slice(5,7));
+ default:return esc(v);}}
+const ROW={};HD.forEach((h,i)=>ROW[h[0]]=i);const IXN={};LS.forEach(l=>IXN[l[0]]=l);
+KW.lists();KW.sync(Object.fromEntries(LS.map(l=>[l[0],{c:l[2].map(i=>HD[i][0])}])));
+const cur=()=>KW.lists().find(l=>'w:'+l.id===st.l);
+function members(){if(!st.l)return null;if(st.l==='adr')return IXN.adr&&IXN.adr[2];const l=cur();return l?l.c.map(c=>ROW[c]).filter(i=>i!=null):null;}
+let ren=false;
+function drawTg(){const b=(v,t,n,x)=>`<button type="button" data-l="${esc(v)}" aria-pressed="${st.l===v}">${x?'● ':''}${esc(t)}<small>${n.toLocaleString()}</small></button>`;
+ const L=KW.lists();$('tg').innerHTML=b('','全銘柄',HD.length)+L.filter(l=>!l.ix).map(l=>b('w:'+l.id,l.t,l.c.length)).join('')+`<button type="button" class="new" data-new="1">＋ リストを作る</button>`+L.filter(l=>l.ix).map(l=>b('w:'+l.id,l.t,l.c.length,1)).join('')+(IXN.adr?b('adr',IXN.adr[1],IXN.adr[2].length,1):'');
+ const l=cur();$('wl').hidden=!l;if(l)$('wl').innerHTML=(l.ix?'':`<span class="sr"><input id="wa" placeholder="このリストに銘柄を追加" aria-label="銘柄を追加" autocomplete="off"><span class="sg" id="ws" hidden></span></span>`)+(ren?`<input id="wr" maxlength="40" aria-label="リストの名前" value="${esc(l.t)}"><button class="b" data-a="ok">決定</button>`:`<button class="b" data-a="ren">名前を変更</button>`)+`<button class="b" data-a="up" aria-label="左へ移動">←</button><button class="b" data-a="dn" aria-label="右へ移動">→</button><button class="b" data-a="del">リストを削除</button>`;}
+const oh=(v,t,n)=>`<option value="${esc(v)}">${esc(t)}（${n.toLocaleString()}）</option>`;
+function opts(e,l,i,first){const c={};HD.forEach(h=>c[h[i]]=(c[h[i]]||0)+1);const r=k=>k==='―'?9999:first.includes(k)?first.indexOf(k):99;
+ e.innerHTML=`<option value="">${l}：すべて</option>`+Object.keys(c).sort((a,b)=>r(a)-r(b)||a.localeCompare(b,'ja')).map(k=>oh(k,k,c[k])).join('');}
+opts($('fm'),'市場',2,US?['NYSE','NASDAQ','NYSE American']:['プライム','スタンダード','グロース']);opts($('fs'),'業種',3,[]);
+$('tabs').innerHTML=TABS.map(t=>`<button type="button" role="tab" data-t="${t[0]}" title="${t[2]}">${t[1]}</button>`).join('');
+function condCols(){const R=rank(),k=[];if(R)k.push(R.k,...R.ctx);st.c.forEach(c=>k.push(c[0]));if(!DEF[st.o[0]]&&st.o[0].startsWith('x:')||st.o[0].startsWith('ai:'))k.push(st.o[0]);return [...new Set(k)].filter(x=>!['px','chg','x:株価','x:前日比(%)'].includes(x)).map(def);}
+const cols=()=>[...FIX,...(st.t==='cond'?condCols():(TABS.find(t=>t[0]===st.t)||TABS[0])[3])];
+function raw(k,i){if(D[k])return D[k][i];
+ if(k.startsWith('ai:')){const p=k.split(':'),a=AIR[i];if(!a)return null;const h=a[HI[p[1]]],v=h&&h[AF[p[2]][0]];if(v==null)return null;return p[2]==='p'||p[2]==='t'?Math.round(v*1000)/10:p[2]==='a'||p[2]==='z'?Math.round((Math.exp(v)-1)*1000)/10:v;}
+ eng();const r=XR[i],v=r?r[E.ix[RAW(k)]]:null;return v===''||v==null||typeof v==='number'&&!isFinite(v)?null:v===true?1:v===false?0:v;}
+const val=(k,i)=>{let v=raw(k,i);if(k==='dn'&&v)v=v[0]+v[1]+v[2];if(k==='shp')return D.shu[i];if(k==='inz'&&v)v=v[0];return v==null||POS[k]&&v<=0?null:v;};
+function tdv(c,i){if(c[0]==='ov'){const o=overall(i);return o?`<span class="bdg g${o[1]}">${o[0]}</span>`:NA;}if(c[0]==='px')return `<a href="${URL_}${encodeURIComponent(HD[i][0])}.html">${cell(c[3],D.px[i])}</a>`;const v=raw(c[0],i);
+ if(c[3]==='aip'){if(v==null)return NA;const k=raw(c[0].replace(/p$/,'r').replace(/t$/,'u'),i);return `<span class="${v>=52.5?'u':v<=47.5?'d':''}">${nf(v,1)}%</span><span class="rk2">${k==null?'順位なし':nf(k,0)+'位'}</span>`;}
+ if(c[3]!=='x')return cell(c[3],v);const n=RAW(c[0]),h=E.fmt(n,v);return typeof v==='number'&&/騰落|前日比|寄付比|乖離|対市場|成長率|増益|増収|修正率|サプライズ|CAGR/.test(n)&&v?`<span class="${v>0?'u':'d'}">${v>0?'+':''}${h}</span>`:h;}
+/* ---- ランキング ---- */
+let RK=null;function ranks(){if(RK)return RK;const e=eng(),any=k=>XR.some(r=>r&&typeof r[e.ix[k]]==='number');
+ const rule=x=>i=>{const v=raw('x:'+x.k,i);if(x.op==='range')return x.c==='FLT_PRICE_MIN'&&!st.x.p||typeof v==='number'&&(x.lo==null||v>=x.lo)&&(x.hi==null||v<=x.hi);if(x.op==='=')return String(v)===String(x.v);return typeof v==='number'&&(x.op==='>'?v>x.v:x.op==='>='?v>=x.v:x.op==='<'?v<x.v:v<=x.v);};
+ RK=e.RANKS.filter(r=>r.ok&&e.ix[r.key]!=null&&any(r.key)).map(r=>{const f=r.rules.map(rule),q=r.rules.filter(x=>x.c!=='FLT_PRICE_MIN').map(x=>x.op==='='?`${e.TNAME[x.k]||x.k}が「${x.v}」`:`${e.TNAME[x.k]||x.k}${x.op}${x.v}`);
+  return{id:r.id,g:r.g,n:r.name.replace(/上位/,''),k:'x:'+r.key,d:r.asc?1:-1,top:r.n,ok:i=>f.every(g=>g(i)),ctx:(e.RCTX[r.id]||e.RCTX[r.g]||[]).filter(k=>k!=='株価'&&k!=='前日比(%)'&&k!==r.key&&e.ix[k]!=null&&any(k)).map(k=>'x:'+k),note:`${r.asc?'小さい':'大きい'}順に上位${r.n}件。${q.length?'対象：'+q.join('、')+'。':''}${r.note||''}`};}).filter(r=>HD.some((_,i)=>raw(r.k,i)!=null&&r.ok(i)));
+ const isB=(v,k)=>{const x=lvl(v,k);return x===0||x===1;},isS=(v,k)=>lvl(v,k)>=3,sx=['ov','ts','tt','to','fd','inm','inz','stp','t1','rr','evt'],sg=(id,n,k,d,ok,note)=>({id:'sig:'+id,g:'売買シグナル',n,k,d,ok,note,nox:1,ctx:sx.filter(c=>c!==k)});
+ RK.push(sg('ov','総合で良好','ov',-1,i=>{const o=overall(i);return o&&o[1]<=1;},'テクニカルとファンダを合わせた総合判定が「買い候補」「やや良好」。2つの合計が高い順。'),sg('av','総合で避ける','ov',1,i=>{const o=overall(i);return o&&o[1]>=3;},'総合判定が「避ける」「注意」。過去の検証で最も差が出たのはこちら側。'),
+  sg('dip','上昇トレンドの押し目','pb',-1,i=>isB(D.tt[i],'tr')&&D.to[i]>=0,'トレンド系が20以上で、オシレーター系が0以上（中心より売られた側まで調整）。'),sg('in','INゾーン到達','rr',-1,i=>/IN可/.test(D.inm[i]||'')&&isB(D.tt[i],'tr'),'上昇トレンドで、株価がINの目安に入っている銘柄。損益の比が大きい順。'),
+  sg('os','売られすぎ','to',-1,i=>isB(D.to[i],'os'),'RSI・ボリンジャーが売られすぎ以上。'),sg('ob','買われすぎ','to',1,i=>isS(D.to[i],'os'),'RSI・ボリンジャーが買われすぎ以上。'),
+  sg('fd','ファンダ良好・株価軟調','fd',-1,i=>isB(D.fd[i],'f')&&isS(D.ts[i],'t'),'ファンダがやや良好以上で、テクニカルが弱い以下。過去の検証ではテクニカル下位は負けやすい。'),sg('gc','ゴールデンクロス','ts',-1,i=>/ゴールデン/.test(D.evt[i]||''),'10日以内に25日線と75日線のゴールデンクロスが出た銘柄。'));
+ const ep=i=>D.ep[i]!=null&&D.ep[i]>=(US?.2:10),e0=`今期EPS予想 ${US?'0.2ドル':'10円'}以上`,cx=['dn','rt','tg','up','er','ge','sp','bt'].concat(US?['ud']:[]);
+ const an=(id,n,k,d,ok,note,x)=>({id:'an:'+id,g:'アナリスト予想',n,k,d,ok,note,an:1,ctx:(x||[]).concat(cx).filter(c=>c!==k)});
+ RK.push(an('cnt','アナリスト注目度','an',-1,i=>1,'担当するアナリストの人数が多い順。'),an('up','上昇余地が大きい','up',-1,i=>1,'目標株価の平均がいまの株価より高い順。200%を超える銘柄は目標が古いとみて除いています。'),
+  an('dn','株価が目標を超えた','up',1,i=>D.up[i]<0,'目標株価の平均より株価が高い順。'),an('lo','弱気な目標より安い','lo',-1,i=>D.lo[i]>0&&D.up[i]!=null,'いちばん低い目標株価よりも株価が安い順。'),
+  an('rec','投資判断が強い','rt',1,i=>1,'平均点（1 強い買い〜5 強い売り）が小さい順。'),an('recw','投資判断が弱い','rt',-1,i=>1,'平均点が大きい順。'),an('reci','投資判断が改善','rtc',1,i=>D.rtc[i]<0,'3か月前より強気に傾いた順。'),
+  an('rvu','EPS予想の上方修正','er',-1,i=>D.er[i]>0&&ep(i),`今期EPSの平均予想が30日前から上がった順（${e0}）。`),an('rvd','EPS予想の下方修正','er',1,i=>D.er[i]<0,'今期EPSの平均予想が30日前から下がった順。'),
+  an('ge','来期の利益成長','ge',-1,ep,`来期EPS予想の伸びが大きい順（${e0}）。`),an('gs','来期の売上成長','gs',-1,i=>1,'来期売上高予想の伸びが大きい順。',['gs']),an('sp','決算サプライズ','sp',-1,i=>D.bt[i]===4&&ep(i),`直近4四半期とも予想を上回った銘柄（${e0}）。`));
+ if(US)RK.push(an('ug','格上げが多い','ug',-1,i=>D.ug[i]>0,'直近90日の格上げから格下げを引いた数が多い順。'));
+ const liq=AIR.filter(a=>a&&a[2]&&a[2][1]!=null).length*.2,pc=v=>nf(v*100,1);
+ for(const h in HZ){const k=f=>`ai:${h}:${f}`,b=AIB[h],q=b?`過去の検証で上位1割が銘柄の真ん中を上回った割合：機械学習 ${pc(b[0])}%・時系列AI ${pc(b[1])}%。`:'',x=['p','t','a','z'].map(k).concat('rf',k('w')),o=(id,n,s,ok,m)=>({id:`ai:${id}${h}`,g:'AI予想（売買が十分な銘柄）',n:`${HZ[h]}先・${n}`,k:s,d:1,ok,ctx:x.filter(c=>c!==s),note:m+q});
+  RK.push(o('m','機械学習の順位',k('r'),i=>1,''),o('t','時系列AIの順位',k('u'),i=>1,''),o('b','両方で上位2割',k('r'),i=>raw(k('r'),i)<=liq&&raw(k('u'),i)!=null&&raw(k('u'),i)<=liq,'機械学習・時系列AIの両方で上位2割。'),o('f','参考材料も追い風',k('r'),i=>D.rf[i]>=3,'参考材料の追い風が向かい風より3つ以上多い銘柄。'));}
+ return RK;}
+const rank=()=>st.r?ranks().find(r=>r.id===st.r):null;
+const EXN={s:'決算が古い',b:'データ不整合',l:'赤字'};let PMIN=100;
+function exOk(i){const x=st.x;if(!(x.s||x.b||x.l))return true;const r=XR[i];if(!r)return true;return !(x.s&&r[E.ix['決算が古い']]||x.b&&E.ix['データ不整合']!=null&&r[E.ix['データ不整合']]||x.l&&r[E.ix['赤字']]);}
+/* ---- 既成の条件 ---- */
+const PSORT={'論文スコア':/論文/,'横ばい上放れ':/^成長ブレイク/,'業績予想修正率(%)':/^上方修正/,'決算サプライズ(%)':/^決算サプライズ/,'累計営業増益率(%)':/^直近の好決算/,'RSI(14)(%)':/^売られすぎ/,'対市場超過(20日)(%pt)':/^市場より強い/};
+function fillX(){const e=eng(),has=k=>e.ix[k]!=null&&XR.some(r=>r&&r[e.ix[k]]!=null),P=Object.keys(e.PRESETS).filter(n=>e.PRESETS[n].every(c=>has(c[0])));
+ $('fp').innerHTML='<option value="">既成の条件：なし</option><optgroup label="範囲を変えられる条件">'+P.map(n=>`<option value="p:${esc(n)}">${esc(n)}</option>`).join('')+'</optgroup>'+(PRE.length?'<optgroup label="毎日の計算結果">'+PRE.map(p=>oh('s:'+p[0],p[0],p[2].length)).join('')+'</optgroup>':'');
+ const G=[...new Set(ranks().map(r=>r.g))];$('fr').innerHTML='<option value="">ランキング：なし</option>'+G.map(g=>`<optgroup label="${esc(g)}">${RK.filter(r=>r.g===g).map(r=>`<option value="${r.id}">${esc(r.n)}</option>`).join('')}</optgroup>`).join('');
+ const pr=e.RANKS.flatMap(r=>r.rules||[]).find(x=>x.c==='FLT_PRICE_MIN');PMIN=pr&&pr.lo!=null?pr.lo:100;$('pmin').textContent=`株価${PMIN}${CUR}未満（ランキング）`;
+ $('fp').value=st.p;$('fr').value=st.r;drawPick();}
+
+function save(){try{localStorage.setItem(KEY,JSON.stringify(st));}catch(e){}}
+let POSN=null,TOTAL=0,SEL=null,LIST=[];
+function pick(ng){const G=!ng&&st.g.length?new Set(st.g):null;if(st.x.s||st.x.b||st.x.l)eng();const q=$('q').value.trim().toLowerCase(),M=members(),S=M&&new Set(M),pr=PRE.find(p=>'s:'+p[0]===st.p),R=rank(),X=st.x.s||st.x.b||st.x.l,W=pr&&new Set(pr[2]),[k,d]=st.o;let r=[];
+ for(let i=0;i<HD.length;i++){const h=HD[i];if(S&&!S.has(i)||W&&!W.has(i)||st.m&&h[2]!==st.m||st.s&&h[3]!==st.s||q&&!h[0].toLowerCase().startsWith(q)&&!h[1].toLowerCase().includes(q))continue;
+  if(X&&!exOk(i)||G&&!G.has(D.shp[i]))continue;if(st.c.every(([c,a,b])=>{const v=c.startsWith('x:')?raw(c,i):val(c,i);if(Array.isArray(a))return !a.length||v!=null&&a.includes(String(v));return v!=null&&(a==null||v>=a)&&(b==null||v<=b);})&&(!R||raw(R.k,i)!=null&&R.ok(i)))r.push(i);}
+ POSN=null;if(R){if(R.top!==undefined||1){const tie=R.an?(a,b)=>D.an[b]-D.an[a]:R.id.includes(':')?()=>0:(a,b)=>(ORD[a]??1e9)-(ORD[b]??1e9);r.sort((a,b)=>R.d*(raw(R.k,a)-raw(R.k,b))||tie(a,b)||a-b);TOTAL=r.length;if(R.top)r=r.slice(0,R.top);}POSN=new Map(r.map((i,n)=>[i,n+1]));if(k===R.k&&d===R.d)return r;}
+ if(k==='add'){const o=new Map((M||[]).map((i,n)=>[i,n]));return r.sort((a,b)=>d*((o.get(a)??a)-(o.get(b)??b)));}
+ if(k==='code')return d<0?r.reverse():r;
+ return r.sort((a,b)=>{const x=val(k,a),y=val(k,b);return x==null?(y==null?a-b:1):y==null?-1:x<y?-d:x>y?d:a-b;});}
+function draw(){document.body.classList.toggle('pn',SEL!=null);const hc=condCols().length>0;if(st.t==='cond'&&!hc)st.t='base';const C=cols(),r=LIST=pick(),v=r.slice(0,lim),[k,d]=st.o,w=C.reduce((a,c)=>a+c[2],0),X=$('bd').scrollLeft;
+ drawTg();$('fp').value=st.p;$('fr').value=st.r;{const p=PRE.find(p=>'s:'+p[0]===st.p),R=rank(),s=[p&&p[1],R&&`${R.n}：${R.note}`].filter(Boolean).join('　');$('pd').hidden=!s;$('pd').textContent=s;}$('fm').value=st.m;$('fs').value=st.s;
+ $('tabs').querySelectorAll('button').forEach(b=>b.setAttribute('aria-selected',b.dataset.t===st.t));
+ if(!$('tc')){$('tabs').insertAdjacentHTML('beforeend','<button type="button" role="tab" data-t="cond" id="tc" class="cx" title="選んだ条件・ランキングの項目">条件・順位</button><button type="button" role="tab" data-t="sec" title="業種ごとの中央値">業種別</button>');$('tabs').querySelectorAll('[data-t=cond],[data-t=sec]').forEach(b=>b.setAttribute('aria-selected',b.dataset.t===st.t));}$('tc').hidden=!hc;$('add').textContent=`条件${st.c.length?`（${st.c.length}）`:''} ${$('pan').hidden?'▼':'▲'}`;$('pan').querySelectorAll('[data-x]').forEach(e=>e.checked=!!st.x[e.dataset.x]);
+ drawG();
+ $('chips').innerHTML=st.g.map(j=>`<button type="button" data-g="${j}">形：${SG.pn[j]} ×</button>`).join('')+Object.keys(EXN).filter(k=>st.x[k]).map(k=>`<button type="button" data-x="${k}">${EXN[k]}銘柄を除く ×</button>`).join('')+(st.x.p&&st.r&&!st.r.includes(':')?`<button type="button" data-x="p">株価${PMIN}${CUR}未満を除く ×</button>`:'')+st.c.map(([c,a,b],i)=>`<button type="button" data-i="${i}" aria-label="条件を外す">${esc(def(c)[1])} ${Array.isArray(a)?esc(a.map(v=>E&&enumv(c,v)).join('・')||'指定なし'):a==null?'':a.toLocaleString()+unit(c)+(b==null?'以上':'')}${!Array.isArray(a)&&a!=null&&b!=null?'〜':''}${b==null||Array.isArray(a)?'':b.toLocaleString()+unit(c)+(a==null?'以下':'')} ×</button>`).join('');
+ const on=k==='add'?'リストに入れた順':k==='code'?'コード順':`${def(k)[1]}の${TXT[k]?(d<0?'新しい・後ろの':'早い・前の'):d<0?'大きい':'小さい'}順`;
+ $('cnt').innerHTML=`<span><b>${r.length.toLocaleString()}</b>銘柄${r.length>v.length?`<span class="lm">（${v.length}件を表示）</span>`:''}</span><span>並び：${on}</span>${r.length?'<button class="b" id="csv" type="button" style="padding:1px 9px;font-size:12px">CSVに保存</button>':''}`;
+ if(st.t==='sig'&&r.length){const n=[0,0,0,0,0];r.forEach(i=>{const l=lvl(D.ts[i],'t');if(l>=0)n[l]++;});const s=n.reduce((a,b)=>a+b,0),K=['#c8323a','#efa3a7','#a9a79f','#9fd6c4','#0f7f63'];if(s)$('cnt').insertAdjacentHTML('beforeend',`<span class="dist" title="${n.map((x,j)=>`${SG.n[j]} ${x.toLocaleString()}`).join('・')}">テクニカル：良い側 ${nf((n[0]+n[1])/s*100,0)}%<i>${n.map((x,j)=>`<u style="flex:${x};background:${K[j]}"></u>`).join('')}</i>弱い側 ${nf((n[3]+n[4])/s*100,0)}%</span>`);}
+ const lw=cur(),rm=lw&&!lw.ix,mine=new Set(KW.own().flatMap(l=>l.c));
+ const pos=POSN,rk=(rank()||{}).k;$('hd').hidden=st.t==='sec';if(st.t==='sec'){drawSec(r);return;}
+ const tb=`<table style="min-width:calc(var(--nm) + var(--k)*${w}px)"><colgroup><col class="c0">${C.map(c=>`<col style="width:calc(var(--k)*${c[2]}px)">`).join('')}</colgroup>`;
+ const th=(c,l,t)=>`<th scope="col"${k===c?` class="on" aria-sort="${d>0?'ascending':'descending'}"`:''}><button type="button" data-k="${c}" title="${esc(t)}">${/^ai:\d+:[pt]$/.test(c)?l.replace(' ','<br>'):l}${k===c?(d>0?' ▲':' ▼'):''}</button></th>`;
+ $('hd').innerHTML=tb+`<thead><tr>${th('code','銘柄','')}${C.map(c=>th(c[0],c[1],c[5])).join('')}</tr></thead></table>`;
+ $('bd').innerHTML=r.length?tb+'<tbody>'+v.map(i=>{const h=HD[i],e=encodeURIComponent(h[0]);const on=mine.has(h[0]);return `<tr data-i="${i}"${i===SEL?' class="sel"':''}><td><div class="nmc"><button type="button" class="st${on&&!rm?' on':''}" data-c="${esc(h[0])}" aria-label="${esc(h[0])} ${rm?'をリストから外す':'を監視リストに入れる'}" title="${rm?'リストから外す':'監視リストに入れる'}">${rm?'×':on?'★':'☆'}</button><div><a href="${URL_}one/${e}.html" title="${esc(h[1])}"><b>${esc(h[0])}</b>${esc(h[1])}</a><small>${pos?`<b style="margin:0;display:inline;color:var(--fg)">${pos.get(i)}位</b>・`:''}${esc(h[2])}・${esc(h[3])}</small></div></div></td>${C.map(c=>`<td${c[3]==='why'||c[3]==='evt'?' class="wy" title="'+(c[3]==='evt'?esc(D.evt[i]||''):'')+'"':c[0]===rk?' class="key"':''}>${tdv(c,i)}</td>`).join('')}</tr>`;}).join('')+'</tbody></table>':'<p class="none">条件に合う銘柄がありません。条件を外すか、範囲を広げてください。</p>';
+ $('bd').scrollLeft=$('hd').scrollLeft=X;$('more').hidden=r.length<=v.length;$('more').textContent=`さらに表示（残り ${(r.length-v.length).toLocaleString()}件）`;}
+/* 業種別の中央値 */
+let SS=['評価平均',-1];function drawSec(r){const e=eng(),L=e.sector(r.map(i=>XR[i]).filter(Boolean)),[k,d]=SS,Q={};r.forEach(i=>{if(!XR[i])return;const s=XR[i][e.ix['業種']],q=Q[s]=Q[s]||[0,0,0,0];if(D.ts[i]!=null){q[0]+=D.ts[i];q[1]++;}if(D.fd[i]!=null){q[2]+=D.fd[i];q[3]++;}});L.forEach(x=>{const q=Q[x.業種]||[0,0,0,0];x.テク=q[1]?q[0]/q[1]:null;x.ファ=q[3]?q[2]/q[3]:null;});const SC=[...e.SECCOLS,['テク','テクニカル平均','n1'],['ファ','ファンダ平均','n1']];L.sort((a,b)=>typeof a[k]==='string'?d*a[k].localeCompare(b[k],'ja'):a[k]==null?1:b[k]==null?-1:d*(a[k]-b[k]));$('more').hidden=true;
+ $('cnt').innerHTML=`<span>絞り込み中の <b>${r.length.toLocaleString()}</b>銘柄の中央値</span><span>業種を押すと、その業種だけの一覧になります</span>`;
+ $('bd').innerHTML='<table style="min-width:1080px"><thead><tr>'+SC.map(([c,l])=>`<th scope="col"${c===k?' class="on"':''}><button type="button" data-sk="${c}">${l.replace('兆円','兆'+CUR)}${c===k?(d>0?' ▲':' ▼'):''}</button></th>`).join('')+'</tr></thead><tbody>'+L.map(s=>`<tr data-sec="${esc(s.業種)}">`+SC.map(([c,l,f],n)=>`<td>${n?s[c]==null?NA:nf(s[c],f==='n0'?0:f==='n2'?2:1):`<b>${esc(s[c])}</b>`}</td>`).join('')+'</tr>').join('')+'</tbody></table>';}
+/* 条件の欄 */
+const GEO={};function geo(k){if(k in GEO)return GEO[k];const v=[];for(let i=0;i<HD.length;i++){const x=raw(k,i);if(typeof x==='number')v.push(x);}v.sort((a,b)=>a-b);if(v.length<2)return GEO[k]=null;
+ const q=p=>v[Math.round(p*(v.length-1))],int=v.every(Number.isInteger);let lo=q(.02),hi=q(.98),s=1;const disc=int&&v[v.length-1]-v[0]<=24;if(disc){lo=v[0];hi=v[v.length-1];}else{if(!(hi>lo)){lo=v[0];hi=v[v.length-1];}const x=(hi-lo)/200,e=Math.pow(10,Math.floor(Math.log10(x))),f=x/e;s=(f<1.5?1:f<3?2:f<7?5:10)*e;if(int)s=Math.max(1,Math.round(s));lo=Math.floor(lo/s)*s;hi=Math.ceil(hi/s)*s;}
+ const n=disc?hi-lo+1:40,h=Array(n).fill(0);v.forEach(x=>{const b=disc?x-lo:Math.floor((x-lo)/(hi-lo)*n);if(b>=0&&b<=n)h[Math.min(n-1,b)]++;});const m=Math.max(...h);return GEO[k]={lo,hi,s,dec:Math.max(0,-Math.floor(Math.log10(s)+1e-9)),n,disc,h:h.map(x=>Math.sqrt(x/m)*100)};}
+const isCat=k=>k.startsWith('x:')&&(eng().CAT.has(RAW(k))||RAW(k)==='規模'||RAW(k)==='需給判定'||RAW(k)==='信用区分');
+const enumv=(k,v)=>({'x:一目 雲の位置':{'1':'雲の上','0':'雲の中','-1':'雲の下'},'x:新値3本足':{'1':'陽線','-1':'陰線'}}[k]||{})[v]||v;
+function drawConds(){$('cl').innerHTML=st.c.map(([k,a,b],i)=>{const n=esc(k.startsWith('x:')?eng().label(RAW(k)):def(k)[1]),x=`<button type="button" class="x" data-rm="${i}" aria-label="${n}の条件を消す">×</button>`;
+ if(Array.isArray(a)){const c={};for(let j=0;j<HD.length;j++){const v=raw(k,j);if(v!=null)c[v]=(c[v]||0)+1;}const o=eng().CATORDER[RAW(k)]||[],K=Object.keys(c).sort((p,q)=>(o.indexOf(p)+1||99)-(o.indexOf(q)+1||99)||p.localeCompare(q,'ja'));
+  return `<div class="cd" data-i="${i}"><span>${n}</span><div class="vs">${K.map(v=>`<button type="button" data-v="${esc(v)}" aria-pressed="${a.includes(v)}">${esc(enumv(k,v))} ${c[v].toLocaleString()}</button>`).join('')}</div>${x}</div>`;}
+ const g=geo(k);return `<div class="cd" data-i="${i}"><span>${n}</span><span class="io"><input type="number" step="any" data-e="1" placeholder="下限なし" aria-label="${n}の下限" value="${a??''}">〜<input type="number" step="any" data-e="2" placeholder="上限なし" aria-label="${n}の上限" value="${b??''}"><span class="un">${unit(k)}</span></span>${g?`<div class="rs"><div class="hs">${g.h.map(h=>`<i style="height:${h}%"></i>`).join('')}</div><input type="range" min="${g.lo}" max="${g.hi}" step="${g.s}" data-e="1" aria-label="${n}の下限（つまみ）" value="${a??g.lo}"><input type="range" min="${g.lo}" max="${g.hi}" step="${g.s}" data-e="2" aria-label="${n}の上限（つまみ）" value="${b??g.hi}"></div>`:'<span></span>'}${x}</div>`;}).join('');
+ $('cl').querySelectorAll('.cd').forEach(shade);}
+function shade(e){const c=st.c[+e.dataset.i],g=c&&!Array.isArray(c[1])&&geo(c[0]);if(!g)return;e.querySelectorAll('.hs i').forEach((x,j)=>{const m=g.disc?g.lo+j:g.lo+(j+.5)/g.n*(g.hi-g.lo);x.className=(c[1]==null||m>=c[1])&&(c[2]==null||m<=c[2])?'in':'';});}
+$('cl').oninput=e=>{const t=e.target,w=t.closest('.cd');if(!t.dataset.e)return;const c=st.c[+w.dataset.i],j=+t.dataset.e,g=geo(c[0]);let v=t.value===''||isNaN(+t.value)?null:+t.value;
+ if(t.type==='range'){v=+(+v).toFixed(g.dec);const o=c[3-j];if(j===1&&o!=null&&v>o)v=o;if(j===2&&o!=null&&v<o)v=o;t.value=v;if(j===1&&v<=g.lo||j===2&&v>=g.hi)v=null;w.querySelector(`input[type=number][data-e="${j}"]`).value=v??'';}else if(g)w.querySelector(`input[type=range][data-e="${j}"]`).value=v??(j===1?g.lo:g.hi);
+ c[j]=v;if(st.p.startsWith('p:'))st.p='';shade(w);clearTimeout(cq);cq=setTimeout(go,60);};let cq=0;
+$('cl').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.rm!=null)st.c.splice(+b.dataset.rm,1);else{const c=st.c[+b.closest('.cd').dataset.i],v=b.dataset.v;c[1]=c[1].includes(v)?c[1].filter(x=>x!==v):[...c[1],v];}if(st.p.startsWith('p:'))st.p='';drawConds();drawPick();go();};
+function drawPick(){if($('pan').hidden)return;const e=eng(),q=$('pq').value.normalize('NFKC').toLowerCase().trim(),has=k=>XR.some(r=>r&&r[e.ix[k]]!=null&&r[e.ix[k]]!==''),on=new Set(st.c.map(c=>c[0]));
+ const G=[...e.MGROUPS.map(([g,K])=>[g.replace('定義表外：','その他：'),K.filter(k=>e.ix[k]!=null&&has(k)).map(k=>['x:'+k,e.label(k)])]),...TABS.filter(t=>['ana','aiw','sup'].includes(t[0])&&(US||t[0]!=='sup')).map(t=>[t[1],(t[0]==='ana'?[DEF.an]:[]).concat(t[3]).filter(c=>!TXT[c[0]]&&c[3]!=='md'&&c[3]!=='dn'&&c[3]!=='why').concat(t[0]==='aiw'?Object.keys(HZ).flatMap(h=>[['r','機械学習'],['u','時系列AI']].map(([f,n])=>[`ai:${h}:${f}`,`${n} ${HZ[h]}の順位`])):[]).map(c=>[c[0],c[1]])])].filter(g=>g[1].length);
+ G[0][1].unshift(...['規模'].filter(k=>e.ix[k]!=null&&has(k)&&!G.some(g=>g[1].some(x=>x[0]==='x:規模'))).map(k=>['x:'+k,'規模']));
+ $('pl').innerHTML=G.map(([g,K])=>{const h=q?K.filter(x=>(x[1]+x[0]+g).normalize('NFKC').toLowerCase().includes(q)):K;return h.length?`<details${q?' open':''}><summary>${esc(g)}<small>${h.length}</small></summary><div>${h.map(x=>`<button type="button" data-k="${esc(x[0])}"${on.has(x[0])?' disabled':''}>${esc(x[1])}</button>`).join('')}</div></details>`:'';}).join('')||'<p class="none">見つかりません</p>';}
+$('pq').oninput=drawPick;$('pl').onclick=e=>{const b=e.target.closest('button');if(!b)return;const k=b.dataset.k;st.c.push(isCat(k)?[k,[]]:[k,null,null]);drawConds();b.disabled=true;go();const n=$('cl').lastElementChild.querySelector('input,button');if(n)n.focus({preventScroll:true});};
+$('pan').onchange=e=>{const k=e.target.dataset.x;if(k){st.x[k]=e.target.checked?1:0;go();}};
+$('fr').onchange=e=>{const v=e.target.value;st.r=v;if(v){const R=rank();if(!R.nox)Object.assign(st.x,{s:1,b:1,p:1});st.o=[R.k,R.d];if(R.an&&!st.c.some(c=>c[0]==='an'))st.c.push(['an',3,null]);st.t=R.nox?'sig':'cond';}else{st.c=st.c.filter(c=>!(c[0]==='an'&&c[1]===3));st.o=['mc',-1];}$('bd').scrollLeft=0;if(!$('pan').hidden)drawConds();go();};
+/* チャート形状 */
+function drawG(){const b=$('gp').hidden;$('shb').textContent=`チャート形状${st.g.length?`（${st.g.length}）`:''} ${b?'▼':'▲'}`;if(b)return;const n=Array(25).fill(0);pick(1).forEach(i=>{if(D.shp[i]!=null)n[D.shp[i]]++;});$('gg').innerHTML=n.map((c,j)=>`<button type="button" data-g="${j}" aria-pressed="${st.g.includes(j)}">${arrow(j)}<b>${SG.pn[j]}</b><small>${c.toLocaleString()}</small></button>`).join('');}
+$('shb').onclick=()=>{const h=$('gp').hidden=!$('gp').hidden;$('shb').setAttribute('aria-expanded',!h);if(!h&&(st.t==='base'||st.t==='sec'))st.t='tec';draw();};
+$('gg').onclick=e=>{const b=e.target.closest('button');if(!b)return;const j=+b.dataset.g;st.g=st.g.includes(j)?st.g.filter(x=>x!==j):[...st.g,j];go();const n=$('gg').children[j];if(n)n.focus({preventScroll:true});};
+/* 銘柄パネル：各ページへのリンクと前後の銘柄 */
+function openP(i){SEL=i;const h=HD[i],c=encodeURIComponent(h[0]),o=`${URL_}one/${c}.html`,p=LIST.indexOf(i),on=KW.own().some(l=>l.c.includes(h[0])),K=[['mc','時価総額'],['per','PER'],['pbr','PBR'],['dy','配当利回り'],['shp','形（3か月）'],['ov','シグナル'],['rt','投資判断'],['ai:20:p','機械学習 1か月']];
+ $('sp').innerHTML=`<div class="sph"><button class="b" data-p="-1" aria-label="前の銘柄"${p>0?'':' disabled'}>↑</button><button class="b" data-p="1" aria-label="次の銘柄"${p>=0&&p<LIST.length-1?'':' disabled'}>↓</button><span>${p>=0?`${(p+1).toLocaleString()} / ${LIST.length.toLocaleString()}`:''}</span><button class="b" data-p="w" aria-label="監視リストに入れる">${on?'★':'☆'}</button><button class="b" data-p="x" aria-label="閉じる">×</button></div>
+ <h2>${esc(h[1])}<small>${esc(h[0])}・${esc(h[2])}・${esc(h[3])}</small></h2><div class="spp">${cell('px',D.px[i])} <span>${cell('chg2',D.chg[i])}</span></div>
+ <div class="spm"><a href="${o}">分析ダッシュボード</a><a href="${URL_}${c}.html">チャート</a><button type="button" data-p="d">概要・全指標</button></div>
+ <h3>ダッシュボードの見たい欄へ</h3><div class="spj">${[['sigcard','売買シグナル'],['fundcard','業績'],['bscard','貸借対照表・株主'],['jkcard','需給'],['ancard','アナリスト予想'],['aicard','AI予想'],['sncard','センチメント'],['cocard','同業他社']].filter(x=>(x[0]!=='ancard'||D.an[i]!=null)&&(x[0]!=='aicard'||AIR[i])).map(x=>`<a href="${o}#${x[0]}">${x[1]}</a>`).join('')}</div>
+ <h3>ほかのページ</h3><div class="spj"><a href="${URL_}valuation.html#stock=${c}">理論株価の内訳</a>${D.shp[i]!=null?`<button type="button" data-p="s">同じ形の銘柄</button>`:''}<button type="button" data-p="i">同じ業種の銘柄</button></div>
+ <dl class="spk">${K.map(([k,l])=>`<dt>${l}</dt><dd>${tdv(def(k),i).replace(/<span class="rk2">.*?<\/span>/,'')}</dd>`).join('')}</dl>`;
+ $('sp').hidden=false;$('sp').scrollTop=0;if(p>=lim)lim=Math.ceil((p+1)/STEP)*STEP;draw();const tr=$('bd').querySelector('tr.sel');if(tr){const b=tr.getBoundingClientRect(),top=60,bot=innerWidth>1100?innerHeight:innerHeight*.4;if(b.top<top||b.bottom>bot)scrollBy(0,b.top-(innerWidth>1100?innerHeight*.4:90));}}
+function closeP(){SEL=null;$('sp').hidden=true;draw();}
+const stepP=d=>{const p=LIST.indexOf(SEL)+d;if(p>=0&&p<LIST.length)openP(LIST[p]);};
+$('sp').onclick=e=>{const b=e.target.closest('[data-p]');if(!b)return;const p=b.dataset.p,i=SEL;if(p==='x')closeP();else if(p==='w')ask(HD[i][0]);else if(p==='d'){eng();XR[i]?E.open(String(HD[i][0])):b.textContent='財務データなし';}
+ else if(p==='s'||p==='i'){const l=st.l;SEL=null;$('sp').hidden=true;st={t:p==='s'?'tec':'base',l:'',m:'',s:p==='i'?HD[i][3]:'',g:p==='s'?[D.shp[i]]:[],p:'',r:'',x:{},o:['mc',-1],c:[]};go();scrollTo(0,0);}else{stepP(+p);const n=$('sp').querySelector(`[data-p="${p}"]`);if(n&&!n.disabled)n.focus({preventScroll:true});}};
+document.addEventListener('keydown',e=>{if(SEL==null||e.target.matches('input,select,textarea')||$('dg').open||E&&[...E.root.querySelectorAll('.detail')].some(x=>!x.hidden)||e.metaKey||e.ctrlKey||e.altKey)return;if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();stepP(e.key==='ArrowDown'?1:-1);}else if(e.key==='Escape')closeP();else if(e.key==='Enter'&&!e.target.closest('a,button'))location.href=`${URL_}one/${encodeURIComponent(HD[SEL][0])}.html`;});
+$('nav').querySelector('div').innerHTML=NAV.map(([f,n])=>`<a href="${URL_}${f}.html">${n}</a>`).join('');document.addEventListener('click',e=>{if(!e.target.closest('#nav'))$('nav').open=false;});
+/* ほかのページから戻ったとき、見ていた位置と銘柄に戻す */
+const BK=KEY+'Pos';addEventListener('pagehide',()=>{try{sessionStorage.setItem(BK,JSON.stringify({y:scrollY,x:$('bd').scrollLeft,n:lim,i:SEL==null?null:HD[SEL][0]}));}catch(e){}});
+function back(){try{const n=performance.getEntriesByType('navigation')[0],v=JSON.parse(sessionStorage.getItem(BK)||'null');if(!v||!n||n.type==='navigate')return;lim=v.n;if(v.i!=null&&ROW[v.i]!=null)openP(ROW[v.i]);else draw();$('bd').scrollLeft=v.x;scrollTo(0,v.y);}catch(e){}}
+$('ab').onclick=()=>eng().about();
+const go=()=>{lim=STEP;save();draw();};
+$('q').oninput=()=>{lim=STEP;draw();};$('fp').onchange=e=>{const old=st.p,v=st.p=e.target.value,n=v.slice(2);if(v.startsWith('p:')){st.c=eng().PRESETS[n].map(c=>['x:'+c[0],c[1],c[2]]);Object.assign(st.x,{s:1,b:1});const s=Object.keys(PSORT).find(k=>PSORT[k].test(n));if(!st.r)st.o=s&&E.ix[s]!=null?['x:'+s,s.startsWith('RSI')?1:-1]:['mc',-1];st.t='cond';}else if(!v){st.c=[];if(!st.r)st.o=['mc',-1];}else if(old.startsWith('p:')){st.c=[];if(!st.r)st.o=['mc',-1];}$('bd').scrollLeft=0;if(!$('pan').hidden){drawConds();drawPick();}go();};$('fm').onchange=e=>{st.m=e.target.value;go();};$('fs').onchange=e=>{st.s=e.target.value;go();};
+$('tabs').onclick=e=>{const b=e.target.closest('button');if(b){st.t=b.dataset.t;$('bd').scrollLeft=0;save();draw();b.scrollIntoView({block:'nearest',inline:'nearest'});}};
+$('hd').onclick=e=>{const b=e.target.closest('button');if(!b)return;const k=b.dataset.k,f=k==='code'?1:def(k)[4]||-1;st.o=st.o[0]!==k?[k,f]:st.o[1]===f?[k,-f]:k==='mc'&&!(cur()&&!cur().ix)?[k,f]:cur()&&!cur().ix?['add',1]:['mc',-1];go();const n=$('hd').querySelector(`[data-k="${k}"]`);if(n)n.focus({preventScroll:true});};
+$('add').onclick=()=>{eng();const h=$('pan').hidden=!$('pan').hidden;$('add').setAttribute('aria-expanded',!h);if(!h){drawConds();drawPick();}draw();};
+$('chips').onclick=e=>{const b=e.target.closest('button');if(b){if(b.dataset.g)st.g=st.g.filter(x=>x!==+b.dataset.g);else if(b.dataset.x)st.x[b.dataset.x]=0;else{st.c.splice(+b.dataset.i,1);if(st.p.startsWith('p:'))st.p='';}if(!$('pan').hidden){drawConds();drawPick();}go();}};
+$('clr').onclick=()=>{$('q').value='';st={t:st.t,l:'',m:'',s:'',g:[],p:'',r:'',x:{},o:['mc',-1],c:[]};if(!$('pan').hidden){drawConds();drawPick();}go();};
+$('tg').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.new){ask(null);return;}st.l=b.dataset.l;ren=false;if(st.o[0]==='add')st.o=['mc',-1];const x=$('tg').scrollLeft;go();$('tg').scrollLeft=x;};
+let del=0;$('wl').onclick=e=>{const b=e.target.closest('button');if(!b)return;const l=cur();if(b.dataset.c){KW.addCode(l.id,b.dataset.c);draw();$('wa').focus();return;}const a=b.dataset.a;
+ if(a==='ren'){ren=true;drawTg();$('wr').focus();$('wr').select();}else if(a==='ok'){KW.rename(l.id,$('wr').value);ren=false;draw();}
+ else if(a==='up'||a==='dn'){/* 同じ種類（自分のリスト／採用銘柄）の中で動かす */const s=a==='up'?-1:1,L=KW.lists();let i=L.findIndex(x=>x.id===l.id),j=i+s;while(L[j]&&!L[j].ix!==!l.ix)j+=s;if(L[j])while(i!==j){KW.move(l.id,s);i+=s;}draw();}
+ else if(a==='del'){if(b.classList.contains('warn')){KW.del(l.id);st.l='';if(st.o[0]==='add')st.o=['mc',-1];go();}else{b.classList.add('warn');b.textContent='本当に削除する';clearTimeout(del);del=setTimeout(drawTg,4000);}}};
+$('wl').oninput=e=>{if(e.target.id!=='wa')return;const q=e.target.value.trim().toLowerCase(),l=cur(),o=[];if(q){for(const p of[h=>h[0].toLowerCase().startsWith(q),h=>!h[0].toLowerCase().startsWith(q)&&h[1].toLowerCase().includes(q)])for(const h of HD){if(o.length>7)break;if(p(h)&&!l.c.includes(h[0]))o.push(h);}}
+ $('ws').hidden=!q;$('ws').innerHTML=o.map(h=>`<button type="button" data-c="${esc(h[0])}"><b>${esc(h[0])}</b> ${esc(h[1])}</button>`).join('')||'<button type="button" disabled>見つかりません</button>';};
+$('wl').onkeydown=e=>{if(e.key==='Enter'){if(e.target.id==='wa'){const b=$('ws').querySelector('[data-c]');if(b)b.click();}else if(e.target.id==='wr')$('wl').querySelector('[data-a=ok]').click();}else if(e.key==='Escape'){ren=false;drawTg();}};
+let dgc=null;function ask(c){dgc=c;const L=KW.own();$('dt').textContent=c?`${c} を入れるリスト`:'新しい監視リスト';$('dl').innerHTML=c?L.map(l=>`<label><input type="checkbox" data-id="${l.id}"${l.c.includes(c)?' checked':''}>${esc(l.t)}</label>`).join(''):'';if(!$('dg').open)$('dg').showModal();if(!c||!L.length)$('dn').focus();}
+$('dl').onchange=e=>{const i=e.target;(i.checked?KW.addCode:KW.rmCode)(i.dataset.id,dgc);draw();};
+$('df').onsubmit=e=>{e.preventDefault();const l=KW.create($('dn').value);if(!l){$('dn').focus();return;}$('dn').value='';if(dgc){KW.addCode(l.id,dgc);draw();ask(dgc);}else{$('dg').close();st.l='w:'+l.id;go();$('wa').focus();}};
+$('dc').onclick=()=>$('dg').close();$('dg').onclick=e=>{if(e.target===$('dg'))$('dg').close();};
+$('bd').onclick=e=>{const sk=e.target.closest('[data-sk]');if(sk){const k=sk.dataset.sk;SS=SS[0]===k?[k,-SS[1]]:[k,k==='業種'?1:-1];draw();return;}const se=e.target.closest('[data-sec]');if(se){st.s=se.dataset.sec;st.t=condCols().length?'cond':'base';go();return;}const b=e.target.closest('.st');if(!b){const tr=e.target.closest('tr[data-i]');if(tr&&!e.target.closest('a')&&!String(getSelection())){const i=+tr.dataset.i;openP(i);}return;}const l=cur();if(l&&!l.ix){KW.rmCode(l.id,b.dataset.c);draw();}else ask(b.dataset.c);};
+$('cnt').onclick=e=>{if(e.target.id!=='csv')return;const C=cols(),q=v=>v==null?'':/[",\n]/.test(v)?'"'+String(v).replace(/"/g,'""')+'"':v;
+ const s=[['コード','銘柄名','市場','業種',...C.flatMap(c=>c[0]==='dn'?['買い(人)','中立(人)','売り(人)']:c[3]==='aip'?[c[1]+'(%)',c[1]+' 順位']:[c[1]+(unit(c[0])?`(${unit(c[0])})`:'')])],...pick().map(i=>[...HD[i],...C.flatMap(c=>{const v=raw(c[0],i);if(c[0]==='shp')return [v==null?'':SG.pn[v]];if(c[0]==='ov'){const o=overall(i);return [o?o[0]:''];}if(c[0]==='inz')return [v?v.join('〜'):''];if(c[0]==='dn')return v||['','',''];if(c[3]==='aip')return [v,raw(c[0].replace(/p$/,'r').replace(/t$/,'u'),i)];return Array.isArray(v)?v.map(j=>(j>0?'+':'-')+AIG[Math.abs(j)-1]).join(' '):v;})])].map(r=>r.map(q).join(',')).join('\r\n');
+ const a=document.createElement('a'),l=cur();a.href=URL.createObjectURL(new Blob(['\ufeff'+s],{type:'text/csv'}));a.download=`${(l?l.t:'銘柄一覧').replace(/[\\/:*?"<>|]/g,'_')}_${(st.t==='cond'?'条件順位':TABS.find(t=>t[0]===st.t)[1]).replace('・','')}___DAY__.csv`;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000);};
+$('more').onclick=()=>{lim+=STEP;draw();};
+$('bd').onscroll=()=>{const x=$('bd').scrollLeft;$('hd').scrollLeft=x;[$('hd'),$('bd')].forEach(e=>e.classList.toggle('sc',x>0));};
+$('hd').onscroll=()=>{if($('hd').scrollLeft!==$('bd').scrollLeft)$('bd').scrollLeft=$('hd').scrollLeft;};
+$('theme').onclick=()=>{const r=document.documentElement,c=r.getAttribute('data-theme')||(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light'),n=c==='dark'?'light':'dark';r.setAttribute('data-theme',n);$('xhost').dataset.theme=n;try{localStorage.setItem('fdb-theme',n);}catch(e){}};
+try{const v=JSON.parse(localStorage.getItem(KEY)||'null');if(v&&v.x&&v.o&&(TABS.some(t=>t[0]===v.t)||v.t==='cond'||v.t==='sec')){v.c=v.c||[];v.g=v.g||[];v.p=v.p||'';v.r=v.r||'';st=v;if(st.l&&!members()){st.l='';if(st.o[0]==='add')st.o=['mc',-1];}}}catch(e){}
+/* スクリーニングの全項目（list_x.js）は後から読む。読み終わるまで、それを使う操作だけ止めておく */
+const needX=location.hash.length>1||st.r||st.p||st.t==='sec'||st.t==='cond'||st.x.s||st.x.b||st.x.l||st.c.some(c=>c[0].startsWith('x:'))||st.o[0].startsWith('x:');
+new MutationObserver(()=>{$('xhost').dataset.theme=dark()?'dark':'light';}).observe(document.documentElement,{attributeFilter:['data-theme']});
+function ready(){document.body.classList.remove('ld');
+{const fix=()=>{const k=[...st.c.map(c=>c[0]),st.o[0]];if(k.some(x=>x.startsWith('x:')&&eng().ix[RAW(x)]==null)||st.r&&!rank())st={t:'base',l:st.l,m:'',s:'',g:[],p:'',r:'',x:{},o:['mc',-1],c:[]};};fix();}
+{const h=new URLSearchParams(location.hash.slice(1)),g=/^(\d)-(\d)$/.exec(h.get('shape')||''),z=()=>st={t:'base',l:'',m:'',s:'',g:[],p:'',r:'',x:{},o:['mc',-1],c:[]},w=h.get('open');if(g){z();st.g=[+g[1]*5+ +g[2]];st.t='tec';}
+ if(TABS.some(t=>t[0]===h.get('tab'))||h.get('tab')==='sec'){z();st.t=h.get('tab');}
+ if(h.get('list')){z();const l=KW.own().sort((a,b)=>b.c.length-a.c.length)[0];if(l)st.l='w:'+l.id;else setTimeout(()=>ask(null),50);}
+ if(h.get('rank')){z();eng();if(ranks().some(r=>r.id===h.get('rank')))$('fr').onchange({target:{value:h.get('rank')}});}
+ if(w){z();if(w==='shape')$('shb').onclick();else if(w==='cond')$('add').onclick();}
+ if(h.size){save();try{history.replaceState(null,'',location.pathname+location.search);}catch(e){}}}
+draw();fillX();draw();back();}
+document.body.classList.add('ld');if(needX)$('cnt').textContent='読み込んでいます…';else draw();
+{const s=document.createElement('script');s.src='__X__';s.onload=()=>setTimeout(ready,0);s.onerror=()=>{st={t:'base',l:'',m:'',s:'',g:[],p:'',r:'',x:{},o:['mc',-1],c:[]};draw();back();$('cnt').insertAdjacentHTML('beforeend','<span>条件・ランキングのデータを読み込めませんでした。再読み込みしてください</span>');};document.body.append(s);}
+</script></body></html>

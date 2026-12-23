@@ -170,7 +170,7 @@ html.m.fr #sm>div{width:370px}
 </style></head><body>
 <div id="app">
 <header id="top">
-  <a id="home" href="./charts.html" title="一覧へ" aria-label="一覧へ"><svg class="i" viewBox="0 0 20 20"><path d="M12 4l-6 6 6 6"/></svg></a>
+  <a id="home" href="./list.html" title="一覧へ" aria-label="一覧へ"><svg class="i" viewBox="0 0 20 20"><path d="M12 4l-6 6 6 6"/></svg></a>
   <h1 id="ttl"><b>__CODE__</b> __NAME__</h1>
   <div class="sep"></div><div class="seg" id="tf"></div><button id="tfb"></button><div class="sep"></div>
   <button id="ctb">ローソク足</button><button id="inb">指標</button><button class="gb" data-g="tr"></button><button class="gb" data-g="os"></button><button class="gb" data-g="sg"></button><button id="lnb">線</button>
@@ -828,7 +828,7 @@ function STATE(bars,el){const smaA=K0.smaA,rsiA=K0.rsiA;if(bars.length<30){el.re
   const ch=k=>n>k?(L/c[n-1-k]-1)*100:null;
   const w=bars.slice(-245), hi=Math.max(...w.map(x=>x.h)), lo=Math.min(...w.map(x=>x.l)), pos=hi>lo?(L-lo)/(hi-lo)*100:50;
   el.innerHTML=
-   `<div><div class="k">トレンド<span style="font-weight:400;letter-spacing:0;margin-left:6px">直近3か月の形</span></div><div class="pt">${arrow(pr,pk)}<div><div class="v ${pcls}">${pname}</div><div class="s">${tr}・<a class="pl" href="./patterns.html#${pr}-${pk}" target="_top">同じ形の銘柄 ›</a></div></div>${grid}</div></div>`+
+   `<div><div class="k">トレンド<span style="font-weight:400;letter-spacing:0;margin-left:6px">直近3か月の形</span></div><div class="pt">${arrow(pr,pk)}<div><div class="v ${pcls}">${pname}</div><div class="s">${tr}・<a class="pl" href="./list.html#shape=${pr}-${pk}" target="_top">同じ形の銘柄 ›</a></div></div>${grid}</div></div>`+
    `<div><div class="k">過熱感</div><div class="v ${oc}">${ov}</div><div class="s">RSI(14) <b>${r==null?'—':r.toFixed(0)}</b>・25日線から ${pc(dev)}</div></div>`+
    `<div><div class="k">騰落率</div><div class="ch3"><div><em>1か月</em><b>${pc(ch(21))}</b></div><div><em>3か月</em><b>${pc(ch(63))}</b></div><div><em>1年</em><b>${pc(ch(245))}</b></div></div></div>`+
    `<div><div class="k">1年の高安の中の位置</div><div class="rg"><i style="left:${Math.max(0,Math.min(100,pos))}%"></i></div><div class="rl"><span>安値 ${fx(lo)}</span><span>${pos.toFixed(0)}%</span><span>高値 ${fx(hi)}</span></div></div>`;

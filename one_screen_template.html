@@ -559,7 +559,7 @@ header .sp{align-self:center}
   </div>
 </div>
 <section class="card" id="ancard" hidden>
-  <h2><span style="white-space:nowrap">アナリスト予想</span> <span class="hint" id="an-hint"></span><a class="jklink" id="an-link" href="../fundamentals.html#analyst">アナリスト予想ランキング ›</a></h2>
+  <h2><span style="white-space:nowrap">アナリスト予想</span> <span class="hint" id="an-hint"></span><a class="jklink" id="an-link" href="../list.html#rank=an:cnt">アナリスト予想ランキング ›</a></h2>
   <div class="angrid"><div id="an-t"></div><div id="an-b"></div><div class="ancs" id="an-cw"><div id="an-cs"></div><div id="an-ct"></div></div><div id="an-c"></div></div>
   <div class="anfoot"><button class="tgl" id="an-tgl" aria-expanded="false"><span class="tri">▾</span> <span class="pc">アナリストごとの目標株価・投資判断</span><span class="sp">業績予想・決算サプライズ・アナリスト別</span></button></div>
   <div id="an-det" hidden><div id="an-u"></div></div>
@@ -779,7 +779,7 @@ function shapeTile(){const S=DATA.shape;if(!S)return '';
   const pc=(Math.exp(S.s/100)-1)*100;   // S.s は対数の騰落率（%）
   return `<div class="q shp"><h4>チャート形状</h4><div class="cap">直近3か月 ${pc>0?'+':''}${pc.toFixed(1)}%</div>
     <div class="shrow">${shArrow(S.r,S.k)}<span class="shn" style="color:${c}">${esc(S.name)}</span></div>
-    <a class="shl" href="../patterns.html#${S.r}-${S.k}">同じ形の銘柄 ›</a></div>`;}
+    <a class="shl" href="../list.html#shape=${S.r}-${S.k}">同じ形の銘柄 ›</a></div>`;}
 function drawGauges(){if(!R)return;gauge($('qT'),R.ts,'t');gauge($('qTT'),R.tt,'tr');gauge($('qTO'),R.to,'os');gauge($('qF'),R.fs,'f');}
 function drawSignals(){
   const r=R;if(!r){$('quad').innerHTML=shapeTile();$('big').innerHTML='<div class="ds">この銘柄は売買シグナルが算出されていません（株価の期間が短い、または signals.html が未作成）。</div>';return;}
@@ -1451,7 +1451,7 @@ function drawWatch(){const K=window.KW,btn=$('watchbtn'),box=$('wbox');if(!K)ret
   if(box.hidden)return;
   box.innerHTML='<small>入れる一覧表</small>'+L.map(l=>`<label class="wl"><input type="checkbox" data-id="${l.id}"${l.c.includes(I.code)?' checked':''}>${esc(l.t)}<small>${l.c.length}</small></label>`).join('')
    +`<form class="wnew"><input type="text" maxlength="40" placeholder="${L.length?'新しい一覧表のタイトル':'一覧表のタイトル（例：高配当）'}"><button class="tbtn" type="submit">＋ 作って入れる</button></form>`
-   +`<a class="tbtn" href="../watch.html">監視銘柄を開く ›</a><button class="tbtn" type="button" data-w="close">閉じる</button>`;}
+   +`<a class="tbtn" href="../list.html#list=1">監視銘柄を開く ›</a><button class="tbtn" type="button" data-w="close">閉じる</button>`;}
 $('watchbtn').onclick=()=>{const b=$('wbox');b.hidden=!b.hidden;drawWatch();};
 $('wbox').addEventListener('change',e=>{const x=e.target,K=window.KW;if(!x.dataset.id)return;
   if(x.checked)K.addCode(x.dataset.id,I.code);else K.rmCode(x.dataset.id,I.code);drawWatch();});
@@ -1574,7 +1574,7 @@ matchMedia('(prefers-color-scheme: dark)').addEventListener('change',redraw);
  const money=(v,c)=>{if(v==null)return '―';const a=Math.abs(v);return (a>=1e12?fmt(v/1e12,2)+'兆':a>=1e8?fmt(v/1e8,a>=1e10?0:1)+'億':a>=1e4?fmt(v/1e4,0)+'万':fmt(v,0))+(c==='USD'?'ドル':c==='JPY'?'円':' '+c);};
  const ym=s=>s?s.slice(0,4)+'/'+s.slice(5,7):'';
  $('an-hint').textContent='証券会社アナリストの予想の集計（Yahoo Finance）・更新日 '+(A.fetched||'').replace(/-/g,'/');
- $('an-link').href='../fundamentals.html#analyst';
+ $('an-link').href='../list.html#rank=an:cnt';
 
  // --- 目標株価：過去1年の株価と、12か月先の最高値・平均・最安値 ---
  function tgChart(W){const H=164,L=42,RB=W<480?74:86,TP=6,B=20,n=PX.c.length,k=Math.min(250,n),ds=PX.d.slice(n-k),cs=PX.c.slice(n-k);

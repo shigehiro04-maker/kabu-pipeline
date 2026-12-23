@@ -72,6 +72,10 @@ def load_signal_rows():
     if not f.exists():
         return {}, None
     t = f.read_text(encoding="utf-8")
+    # signals.html は公開前に銘柄一覧への転送になる（make_listing.py --redirect）。作り直せていないときは残しておいた前回分を読む
+    prev = BASE / "data" / "signals_prev.html"
+    if "const D=" not in t and prev.exists():
+        t = prev.read_text(encoding="utf-8")
     i = t.find("const D=")
     if i < 0:
         return {}, None
