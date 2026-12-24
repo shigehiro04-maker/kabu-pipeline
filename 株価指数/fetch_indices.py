@@ -261,9 +261,10 @@ def from_topix_etf() -> pd.DataFrame:
     ratio = pd.Series(ref.values / etf["Close"].values[pos], index=tdays).dropna()
     ratio = ratio[~ratio.index.duplicated(keep="last")]
     # ためてある TOPIX そのものの終値があれば、その日の比率を使う（当日分だけ ETF 換算になる日に、水準がずれないように。2026-12-24）
-    yjp = OUTDIR / "topix_yjp.csv"
-    if yjp.exists():
-        real = pd.read_csv(yjp, parse_dates=["Date"]).set_index("Date")["Close"].astype(float)
+    import topix_yjp
+    got = topix_yjp.load(OUTDIR / "topix_yjp.csv")
+    if got:
+        real = pd.Series({pd.Timestamp(d): float(v[3]) for d, v in got.items()}).sort_index()
         rr = (real / etf["Close"].astype(float)).dropna()
         ratio = pd.concat([ratio, rr])
         ratio = ratio[~ratio.index.duplicated(keep="last")].sort_index()

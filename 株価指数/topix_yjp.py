@@ -81,12 +81,27 @@ def quote() -> dict:
     return q
 
 
-def update(path: Path, log=print) -> pd.DataFrame:
+def load(path: Path) -> dict:
+    """ためてある値（data/topix_yjp.csv と、下敷きの topix_seed.py）。{日付: (O,H,L,C)}"""
     try:
         old = pd.read_csv(path, parse_dates=["Date"]).set_index("Date")
         have = {d.date(): tuple(r) for d, r in old[["Open", "High", "Low", "Close"]].iterrows()}
     except FileNotFoundError:
         have = {}
+    # 手元（Mac）で確かめて取った過去分（topix_seed.py）を下敷きにする。クラウドのサーバーは Yahoo!ファイナンスに
+    #   断られる（500）ことが3回に1回ほどあり、その日もためた値で水準を保つため（2026-12-24）
+    try:
+        import topix_seed
+        for ln in topix_seed.DATA.split():
+            d, *v = ln.split(",")
+            have.setdefault(dt.date.fromisoformat(d), tuple(float(x) for x in v))
+    except ImportError:
+        pass
+    return have
+
+
+def update(path: Path, log=print) -> pd.DataFrame:
+    have = load(path)
     today = dt.datetime.now(JST).date()
     n0 = len(have)
 
