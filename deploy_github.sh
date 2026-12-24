@@ -37,6 +37,7 @@ python3 "$DIR/add_mobile_fix.py" || echo "mobile-fix に失敗（公開は続行
 python3 "$DIR/pc_wide.py" || echo "pc-wide に失敗（公開は続行）"
 python3 "$DIR/ux_fix.py" || echo "ux-fix に失敗（公開は続行）"
 python3 "$DIR/add_live.py" || echo "live（いまの値）の追加に失敗（公開は続行）"
+python3 "$DIR/add_nav.py" || echo "共通メニューの追加に失敗（公開は続行）"
 python3 "$DIR/site_icon.py" || echo "アイコンの追加に失敗（公開は続行）"
 
 # 公開容量の点検（上限1GB。950MB超なら5分足を自動で減らし、1GB超なら中止）→ site_size_guard.py

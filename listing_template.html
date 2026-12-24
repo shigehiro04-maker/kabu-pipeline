@@ -92,10 +92,15 @@ body.pn{padding-bottom:170px}
 /* 右上の共通の明暗スイッチ（z-index 60）より手前に、銘柄パネルと銘柄詳細を出す */
 #sp{z-index:70}#xhost{position:relative;z-index:200}
 body.ld :is(#fp,#fr,#add,#ab,#tc,[data-t=sec],[data-p=d]){pointer-events:none;opacity:.45}
+/* 絞り込みの欄：スマホでは「絞り込み」を押したときだけ出す（2026-12-24） */
+#flt{display:none}#fltn{display:inline-block;min-width:18px;margin-left:6px;padding:0 5px;border-radius:9px;background:var(--acc);color:#fff;font-size:11.5px;line-height:18px;text-align:center}
+@media (max-width:760px){#flt{display:block;width:auto}.bar{grid-template-columns:minmax(0,1fr) auto!important;margin:8px 0 6px}#clr{grid-area:auto!important;display:none!important}.bar .r{display:none!important}
+body.fo .bar .r{display:grid!important}body.fo #clr{display:block!important;grid-column:1/-1!important;width:100%}#flt[aria-expanded=true]{border-color:var(--acc);color:var(--fg)}
+.tg{margin-top:6px}.tg button{padding:5px 12px}.tabs button{padding:7px 11px 6px}.cnt{margin:5px 2px}}
 </style></head><body><div class="wrap">
 <header><h1><a href="__TOP__" aria-label="トップへ">‹</a>銘柄一覧</h1><span class="meta"><span class="lm">__MKT__ __N__銘柄・金額は</span>__CUR__・__DAY__ 終値</span><details class="nav" id="nav"><summary class="b">ほかのページ ▾</summary><div></div></details><button class="b" id="theme" type="button">明暗</button></header>
-<div class="tg" id="tg" role="group" aria-label="対象の銘柄"></div><div id="wl" hidden></div><div class="bar"><input id="q" type="search" placeholder="__PH__" aria-label="検索" autocomplete="off">
-<div class="r"><select id="fm" aria-label="市場"></select><select id="fs" aria-label="業種"></select>
+<div class="tg" id="tg" role="group" aria-label="対象の銘柄"></div><div id="wl" hidden></div><div class="bar"><input id="q" type="search" placeholder="__PH__" aria-label="検索" autocomplete="off"><button class="b" id="flt" type="button" aria-expanded="false" aria-controls="frow">絞り込み<b id="fltn" hidden></b></button>
+<div class="r" id="frow"><select id="fm" aria-label="市場"></select><select id="fs" aria-label="業種"></select>
 <select id="fp" aria-label="既成の条件"></select><select id="fr" aria-label="ランキング"></select><button class="b" id="shb" type="button" aria-expanded="false">チャート形状 ▼</button><button class="b" id="add" type="button" aria-expanded="false">条件</button></div><button class="b" id="clr" type="button">クリア</button></div>
 <div id="gp" hidden><div class="gx"><span>← 伸び悩み・天井型</span><span>上段ほど上昇、下段ほど下落（直近60営業日）。いくつでも選べます</span><span>加速・底打ち型 →</span></div><div class="gg" id="gg"></div></div><div id="pan" hidden><div class="pt"><span>除く銘柄</span><label><input type="checkbox" data-x="s">決算が古い</label><label><input type="checkbox" data-x="b">データ不整合</label><label><input type="checkbox" data-x="l">赤字</label><label><input type="checkbox" data-x="p"><span id="pmin"></span></label></div><div id="cl"></div><div class="pk"><input id="pq" type="search" placeholder="＋ 条件を追加：項目名で探す（例：RSI・配当・クロス）" aria-label="条件の項目を探す"><div id="pl"></div></div></div>
 <p id="pd" hidden></p><div id="chips"></div>
@@ -304,6 +309,8 @@ $('hd').onscroll=()=>{if($('hd').scrollLeft!==$('bd').scrollLeft)$('bd').scrollL
 $('theme').onclick=()=>{const r=document.documentElement,c=r.getAttribute('data-theme')||(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light'),n=c==='dark'?'light':'dark';r.setAttribute('data-theme',n);$('xhost').dataset.theme=n;try{localStorage.setItem('fdb-theme',n);}catch(e){}};
 try{const v=JSON.parse(localStorage.getItem(KEY)||'null');if(v&&v.x&&v.o&&(TABS.some(t=>t[0]===v.t)||v.t==='cond'||v.t==='sec')){v.c=v.c||[];v.g=v.g||[];v.p=v.p||'';v.r=v.r||'';st=v;if(st.l&&!members()){st.l='';if(st.o[0]==='add')st.o=['mc',-1];}}}catch(e){}
 /* スクリーニングの全項目（list_x.js）は後から読む。読み終わるまで、それを使う操作だけ止めておく */
+/* 共通メニューの「銘柄一覧」（#all=1）と「監視」（#list=1）は、全項目（list_x.js）を待たずに開く */
+{const h=location.hash;if(h==='#all=1'||h==='#list=1'){const o=KW.own().sort((a,b)=>b.c.length-a.c.length)[0];if(h==='#all=1'){if(KW.own().some(l=>'w:'+l.id===st.l)){st.l='';if(st.o[0]==='add')st.o=['mc',-1];}}else{st={t:'base',l:o?'w:'+o.id:'',m:'',s:'',g:[],p:'',r:'',x:{},o:['mc',-1],c:[]};if(!o)setTimeout(()=>ask(null),50);}save();try{history.replaceState(null,'',location.pathname+location.search);}catch(e){}}}
 const needX=location.hash.length>1||st.r||st.p||st.t==='sec'||st.t==='cond'||st.x.s||st.x.b||st.x.l||st.c.some(c=>c[0].startsWith('x:'))||st.o[0].startsWith('x:');
 new MutationObserver(()=>{$('xhost').dataset.theme=dark()?'dark':'light';}).observe(document.documentElement,{attributeFilter:['data-theme']});
 function ready(){document.body.classList.remove('ld');
@@ -314,7 +321,14 @@ function ready(){document.body.classList.remove('ld');
  if(h.get('rank')){z();eng();if(ranks().some(r=>r.id===h.get('rank')))$('fr').onchange({target:{value:h.get('rank')}});}
  if(w){z();if(w==='shape')$('shb').onclick();else if(w==='cond')$('add').onclick();}
  if(h.size){save();try{history.replaceState(null,'',location.pathname+location.search);}catch(e){}}}
-draw();fillX();draw();back();}
+draw();fillX();draw();back();fcount();}
+/* 絞り込みの開閉と、掛かっている数 */
+function fcount(){const n=[st.m,st.s,st.p,st.r].filter(Boolean).length+(st.g.length?1:0)+st.c.length+['s','b','l','p'].filter(k=>st.x[k]).length;$('fltn').hidden=!n;$('fltn').textContent=n;}
+$('flt').onclick=()=>{const o=document.body.classList.toggle('fo');$('flt').setAttribute('aria-expanded',o);if(!o){for(const[p,b]of[['gp','shb'],['pan','add']])if(!$(p).hidden)$(b).click();}};
+new MutationObserver(fcount).observe($('cnt'),{childList:true});
+/* 共通メニュー（nav.js）から使う：いまの並び（前へ・次へ）と、一覧・監視の切り替え */
+window.KBORDER=()=>({it:LIST.map(i=>[HD[i][0],HD[i][1]]),c:SEL==null?null:HD[SEL][0],label:'銘柄一覧'});
+window.KBLIST=k=>{if(k==='list'){const o=KW.own().sort((a,b)=>b.c.length-a.c.length)[0];if(!o){ask(null);return;}st.l='w:'+o.id;}else{st.l='';if(st.o[0]==='add')st.o=['mc',-1];}closeP();lim=STEP;save();draw();scrollTo(0,0);};
 document.body.classList.add('ld');if(needX)$('cnt').textContent='読み込んでいます…';else draw();
 {const s=document.createElement('script');s.src='__X__';s.onload=()=>setTimeout(ready,0);s.onerror=()=>{st={t:'base',l:'',m:'',s:'',g:[],p:'',r:'',x:{},o:['mc',-1],c:[]};draw();back();$('cnt').insertAdjacentHTML('beforeend','<span>条件・ランキングのデータを読み込めませんでした。再読み込みしてください</span>');};document.body.append(s);}
 </script></body></html>
