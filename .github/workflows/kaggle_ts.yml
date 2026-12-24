@@ -1,0 +1,100 @@
+# 時系列AI（Chronos-3 synth base・large、材料つき）を Kaggle の無料 GPU で動かす（2026-12-24、利用者の依頼）。
+#   データ：作業データ（state・us-state）から株価・指数・業種だけを取り出し、Kaggle の非公開データ genogeno4/kabu-ts-data に置く
+#           （どれも公開データか株価から作ったもの。J-Quants の決算は入れない）。
+#   計算：非公開ノートブック genogeno4/kabu-ts-<名前> に AI予想/kaggle/ts_kaggle.py を CONFIG つきで送り、終わるまで待って結果を取る。
+#   結果は KABU_STATE_PASS で暗号化して artifact に残す。
+#   例：gh workflow run kaggle_ts.yml -f name=probe -f refresh=true -f config='{"mode":"probe",...}'
+#       終わる前に時間切れになったら：-f fetch_only=true -f name=<同じ名前>
+name: 時系列AIをKaggleで
+
+on:
+  workflow_dispatch:
+    inputs:
+      name:
+        description: 'ノートブックの名前（kabu-ts-<名前>）'
+        default: 'probe'
+      config:
+        description: 'ts_kaggle.py の CONFIG（JSON）'
+        default: '{"mode":"probe","markets":["jp","us"],"batch":64,"variants":[{"model":"amazon/chronos-3-synth-mini","cov":false,"tag":"mini"},{"model":"amazon/chronos-3-synth-base","cov":false,"tag":"base"},{"model":"amazon/chronos-3-synth-base","cov":true,"tag":"base_cov"},{"model":"amazon/chronos-3-synth-large","cov":false,"tag":"large"},{"model":"amazon/chronos-3-synth-large","cov":true,"tag":"large_cov"}]}'
+      refresh:
+        description: 'Kaggle のデータを作り直す'
+        type: boolean
+        default: false
+      fetch_only:
+        description: '送らずに、前に送ったノートブックの結果だけ取る'
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  kaggle:
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    env:
+      GH_TOKEN: ${{ github.token }}
+      KABU_STATE_PASS: ${{ secrets.KABU_STATE_PASS }}
+      KAGGLE_API_TOKEN: ${{ secrets.KAGGLE_API_TOKEN }}
+      KAGGLE_USERNAME: genogeno4
+      KID: genogeno4/kabu-ts-${{ inputs.name }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: 道具を入れる
+        run: pip install -q pandas pyarrow numpy kaggle
+      - name: データを作って Kaggle に置く
+        if: inputs.refresh && !inputs.fetch_only
+        run: |
+          for T in state us-state; do
+            D=$GITHUB_WORKSPACE; P="./data/prices ./株価指数/data ./tickers/sectors.csv"
+            [ $T = us-state ] && { D=$HOME/米国株分析; P="./data/prices ./主要指数/data ./tickers/us_sectors.csv"; }
+            mkdir -p "$D"; gh release download $T -R "$GITHUB_REPOSITORY" -p state_latest.enc -D /tmp/$T
+            openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 -pass env:KABU_STATE_PASS < /tmp/$T/state_latest.enc | gzip -dc | tar --warning=no-unknown-keyword -xf - -C "$D" $P
+            rm -rf /tmp/$T
+          done
+          cd AI予想 && python -W ignore aip_kaggle_data.py /tmp/kdata && cd ..
+          rm -rf "$GITHUB_WORKSPACE/data" "$HOME/米国株分析"
+          echo '{"title": "kabu-ts-data", "id": "genogeno4/kabu-ts-data", "licenses": [{"name": "other"}]}' > /tmp/kdata/dataset-metadata.json
+          if kaggle datasets status genogeno4/kabu-ts-data >/dev/null 2>&1; then kaggle datasets version -p /tmp/kdata -m "$(date +%F)" -q
+          else kaggle datasets create -p /tmp/kdata -q; fi
+          for i in $(seq 1 40); do s=$(kaggle datasets status genogeno4/kabu-ts-data 2>&1 | tail -1); echo "データ $s"; [ "$s" = ready ] && break; sleep 15; done
+      - name: ノートブックを送る
+        if: ${{ !inputs.fetch_only }}
+        env:
+          CFG: ${{ inputs.config }}
+        run: |
+          mkdir -p /tmp/k && cd /tmp/k
+          python -c "
+          import os, json; s = open('$GITHUB_WORKSPACE/AI予想/kaggle/ts_kaggle.py', encoding='utf-8').read()
+          json.loads(os.environ['CFG']); open('ts_kaggle.py', 'w', encoding='utf-8').write(s.replace('__CONFIG__', os.environ['CFG']))
+          json.dump({'id': os.environ['KID'], 'title': os.environ['KID'].split('/')[1], 'code_file': 'ts_kaggle.py', 'language': 'python', 'kernel_type': 'script',
+                     'is_private': True, 'enable_gpu': True, 'enable_internet': True, 'dataset_sources': ['genogeno4/kabu-ts-data'],
+                     'competition_sources': [], 'kernel_sources': []}, open('kernel-metadata.json', 'w'))"
+          kaggle kernels push -p .
+      - name: 終わるまで待つ（最長5時間半）
+        run: |
+          for i in $(seq 1 330); do
+            s=$(kaggle kernels status "$KID" 2>&1 | tail -1); [ $((i % 5)) = 1 ] && echo "$(date +%T) $s"
+            case "$s" in *[Cc][Oo][Mm][Pp][Ll][Ee][Tt][Ee]*|*[Ee][Rr][Rr][Oo][Rr]*|*[Cc][Aa][Nn][Cc][Ee][Ll]*) echo "$s"; break;; esac
+            sleep 60
+          done
+      - name: 結果を取る
+        if: always()
+        run: |
+          mkdir -p /tmp/out && kaggle kernels output "$KID" -p /tmp/out -q || true
+          ls -la /tmp/out; cat /tmp/out/result.json 2>/dev/null || true
+          python -c "
+          import json, glob
+          for f in glob.glob('/tmp/out/*.log'):
+              for x in json.load(open(f))[-60:]: print(x.get('data', '').rstrip())
+          " 2>/dev/null | grep -v -E 'Loading weights|SyntaxWarning|re.sub|NbConvert' | tail -60 || true
+          mkdir -p /tmp/enc && tar -C /tmp -czf - out | openssl enc -aes-256-cbc -pbkdf2 -iter 200000 -salt -pass env:KABU_STATE_PASS > /tmp/enc/kaggle_${{ inputs.name }}.enc
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: kaggle_${{ inputs.name }}
+          path: /tmp/enc
+          retention-days: 14
