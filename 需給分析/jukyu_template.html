@@ -325,8 +325,8 @@ let mdrawn=false,wr=3;const MULT=['海外投資家','個人','信託銀行','事
 function hl(id,cls,html){const e=$(id);e.className='hl z-'+cls;e.innerHTML=html;}
 function drawWeekly(){const M=D.mkt;if(!M.w)return;const n=Math.min(M.w.d.length,wr*52+1),sl=a=>a.slice(-n);
  mk('cw',{type:'line',data:{labels:sl(M.w.d),datasets:[
-   {label:'買残',data:sl(M.w.b),borderColor:C('--s1'),backgroundColor:C('--s1'),pointRadius:0,borderWidth:2},
-   {label:'売残',data:sl(M.w.s),borderColor:C('--s2'),backgroundColor:C('--s2'),pointRadius:0,borderWidth:2}]},
+   {label:'買残',data:sl(M.w.b),borderColor:C('--buy'),backgroundColor:C('--buy'),pointRadius:0,borderWidth:2},
+   {label:'売残',data:sl(M.w.s),borderColor:C('--sell'),backgroundColor:C('--sell'),pointRadius:0,borderWidth:2}]},
    options:{responsive:true,maintainAspectRatio:false,interaction:{mode:'index',intersect:false},plugins:{legend},scales:{x:xaxis,y:axis}}});
  mk('cwr',{type:'line',data:{labels:sl(M.w.d),datasets:[{label:'信用倍率',data:sl(M.w.r),borderColor:C('--ink2'),backgroundColor:C('--ink2'),pointRadius:0,borderWidth:2}]},
    options:{responsive:true,maintainAspectRatio:false,interaction:{mode:'index',intersect:false},
@@ -354,8 +354,8 @@ function drawMarket(){const M=D.mkt,S=D.sum;if(mdrawn)return;mdrawn=true;
   hl('#plhl',pl==null?'neu':pl>-3?'warn':pl<-15?'bull':'neu',pl==null?'–':`買い方 <b>${pl>0?'+':''}${pl.toFixed(1)}%</b>：`+(pl>-3?'含み損が小さく買い方に余裕。過熱気味で、天井圏の目安（−3%）より上。':pl<-15?'含み損が大きく、投げが出やすい底値圏。':'ふつうの水準。'));
   const lo=Math.min(-22,...M.d.pl.filter(x=>x!=null),...M.d.spl.filter(x=>x!=null))-1,hi=Math.max(2,...M.d.pl.filter(x=>x!=null),...M.d.spl.filter(x=>x!=null))+1;
   mk('cpl',{type:'line',data:{labels:M.d.d,datasets:[
-   {label:'買い方',data:M.d.pl,borderColor:C('--s1'),backgroundColor:C('--s1'),pointRadius:pr,borderWidth:2.5},
-   {label:'売り方',data:M.d.spl,borderColor:C('--s2'),backgroundColor:C('--s2'),pointRadius:pr,borderWidth:1.5}]},
+   {label:'買い方',data:M.d.pl,borderColor:C('--buy'),backgroundColor:C('--buy'),pointRadius:pr,borderWidth:2.5},
+   {label:'売り方',data:M.d.spl,borderColor:C('--sell'),backgroundColor:C('--sell'),pointRadius:pr,borderWidth:1.5}]},
    options:{responsive:true,maintainAspectRatio:false,interaction:{mode:'index',intersect:false},
    plugins:{legend,bands:{list:[{from:-3,to:99,c:C('--warnbg'),t:'過熱気味（−3%超）',tc:C('--warn')},{from:-99,to:-15,c:C('--bullbg'),t:'底値圏の目安（−15%以下）',tc:C('--bull')}]}},
    scales:{x:xaxis,y:{...axis,min:Math.floor(lo),max:Math.ceil(hi),ticks:{...axis.ticks,callback:x=>x+'%'}}}}});}
