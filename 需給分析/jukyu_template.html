@@ -289,6 +289,9 @@ const KEYCOL={'買残5日変化(%)':['買残5日',1,'sg'],'_bdv':['買残の増�
 const SORTS=[['買い方の損益(%)','買い方の損益'],['売り方の損益(%)','売り方の損益'],['_bdv','買残の増減（金額）'],['_sdv','売残の増減（金額）'],['_bval','買残の金額'],['_sval','売残の金額'],['信用倍率(倍)','信用倍率'],['需給スコア','需給スコア'],['買残回転日数(日)','買残の重さ'],
  ['20日騰落率(%)','20日騰落率'],['大口空売り比率(%)','大口空売り'],['売買代金25日平均(百万円)','売買代金']];
 let cur=0,rsortk=null,rsortd=-1;
+/* 項目名の行を、上に残るタブのすぐ下に固定する */
+const stick=()=>document.documentElement.style.setProperty('--tabh',$('#tabs').offsetHeight+'px');
+if(window.ResizeObserver)new ResizeObserver(stick).observe($('#tabs'));
 function drawChips(){const G=GR.find(x=>x[1].includes(LISTS[cur][0]))||GR[0];$('#grp').innerHTML=GR.map(x=>`<button data-g="${x[0]}" class="${x===G?'on':''}">${x[0]}</button>`).join('');
  $('#chips').innerHTML=G[1].map(n=>{const i=LI(n);return `<button data-i="${i}" class="${i===cur?'on':''}">${n} <span class="meta">${fmt(R.filter(r=>inM(r)&&LISTS[i][2](r)).length)}</span></button>`;}).join('');}
 $('#grp').onclick=e=>{const b=e.target.closest('button');if(!b)return;cur=LI(GR.find(x=>x[0]===b.dataset.g)[1][0]);rsortk=null;drawRank();};
@@ -307,7 +310,7 @@ function drawRank(){drawChips();const L=LISTS[cur];$('#rankdesc').textContent=L[
  $('#rcount').textContent=`${fmt(all.length)}銘柄${all.length>200?'（上位200件を表示）':''}`;const dl=D.dl||[],bk=dl[dl.length-1-{d:1,w:5,m:20}[per]],md=s=>s?+s.slice(5,7)+'/'+ +s.slice(8):'';
  $('#rdate').textContent=`信用残 ${md(dl[dl.length-1])}${L[6]?`（比較 ${md(bk)}）`:''}・株価 ${md(D.pxd)}`;
  const kc=KEYCOL[LK],th=(key,lab,n,c)=>`<th data-k="${key}" class="${n?'n':''} ${c||''} ${key===k?'sorted'+(dir>0?' asc':''):''}">${lab}</th>`;
- const head='<thead><tr>'+th('コード','銘柄',0)+th('前日比(%)','株価',1)+(kc?th(LK,kc[0],1):'')+th('_bval','買残',1,'b')+th('_sval','売残',1,'s')+th('信用倍率(倍)','倍率',1)+th('買い方の損益(%)','買い方 平均建値',1,'b')+th('売り方の損益(%)','売り方 平均建値',1,'s')+'<th>判定</th></tr></thead>';
+ const head=`<thead><tr class="${kc?'hk':''}">`+th('コード','銘柄',0,'nm')+th('前日比(%)','株価',1)+(kc?th(LK,kc[0],1):'')+th('_bval','買残',1,'b zd')+th('_sval','売残',1,'s zd')+th('信用倍率(倍)','倍率',1)+th('買い方の損益(%)','買い方の損益<small>平均建値</small>',1,'b')+th('売り方の損益(%)','売り方の損益<small>平均建値</small>',1,'s sl')+'<th class="bd">判定</th></tr></thead>';
  const key=r=>{const x=val(r,LK);if(x==null)return '–';const q=kc[2];return q==='chg'?`${sg(x/1e8,2)}<small>億円</small>`:q==='chgsh'?`${sg(x,0)}<small>株</small>`:q==='sg'?sg(x,1,'%'):fmt(x,kc[1])+(q==='%'?'%':q==='x'?'倍':'');};
  const bal=(r,a,b)=>`${sh(g(r,a))}<small>${sg(g(r,b),0)}</small>`,av=(r,a,b)=>g(r,a)==null?'–':`${sg(g(r,b),1,'%')}<small>${v1(g(r,a))}円</small>`;
  const body=rows.map(r=>`<tr class="rw${kc?' hk':''}" data-c="${g(r,'コード')}"><td class="nm"><b>${esc(g(r,'コード'))} ${esc(g(r,'銘柄名'))}</b><small>${esc(g(r,'業種'))}・${esc(g(r,'信用区分')||'')}${g(r,'規制等')?'・印 '+esc(g(r,'規制等')):''}</small></td>

@@ -228,3 +228,16 @@ nav.tabs{top:0;margin-bottom:8px;padding:6px 0}nav.tabs a.on{background:var(--in
  .rk td.bd{text-align:right!important}.rk tr.rw{grid-template-columns:1.1fr .8fr 1.15fr 1.15fr;gap:2px 8px;padding:8px 2px}
  .rk td.nm{grid-column:1/4;grid-row:1}.rk td.bd{grid-column:4;grid-row:1}.rk td.zd,.rk tr.hk td.sl{display:none}.sh .lk{margin-left:0;flex:1 0 100%}.sh .lk a{flex:1;text-align:center}.sh .meta{flex:1}
 }
+/* ランキングの項目名は、縦に送っても上に残す（2026-12-24） */
+.rk th{position:sticky;top:calc(var(--tabh,49px) - 1px);z-index:4;background:var(--surface);border-bottom:0;box-shadow:inset 0 -2px 0 var(--ink)}
+.rk th small{display:block;font-weight:400;font-size:11px}
+@media (max-width:700px){
+ .rk thead{display:block;position:sticky;top:calc(var(--tabh,49px) - 1px);z-index:4;background:var(--surface);box-shadow:inset 0 -2px 0 var(--ink)}
+ .rk thead tr,.rk tr.rw{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,.9fr) minmax(0,1.1fr) minmax(0,1.1fr);gap:0 8px;padding:7px 2px}
+ .rk th{position:static;box-shadow:none;padding:0;font-size:11.5px;text-align:left!important;white-space:nowrap!important}.rk th small{font-size:10px}
+ .rk th.nm,.rk th.bd,.rk th.zd,.rk thead tr.hk th.sl,.rk td.zd,.rk tr.hk td.sl{display:none}
+ .rk td.nm{grid-column:1/4;grid-row:1}.rk td.bd{grid-column:4;grid-row:1;text-align:right!important}
+ .rk td[data-l]::before{content:none}.rk td{font-size:13px;padding:0!important;overflow:visible!important}.rk td.nm{padding-bottom:2px!important}
+}
+.rk th:has(small)::after{content:none!important}.rk th.sorted small::after{content:" ▾";color:var(--s1)}.rk th.sorted.asc small::after{content:" ▴"}
+@media (max-width:700px){.rk tr.rw:hover td{background:none}}
