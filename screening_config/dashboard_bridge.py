@@ -50,8 +50,9 @@ SKIP = {"FIN_PRETAX",      # 税引前利益（円）。FIN_PRETAX_OKU（億円�
         "FLT_DATA_OK"}     # 「データ不整合」列として別に持つ
 # ページの上の絞り込み欄で既に選べるもの（条件の一覧には出さない）
 IN_FILTER_BAR = {"FLT_MARKET", "FLT_SECTOR", "FLT_SIZE", "FLT_INVEST", "FLT_ETF", "FLT_DATA_OK"}
+US = (se.BASE / "us_fetch_stocks.py").exists()
 # 円で持っている金額は億円にして出す
-YEN_TO_OKU = {"FIN_MCAP_GROSS", "FIN_PRETAX_OKU", "FIN_FCF"}
+YEN_TO_OKU = {"FIN_MCAP_GROSS", "FIN_FCF"}   # FIN_PRETAX_OKU は定義の時点で億円
 NEW_NAME = {
     "FIN_MCAP_GROSS": "時価総額・発行済ベース(億円)",
     "FIN_PRETAX_OKU": "税引前利益(億円)",
@@ -163,6 +164,13 @@ def augment(payload: dict) -> dict:
             if key in have:
                 key = key + "・定義表"
             v = se.condition_values(df, c)
+            # 米国版：valuation.csv の経常利益はドルのまま。区分も無いので、換算済みの税引前利益を使う
+            if US and cid in ("FIN_KEIJO", "FIN_KEIJO_MARGIN"):
+                v = se.condition_values(df, conds["FIN_PRETAX_OKU"])
+                if cid == "FIN_KEIJO_MARGIN":
+                    s = se.num(df, f"{se.F}:売上高")
+                    v = v * 1e8 / s.where(s > 0) * 100
+                    v = v.where(v.abs() <= 100)
             if cid in YEN_TO_OKU:
                 v = v / 1e8
             add_field(key, v)

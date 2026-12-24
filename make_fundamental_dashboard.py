@@ -702,6 +702,108 @@ h1{font-weight:800;letter-spacing:.02em}
 @media (max-width:640px){#t-analyst .hsp{display:none}#t-analyst td.stk,#t-analyst th.stk{width:7.6em;min-width:7.6em;max-width:7.6em}
  #t-analyst .stk .nm{max-width:7.4em;white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
  #t-analyst .stk .mi,#t-analyst .stk .flag{display:none}#t-analyst th{white-space:normal;font-size:11px}}
+/*allind>*/
+/* ===== 2026-12-24 全指標の作り直し：8つのまとまり・業種内の位置・データなしは最後に（両版で同じ） ===== */
+.djump{padding:8px 0 9px;margin:0}.djump[hidden]{display:none}
+.djump button{padding:7px 13px;font-size:13px}
+.djump button.on{background:var(--text-primary);border-color:var(--text-primary);color:var(--page);font-weight:600}
+.dtools{margin:10px 0 0}
+.dlegend{flex:1 1 420px;font-size:12px;color:var(--text-secondary);line-height:1.7}
+.dlegend b{color:var(--text-primary);font-weight:600}
+.dlegend .pb{display:inline-block;width:46px;vertical-align:middle;margin:0 3px 2px 0}
+.ai{font-size:13.5px}
+.ai .ag{background:var(--surface-1);border:1px solid var(--border);border-radius:14px;padding:9px 16px 5px;margin:0 0 9px;scroll-margin-top:var(--dhead-h,150px)}
+.ai .ag[hidden],.ai .sg[hidden],.ai .row[hidden]{display:none}
+.ai .ag>h4{margin:0 0 2px;font-size:16px;font-weight:800}
+.ai .cols{columns:3 345px;column-gap:32px;column-rule:1px solid var(--grid)}
+.ai .sg{margin:0 0 7px}.ai .sg.keep{break-inside:avoid}
+.ai h5{margin:0;padding:5px 0 3px;font-size:12.5px;font-weight:700;color:var(--series-1);display:flex;justify-content:space-between;align-items:baseline;gap:8px;border-bottom:1.5px solid var(--axis);break-after:avoid}
+.ai h5 small{font-size:11px;font-weight:400;color:var(--muted);white-space:nowrap}
+.ai .row{display:grid;grid-template-columns:minmax(0,1fr) auto 44px 70px;gap:0 9px;align-items:center;padding:3.5px 0;border-bottom:1px solid var(--grid);break-inside:avoid;line-height:1.35}
+.ai .row.w{grid-template-columns:minmax(0,1fr) auto}
+.ai .row.nt{display:block}.ai .row.nt .v{display:block;text-align:left;white-space:normal;font-size:12.5px;font-weight:400}
+.ai .row>span{min-width:0}
+.ai .row .l{color:var(--text-secondary)}
+.ai .row .l small{display:inline-block;margin:0 0 0 5px;font-size:11px;color:var(--muted)}
+.ai .row .v{font-weight:650;font-size:14.5px;color:var(--text-primary);text-align:right;white-space:nowrap}
+.ai .row.w .v{white-space:normal}
+.ai .row .v small{font-size:11px;font-weight:400;color:var(--muted);margin-left:2px}
+.ai .row .v.up{color:var(--up)}.ai .row .v.dn{color:var(--dn)}.ai .row .v.pos{color:var(--good)}.ai .row .v.neg{color:var(--critical)}
+.ai .row .m{font-size:11.5px;color:var(--muted);text-align:right;white-space:nowrap}
+.pb{position:relative;height:6px;border-radius:3px;background:var(--grid)}
+.pb::before{content:'';position:absolute;left:50%;top:-2px;bottom:-2px;width:1px;background:var(--axis)}
+.pb.g::before{display:none}
+.pb i{position:absolute;top:50%;width:10px;height:10px;margin:-5px 0 0 -5px;border-radius:50%;background:var(--muted);box-shadow:0 0 0 1.5px var(--surface-1)}
+.pb i.hi{background:var(--r5)}.pb i.lo{background:var(--r1)}
+.pb u{position:absolute;top:0;bottom:0;background:var(--axis)}.pb u:first-of-type{left:0;border-radius:3px 0 0 3px}.pb u:last-of-type{right:0;border-radius:0 3px 3px 0}
+.ai .fdots{margin:7px 0 4px}
+.ai .nodata{margin:0 0 12px;font-size:12.5px;color:var(--text-secondary);background:var(--surface-1);border:1px solid var(--border);border-radius:14px;padding:10px 16px}
+.ai .nodata[hidden]{display:none}
+.ai .nodata summary{cursor:pointer;font-weight:600}
+.ai .nodata p{margin:7px 0 0;line-height:1.75}.ai .nodata b{color:var(--text-primary);margin-right:6px}
+@media (min-width:900px){
+  .dhead{padding-top:8px}
+  .dhead h3{display:inline-flex;padding-right:0!important;font-size:20px;margin-right:12px}
+  .dhead .dmeta{display:inline-block;margin:0}
+  .dhead .dlinks{position:absolute;right:48px;top:8px;margin:0}
+  .dtabs{margin-top:4px}
+}
+@media (max-width:1279px){.detail .inner{padding-bottom:calc(96px + env(safe-area-inset-bottom))}}
+@media (max-width:640px){
+  .ai .ag{padding:10px 12px 6px;border-radius:12px}
+  .ai .cols{columns:1}
+  .ai .row{grid-template-columns:minmax(0,1fr) auto 36px 61px;gap:0 7px}
+  .ai .row .m{font-size:11px;letter-spacing:-.03em}
+  .djump{margin-right:-12px;padding-right:12px;scrollbar-width:none}.djump::-webkit-scrollbar{display:none}
+  .dlegend{flex-basis:100%}
+}
+/* ===== 2026-12-24 概要の作り直し（両版で同じ） ===== */
+.ov{padding-top:12px;font-size:13.5px}
+.ov-hero{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(300px,1fr) minmax(0,.95fr);gap:9px}
+.ov-px{display:flex;align-items:baseline;flex-wrap:wrap;gap:0 12px}
+.ov-px b{font-size:42px;font-weight:800;line-height:1.1;letter-spacing:-.02em}.ov-px b small{font-size:16px;font-weight:500;color:var(--muted);margin-left:4px;letter-spacing:0}
+.ov-px span{font-size:16px;font-weight:700}
+.ov-rg{margin:16px 0 0}.ov-rg p{margin:0;display:flex;justify-content:space-between;font-size:12px;color:var(--text-secondary)}
+.ov-rg div{position:relative;height:6px;border-radius:3px;background:var(--grid);margin:7px 0 7px}
+.ov-rg i{position:absolute;top:50%;width:14px;height:14px;margin:-7px 0 0 -7px;border-radius:50%;background:var(--r5);box-shadow:0 0 0 2px var(--surface-1)}
+.ov-cap{margin:14px 0 0;display:flex;flex-wrap:wrap;gap:4px 22px;font-size:12px;color:var(--text-secondary)}.ov-cap b{font-size:16px;color:var(--text-primary);margin-left:6px}.ov-cap b small{font-size:11.5px;font-weight:400;color:var(--muted);margin-left:2px}
+.ov-biz{margin:12px 0 0;padding-top:11px;border-top:1px solid var(--grid);font-size:13px;line-height:1.7;color:var(--text-secondary)}.ov-biz a{color:var(--series-1);white-space:normal;overflow-wrap:anywhere}
+.ov-rad svg{display:block;width:100%;max-width:350px;margin:-6px auto -4px}
+.ov-rad .g{fill:none;stroke:var(--grid)}.ov-rad .g5{fill:var(--page);stroke:var(--axis)}
+.ov-rad .a{fill:var(--r5);fill-opacity:.2;stroke:var(--r5);stroke-width:2.5;stroke-linejoin:round}.ov-rad .m{fill:none;stroke:var(--text-secondary);stroke-width:1.4;stroke-dasharray:4 4}
+.ov-rad circle{fill:var(--r5);stroke:var(--surface-1);stroke-width:1.5}.ov-rad .t{fill:var(--text-secondary);font-size:13px}
+.ov-rad .b{font-size:13px;font-weight:700;text-anchor:middle}.ov-rad .na{fill:none;stroke:var(--axis);stroke-dasharray:2 2}.ov-rad .nt{fill:var(--muted)}
+.ov-sc{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 18px;align-items:center;margin-top:4px}
+.ov-sc>svg{width:116px;height:116px}.ov-sc .c0{fill:none;stroke:var(--grid);stroke-width:11}.ov-sc .c1{fill:none;stroke:var(--r5);stroke-width:11;stroke-linecap:round}.ov-sc .n{fill:var(--text-primary);font-size:44px;font-weight:800;text-anchor:middle}.ov-sc .u{fill:var(--muted);font-size:12px;text-anchor:middle}
+.ov-sc p.s{margin:0;font-size:12.5px;color:var(--text-secondary)}.ov-sc p.s b{font-size:17px;color:var(--text-primary);margin-left:5px}.ov-sc .dv{font-size:30px;font-weight:800;line-height:1.2;margin-bottom:4px}
+.ov-rk{grid-column:1/-1;margin-top:6px}.ov-rk p{margin:8px 0 4px;display:flex;justify-content:space-between;align-items:baseline;gap:8px;font-size:12.5px;color:var(--text-secondary)}.ov-rk p b{font-size:19px;color:var(--text-primary);margin:0 2px}
+.ov-rk div{height:6px;border-radius:3px;background:var(--grid);overflow:hidden}.ov-rk div i{display:block;height:100%;border-radius:3px;background:var(--r5)}
+.ov-ks{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:9px;margin:9px 0}
+.ov-k,.ov-c{background:var(--surface-1);border:1px solid var(--border);border-radius:14px}
+.ov-k{padding:10px 13px 11px}.ov-k .k{font-size:12px;color:var(--text-secondary);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.ov-k .v{font-size:23px;font-weight:750;line-height:1.3;white-space:nowrap}.ov-k .v small{font-size:12px;font-weight:400;color:var(--muted);margin-left:2px}
+.ov-k .pb{display:block;margin:7px 0 6px}.ov-k .c{font-size:11.5px;color:var(--muted);white-space:nowrap}
+.ov-g{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px}
+.ov-c{padding:12px 16px 13px}.ov-c h4{margin:0 0 7px;font-size:15px;font-weight:800}.ov-c h5{margin:0 0 3px;font-size:12.5px;font-weight:700}.ov-c h5+ul{margin-top:0}
+.ov-c h4 small{font-size:11.5px;font-weight:400;color:var(--muted);margin-left:7px}
+.ov-c .none{margin:2px 0 8px;color:var(--muted);font-size:12.5px}
+.ov-l{list-style:none;margin:0 0 10px;padding:0}.ov-l li{display:grid;grid-template-columns:minmax(0,1fr) auto 62px;gap:9px;align-items:baseline;padding:3.5px 0;border-bottom:1px solid var(--grid)}
+.ov-l b{font-weight:650;white-space:nowrap}.ov-l b small{font-size:11px;font-weight:400;color:var(--muted);margin-left:1px}
+.ov-l em{font-style:normal;font-size:12px;font-weight:700;text-align:right;white-space:nowrap}.ov-l.hi em,.ov-c h5.hi{color:var(--r5)}.ov-l.lo em,.ov-c h5.lo{color:var(--r1)}
+.ov-e{margin:0 0 9px}.ov-e p{margin:0 0 3px;display:flex;align-items:baseline;gap:8px}.ov-e p span{color:var(--text-secondary);flex:1}.ov-e p b{font-size:16px;font-weight:750}.ov-e p b small{font-size:11px;font-weight:400;color:var(--muted);margin-left:2px}.ov-e p em{font-style:normal;font-size:12.5px;font-weight:700;min-width:58px;text-align:right}
+.ov-e div{height:12px;border-radius:4px;background:var(--grid);overflow:hidden}.ov-e div i{display:block;height:100%;border-radius:4px;background:var(--r5)}.ov-e.n1 div i{opacity:.72}.ov-e.n2 div i{opacity:.5}.ov-e div i.neg{background:var(--critical)}
+.ov-fc{margin:10px 0 0;padding-top:8px;border-top:1px solid var(--grid);font-size:12.5px;color:var(--text-secondary);line-height:1.75}.ov-fc b{color:var(--text-primary)}
+.ov-r{display:grid;grid-template-columns:58px minmax(0,1fr) 66px;gap:8px;align-items:center;padding:6px 0}.ov-r span{color:var(--text-secondary);font-size:12.5px}.ov-r b{text-align:right;font-weight:700}
+.ov-r div{position:relative;height:16px}.ov-r div::before{content:'';position:absolute;left:50%;top:-6px;bottom:-6px;width:1px;background:var(--axis)}.ov-r i{position:absolute;top:0;bottom:0;border-radius:3px}.ov-r i.up{background:var(--up)}.ov-r i.dn{background:var(--dn)}
+.ov-s{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:3px 10px;align-items:center;padding:6px 0;border-bottom:1px solid var(--grid)}.ov-s>span:first-child{color:var(--text-secondary)}.ov-s b{font-weight:700;text-align:right}.ov-s b small{font-size:11.5px;font-weight:400;color:var(--muted);margin-left:4px}.ov-s .pb{grid-column:1/-1;margin:2px 0 3px}
+.ov-d i{display:inline-block;width:11px;height:11px;border-radius:50%;margin-left:4px;background:var(--grid)}.ov-d i.on{background:var(--up)}
+.ov-n{margin:10px 2px 12px;font-size:12px;line-height:1.75;color:var(--muted)}.ov-n b{color:var(--text-secondary)}
+.ov .up{color:var(--up)}.ov .dn{color:var(--dn)}
+@media (max-width:1279px){.ov-ks{grid-template-columns:repeat(4,minmax(0,1fr))}.ov-g{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:1023px){.ov-hero{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.ov-hero .ov-a{grid-column:1/-1}}
+@media (max-width:640px){.ov-hero{grid-template-columns:minmax(0,1fr)}.ov-px b{font-size:36px}.ov-rad svg{max-width:330px}.ov-ks{grid-template-columns:repeat(2,minmax(0,1fr))}.ov-g{grid-template-columns:minmax(0,1fr)}.ov-k .v{font-size:21px}}
+/* 銘柄詳細の「分析」「チャート」のボタン */
+.dlinks a{padding:8px 16px;font-size:13px}
+/*<allind*/
 </style>
 </head>
 <body>
@@ -879,26 +981,19 @@ h1{font-weight:800;letter-spacing:.02em}
         <button type="button" role="tab" data-t="ov" class="on">概要</button>
         <button type="button" role="tab" data-t="all">全指標<small id="dcount"></small></button>
       </div>
+      <div class="djump" id="djump" hidden></div>
     </div>
     <section class="dpane" data-p="ov">
-      <div class="dscore" id="dscore"></div>
-      <p class="dbiz" id="dbiz" hidden></p>
-      <div class="dgrid">
-        <div class="radarbox">
-          <div class="chartwrap"><canvas id="dradar" height="300"></canvas></div>
-          <p class="axcap" id="dradarcap"></p>
-        </div>
-        <div class="keys" id="dkeys"></div>
-      </div>
-      <button type="button" class="dmore" data-go="all">すべての指標を見る →</button>
+      <div class="ov" id="dov"></div>
     </section>
     <section class="dpane" data-p="all" hidden>
       <div class="dtools">
         <label class="dfind"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>
           <input id="dq" type="text" inputmode="search" placeholder="指標名で探す（例：PER、信用倍率、RSI）" autocomplete="off"><span class="n" id="dqn"></span></label>
+        <div class="dlegend" id="dlegend"></div>
       </div>
       <div class="djump" id="djump"></div>
-      <div class="kv" id="dkv"></div>
+      <div class="ai" id="dkv"></div>
     </section>
   </div>
 </div>
@@ -2304,6 +2399,214 @@ function secMed(sec,k){
 const SAFETY_KEY={'銀行業':'資本余裕度(%pt)','証券、商品先物取引業':'自己資本規制比率(%)',
   '保険業':'ソルベンシー・マージン比率(%)','その他金融業':'純有利子負債/自己資本'};
 
+/*allind>*/
+/* ----- 全指標（2026-12-24 作り直し。両版で同じ） -----
+   1行＝指標名・値・業種内の位置・業種中央値。値の無い項目は最後の「データの無い項目」にまとめる。
+   項目を増やすときは AG に足す。AG に無い定義表の項目は「そのほか」に自動で出る。 */
+const AG=[
+ ['基本',[['株価・規模',['株価','時価総額(億円)','時価総額・発行済ベース(億円)','売上高(億円)','営業利益(億円)','経常利益(億円)','税引前利益(億円)','当期純利益(億円)','フリーCF(億円)','最低投資金額(万円)']],
+  ['会社',['規模','決算月','従業員数(人)','平均年収(万円)','会計基準','日経225採用','TOPIX100採用','JPX日経400採用','金融業以外']]]],
+ ['割安度・配当',[['株価の割安度',['PER','PER(時価総額ベース)','予想PER','PBR','PSR','PCFR','P/FCF','EV/EBITDA','PEG','益回り(%)','FCF利回り(%)','B/M','EPS','BPS','割安度の基準']],
+  ['理論株価との差',['理論株価乖離率・需給込み(%)','理論株価乖離率・ファンダのみ(%)','理論株価の信頼度']],
+  ['20日間の変化',['PER変化率(20日)(%)','PBR変化率(20日)(%)','配当利回り変化率(20日)(%)']],
+  ['配当',['配当利回り(%)','予想配当利回り(%)','予想1株配当(円)','配当性向(%)','FCF配当性向(%)','DOE(%)','平均DOE(%)','DOE変化(%pt)','配当CAGR(%)','連続増配期数','連続増配年数(年)','減配回数']]]],
+ ['収益性・財務',[['収益性',['ROE(%)','平均ROE(%)','ROA(%)','ROTC(%)','ROIC税前(%)','営業利益率(%)','売上高経常利益率(%)','直近経常利益率(%)','平均経常利益率(%)','平均税引前利益率(%)','純利益率(%)','EBITDAマージン(%)','収益性の基準']],
+  ['安全性',['バーゼル自己資本比率(%)','資本余裕度(%pt)','不良債権比率(%)','自己資本規制比率(%)','ソルベンシー・マージン比率(%)','自己資本比率(%)','流動比率(%)','当座比率(%)','負債資本比率','純有利子負債/自己資本','純有利子負債/EBITDA','インタレストカバレッジ']],
+  ['手元資金',['ネットキャッシュ(億円)','ネットキャッシュ比率(%)','ネットキャッシュ倍率','ネットキャッシュ比率・清原式(倍)','換金性資産(億円)']],
+  ['キャッシュフロー・効率',['営業CFマージン(%)','営業CF2期黒字','FCF黒字比率(%)','設備投資/売上(%)','FCF/設備投資','売上債権回転率(回)','棚卸資産回転率(回)','CCC(日)']]]],
+ ['業績・予想',[['通期の伸び（実績）',['売上高成長率(%)','営業利益成長率(%)','経常利益変化率(%)','当期純利益成長率(%)','EBITDA成長率(%)','総資産成長率(%)','史上最高益']],
+  ['数年間の伸び',['売上高CAGR(%)','営業利益CAGR(%)','EPS_CAGR(%)','営業増益率3期平均(%)','営業増益率3期最低(%)','営業増益率の基準']],
+  ['最新の決算短信',['最新決算日','決算期間','累計増収率(%)','累計営業増益率(%)','累計純益増益率(%)','営業益進捗率(%)','決算サプライズ(%)']],
+  ['今期の会社予想',['今期予想売上高(億円)','予想売上高成長率(%)','今期予想営業利益(億円)','予想営業増益率(%)','今期予想営業利益率(%)','今期予想経常利益(億円)','予想経常増益率(%)','今期予想純利益(億円)','予想純利益率(%)','予想EPS(円)','予想の対象期','予想の開示日','予想PERの対象期','予想PERの開示日']],
+  ['会社予想の修正',['業績予想修正率(%)','期初予想比(%)','配当予想修正率(%)','予想修正の開示日']]]],
+ ['値動き',[['騰落率',['前日比(円)','前日比(%)','寄付比騰落率(%)','5日騰落率(%)','20日騰落率(%)','125日騰落率(%)','250日騰落率(%)','対市場超過(1日)(%pt)','対市場超過(20日)(%pt)']],
+  ['高値・安値',['52週レンジ位置(%)','52週高値乖離(%)','52週安値からの上昇率(%)','年初来高値乖離(%)','年初来高値からの日数','年初来安値からの上昇率(%)','年初来安値からの日数','上場来高値乖離(%)','上場来高値からの日数','新高値からの日数','新高値回数(20日)']],
+  ['売買代金・出来高',['売買代金(百万円)','平均売買代金(百万円)','売買代金増加率(%)','出来高増加率(%)','出来高乖離率(%)','出来高倍率(当日/25日)','出来高倍率(6日/25日)','出来高倍率(5日/50日)','VR(25)(%)']],
+  ['値動きの大きさ・連動',['60日ボラティリティ(%)','年率ボラティリティ(%)','ATR(14)(%)','ボラティリティレシオ(14)','ベータ','ベータ(1年)','ベータ(対業種)(1年)','ドル円感応度(2年)']]]],
+ ['テクニカル',[['移動平均線',['5日線乖離(%)','25日線乖離(%)','75日線乖離(%)','200日線乖離(%)','エンベロープ乖離(25)(%)','移動平均線の上の本数','@5日×25日線|GC(5×25)からの日数|DC(5×25)からの日数','@25日×75日線|GC(25×75)からの日数|DC(25×75)からの日数','@75日×200日線|GC(75×200)からの日数|DC(75×200)からの日数']],
+  ['トレンド',['一目 雲の位置','@一目均衡表 雲抜け|雲上抜けからの日数|雲下抜けからの日数','パラボリック','新値3本足','新値3本足の転換からの日数','MACDヒストグラム(%)','MACD GCからの日数','+DI(14)','−DI(14)','ADX(14)','アルーンOSC(14)']],
+  ['買われすぎ・売られすぎ',['RSI(14)(%)','ストキャス%K(9)','ストキャス%D','スローストキャス%D','RCI(9)(%)','RCI(26)(%)','サイコロジカル(12)(%)','ウィリアムズ%R(14)','UOS(%)','CCI(20)','ボリンジャー位置(σ)','HLバンド位置(20)(%)']],
+  ['勢い',['ROC(25)(%)','モメンタム(10)(円)','DPO(20)(円)','強弱Aレシオ(26)(%)']],
+  ['形・もみ合い',['チャート形状(20日)','チャート形状(60日)','チャート形状(120日)','横ばい上放れ','ボックス幅(%)','ボックス上抜け(%)']]]],
+ ['需給',[['判定',['需給判定','需給スコア','信用区分','規制等']],
+  ['信用残',['信用倍率(倍)','貸借倍率(倍)','逆日歩(円)','信用買残(株)','買残前日比(株)','買残5日変化(%)','信用売残(株)','売残前日比(株)','買残上場比(%)','一般信用買残比率(%)','買残回転日数(日)','売残回転日数(日)','信用買い評価損益率(%)','信用売り評価損益率(%)']],
+  ['空売り・価格帯',['大口空売り比率(%)','大口空売り報告数','最多価格帯からの乖離(%)','上値出来高比率(%)']]]],
+ ['スコア',[['総合評価',['評価平均']],
+  ['Fスコア（改善の兆し）',['Fスコア','F1純利益','F2営業CF','F3ROA変化','F4収益の質','F5長期借入金','F6流動比率','F7株式発行','F8売上総利益率','F9資産回転率','F代用','Fデータ品質']],
+  ['予想Fスコア（会社予想ベース）',['予想Fスコア','予想F1営業利益','予想F2ROA変化','予想F3営業利益率','予想F4営業CF','予想F5流動比率','予想F6有利子負債','予想F7資産回転率','予想F8アクルーアル','予想F9株式発行','予想Fデータ品質']],
+  ['マルチバガー判定',['マルチバガースコア','エントリー判定','評価値スコア','エントリースコア','品質スコア','適合業種区分','FCF利回り基準(%)','成長ギャップ(%pt)']],
+  ['マルチバガー判定（論文準拠）',['論文スコア','論文エントリー','論文注意','Invダミー']]]],
+];
+// 「○日前」を日付の横に添えて1行にまとめる
+const AGO={'最新決算日':'決算発表からの日数','予想修正の開示日':'予想修正からの日数'};
+{const seen=new Set(AG.flatMap(a=>a[1].flatMap(s=>s[1].flatMap(k=>k[0]==='@'?k.split('|').slice(1):[k]))));Object.values(AGO).forEach(k=>seen.add(k));
+ const rest=[...new Set(DETAIL_GROUPS.flatMap(g=>g[1]))].filter(k=>!seen.has(k));if(rest.length)AG.push(['そのほか',[['そのほかの指標',rest]]]);}
+const ALAB={'EPS':'EPS（1株当たり純利益）','BPS':'BPS（1株当たり純資産）','EPS_CAGR(%)':'EPS CAGR','B/M':'B/M（純資産÷時価総額）','Invダミー':'資産の伸び＞利益の伸び（Invダミー）','営業CF2期黒字':'営業CFが2期続けて黒字','横ばい上放れ':'もみ合いからの上放れ',
+ '売上高経常利益率(%)':'売上高経常利益率','直近経常利益率(%)':'売上高経常利益率（決算短信）','ネットキャッシュ比率・清原式(倍)':'ネットキャッシュ比率（清原式）','移動平均線の上の本数':'株価より下にある線の数（4本中）',
+ '52週レンジ位置(%)':'52週の値幅での位置','時価総額・発行済ベース(億円)':'時価総額（発行済株式）','予想の対象期':'予想の対象期','論文スコア':'論文準拠スコア（100点満点）'};
+// 「（）」の補足は小さい字で下の段に出す
+const alab=k=>{const s=(ALAB[k]||dlabel(k)).replace(/\((人|回|日|年|倍|円|株)\)$/,'');const m=s.match(/^(.+?)（(.+)）$/);return m?[m[1],m[2]]:[s,''];};
+const ayes=new Set(['営業CF2期黒字','横ばい上放れ','Invダミー']);
+const asign=/騰落率|成長率|増益率|増収率|CAGR|乖離|前日比|変化|修正率|サプライズ|超過|上昇率|評価損益率|期初予想比|ギャップ|ボックス上抜け|増加率|モメンタム|DPO|感応度|MACDヒスト/;
+const aprice=/^(前日比|寄付比|\d+日騰落率|対市場超過|\d+日線乖離)/;
+const agood=/成長率|増益率|増収率|CAGR|業績予想修正率|期初予想比|配当予想修正率|サプライズ|経常利益変化率/;
+function anum(v,d){let s;for(let i=d;i<=Math.max(d,3);i++){s=nf(v,i);if(v===0||/[1-9]/.test(s))break;}return s;}
+// 値の見せ方。大きな金額は兆・億にそろえ、数えるものは整数にする
+function aval(k,v){
+  if(v==null||v===''||(typeof v==='number'&&!isFinite(v)))return null;
+  if(typeof v==='boolean')return v?'はい':'いいえ';
+  if(ayes.has(k))return v>=1?'はい':'いいえ';
+  if(typeof v==='string'||ENUMV[k])return fmtDetail(k,v);
+  const S_=(s,u)=>s+(u?`<small>${u}</small>`:''),p=asign.test(k)&&v>0?'+':'',a=Math.abs(v),cur=unitOf('_(億円)').replace('億','');
+  if(k.endsWith('日数'))return v===0?'当日':S_(ni(v),'日');
+  if(/\((億円|百万円)\)$/.test(k)){const o=k.endsWith('(億円)')?v:v/100,b=Math.abs(o);
+    return b>=1e4?S_(p+nf(o/1e4,2),'兆'+cur):b>=1000?S_(p+ni(o),'億'+cur):o===0?S_('0',cur):b>=.1?S_(p+nf(o,b>=100?0:b>=1?1:2),'億'+cur):S_(p+anum(o*1e4,b*1e4>=1?0:2),'万'+cur);}
+  if(k.endsWith('(株)'))return a>=1e4?S_(p+nf(v/1e4,1),'万株'):S_(p+ni(v),'株');
+  if(/\(人\)$/.test(k))return S_(ni(v),'人');
+  if(k==='移動平均線の上の本数')return S_(ni(v),'本');
+  if(/(回数|期数|報告数)(\(.*\))?$/.test(k))return S_(ni(v),k.includes('期数')?'期':/報告/.test(k)?'件':'回');
+  if(k==='連続増配年数(年)')return S_(ni(v),'年');
+  if(k==='株価')return S_(Number.isInteger(v)?ni(v):nf(v,cur==='円'?1:2),cur);
+  const m=k.match(/\((倍|回|日)\)$/),u=m?m[1]:/^(B\/M|PEG)$/.test(k)?'倍':/^出来高倍率/.test(k)?'倍':k==='純有利子負債/EBITDA'?'倍':unitOf(k);
+  if(u==='点'||u==='月')return S_(Number.isInteger(v)?ni(v):nf(v,1),u);
+  if(u==='円'&&a>=1000)return S_(p+ni(v),u);
+  return S_(p+anum(v,D2.has(k)||/^(B\/M|PEG|ボラティリティレシオ)/.test(k)||u==='ドル'?2:a>=1000?0:1),u);
+}
+// 業種内の位置。青＝業種の中で良いほうの2割、橙＝悪いほうの2割。良し悪しが決まらない指標は灰色
+const AHI=new Set(['益回り(%)','FCF利回り(%)','配当利回り(%)','予想配当利回り(%)','DOE(%)','平均DOE(%)','配当CAGR(%)','ROE(%)','平均ROE(%)','ROA(%)','ROTC(%)','ROIC税前(%)','営業利益率(%)','売上高経常利益率(%)','直近経常利益率(%)','平均経常利益率(%)','平均税引前利益率(%)','純利益率(%)','EBITDAマージン(%)',
+ 'バーゼル自己資本比率(%)','資本余裕度(%pt)','自己資本規制比率(%)','ソルベンシー・マージン比率(%)','自己資本比率(%)','流動比率(%)','当座比率(%)','インタレストカバレッジ','ネットキャッシュ比率(%)','ネットキャッシュ倍率','ネットキャッシュ比率・清原式(倍)','営業CFマージン(%)','FCF黒字比率(%)','FCF/設備投資','売上債権回転率(回)','棚卸資産回転率(回)',
+ '売上高成長率(%)','営業利益成長率(%)','経常利益変化率(%)','当期純利益成長率(%)','EBITDA成長率(%)','売上高CAGR(%)','営業利益CAGR(%)','EPS_CAGR(%)','営業増益率3期平均(%)','営業増益率3期最低(%)','累計増収率(%)','累計営業増益率(%)','累計純益増益率(%)','営業益進捗率(%)','決算サプライズ(%)',
+ '予想売上高成長率(%)','予想営業増益率(%)','今期予想営業利益率(%)','予想経常増益率(%)','予想純利益率(%)','業績予想修正率(%)','期初予想比(%)','評価平均']);
+const ALO=new Set(['PER','PER(時価総額ベース)','予想PER','PBR','PSR','PCFR','P/FCF','EV/EBITDA','PEG','不良債権比率(%)','負債資本比率','純有利子負債/自己資本','純有利子負債/EBITDA','CCC(日)','成長ギャップ(%pt)']);
+const APOS=new Set(['PER','PER(時価総額ベース)','予想PER','PBR','PSR','PCFR','P/FCF','EV/EBITDA','PEG']);   // 0以下は意味を持たない
+const ANOM=/^(株価|決算月|EPS$|BPS|予想EPS|予想1株配当|前日比\(円\)|モメンタム|DPO|信用買残|信用売残|買残前日比|売残前日比|最低投資|逆日歩|F\d|予想F|Fスコア|FCF利回り基準)|日数$|本数|回数|期数|年数|報告数|ダミー|2期黒字|上放れ/;
+const asort={};
+function asec(sec,k){const c=sec+'|'+k;if(!(c in asort)){const j=ix[k];asort[c]=S.filter(r=>r[ix['業種']]===sec).map(r=>r[j]).filter(v=>typeof v==='number'&&isFinite(v)&&(!APOS.has(k)||v>0)).sort((a,b)=>a-b);}return asort[c];}
+// 目盛りが決まっている指標：[下限, 上限, 売られすぎ, 買われすぎ]
+const AGA={'RSI(14)(%)':[0,100,30,70],'ストキャス%K(9)':[0,100,20,80],'ストキャス%D':[0,100,20,80],'スローストキャス%D':[0,100,20,80],'RCI(9)(%)':[-100,100,-80,80],'RCI(26)(%)':[-100,100,-80,80],
+ 'サイコロジカル(12)(%)':[0,100,25,75],'ウィリアムズ%R(14)':[-100,0,-80,-20],'UOS(%)':[0,100,30,70],'CCI(20)':[-200,200,-100,100],'ボリンジャー位置(σ)':[-3,3,-2,2],'HLバンド位置(20)(%)':[0,100],'52週レンジ位置(%)':[0,100]};
+function abar(sec,k,v){
+  if(typeof v!=='number'||!isFinite(v)||ANOM.test(k)||ENUMV[k]||ayes.has(k))return null;
+  const g=AGA[k];
+  if(g){const w=x=>Math.max(0,Math.min(100,(x-g[0])/(g[1]-g[0])*100)),z=g[2]==null?'':v<=g[2]?'売られすぎ':v>=g[3]?'買われすぎ':'中立';
+    return [`<span class="pb g">${g[2]==null?'':`<u style="width:${w(g[2])}%"></u><u style="width:${100-w(g[3])}%"></u>`}<i style="left:${Math.max(6,Math.min(94,w(v)))}%"></i></span>`,z];}
+  if(APOS.has(k)&&v<=0)return null;
+  const a=asec(sec,k);if(a.length<5||a[0]===a[a.length-1])return null;
+  let lo=0,eq=0;for(const x of a){if(x<v)lo++;else if(x===v)eq++;else break;}
+  const p=(lo+eq/2)/a.length,q=AHI.has(k)?p:ALO.has(k)?1-p:.5,n=a.length,m=n%2?a[(n-1)/2]:(a[n/2-1]+a[n/2])/2;
+  return [`<span class="pb" title="業種${n}社の中で低いほうから${Math.round(p*100)}%の位置"><i class="${q>=.8?'hi':q<=.2?'lo':''}" style="left:${Math.max(6,Math.min(94,p*100))}%"></i></span>`,aval(k,+m.toPrecision(12)).replace(/<\/?small>/g,'')];
+}
+function drawAll(r,sec){
+  const none=[],fin=DETAIL_BY_SECTOR[sec],off=new Set();let cnt=0;
+  // 金融の業種では、意味を持たない財務の項目（流動比率など）は従来どおり出さない
+  if(fin){const f=DETAIL_GROUPS.find(g=>g[0]==='財務・CF')[1],keep=new Set(fin.flatMap(g=>g[1]));f.forEach(k=>{if(!keep.has(k))off.add(k);});}
+  if(unitOf('_(億円)')==='億ドル')['日経225採用','TOPIX100採用','JPX日経400採用'].forEach(k=>off.add(k));   // 米国版では必ず「いいえ」
+  const row=(k)=>{
+    if(k[0]==='@'){const [l,g,d]=k.slice(1).split('|'),a=r[ix[g]],b=r[ix[d]];if(a==null&&b==null){none.push(l);return '';}
+      const up=b==null||(a!=null&&a<=b),n=up?a:b,c=l.includes('雲');cnt++;
+      return `<div class="row w" data-s="${he(l+dlabel(g)+dlabel(d))}"><span class="l">${l}</span><span class="v ${up?'up':'dn'}">${up?(c?'上抜け':'ゴールデンクロス'):(c?'下抜け':'デッドクロス')}<small>${n===0?'当日':ni(n)+'日前'}</small></span></div>`;}
+    if(off.has(k)||ix[k]==null)return '';
+    const v=r[ix[k]],[l,sub]=alab(k),note=/^(予想)?Fデータ品質$|^F代用$/.test(k);
+    const L=`<span class="l">${he(l)}${sub?`<small>${he(sub)}</small>`:''}</span>`,s=he(l+sub+k);
+    if(FITEM.has(k)){if(v==null){none.push(l);return '';}cnt++;return `<div class="row w" data-s="${s}">${L}<span class="v">${v>=1?'<b class="pos">○</b>':'<b class="neg">×</b>'}</span></div>`;}
+    let t=aval(k,v);if(t==null){if(!note)none.push(l+(sub&&!FITEM.has(k)?`（${sub}）`:''));return '';}
+    if(k==='Fスコア'||k==='予想Fスコア')t=`${nf(v,0)}<small>/ 9点</small>`;
+    if(AGO[k]&&r[ix[AGO[k]]]!=null)t+=`<small>${ni(r[ix[AGO[k]]])}日前</small>`;
+    cnt++;
+    const c=typeof v!=='number'||v===0?'':aprice.test(k)?(v>0?'up':'dn'):agood.test(k)?(v>0?'pos':'neg'):'',b=abar(sec,k,v);
+    return `<div class="row${b?'':note||typeof v==='string'&&v.length>17?' nt':' w'}" data-s="${s}">${L}<span class="v ${c}">${t}</span>${b?b[0]+`<span class="m">${b[1]}</span>`:''}</div>`;
+  };
+  const nd=[];
+  const html=AG.map(([t,subs],i)=>{none.length=0;
+    const h=subs.map(([g,ks])=>{const rows=ks.map(row).join('');if(!rows)return '';
+      let dots='';if(/^(予想)?Fスコア/.test(g)){const fs=ks.filter(k=>FITEM.has(k)).map(k=>r[ix[k]]);if(fs.some(v=>v!=null))dots=`<div class="fdots">${fs.map(v=>`<i class="${v>=1?'on':''}"></i>`).join('')}</div>`;}
+      const n=rows.split('class="row').length-1,md=rows.includes('class="m"');
+      return `<div class="sg${n<=5?' keep':''}"><h5>${g}${md?`<small>${/買われすぎ/.test(g)?'目安':'業種中央値'}</small>`:''}</h5>${dots}${rows}</div>`;}).join('');
+    if(none.length)nd.push([t,[...none]]);
+    return h?`<section class="ag" id="dg${i}"><h4>${t}</h4><div class="cols">${h}</div></section>`:'';});
+  const nn=nd.reduce((a,x)=>a+x[1].length,0);
+  $('#dkv').innerHTML=html.join('')+(nn?`<details class="nodata"><summary>データの無い項目（${nn}）</summary>${nd.map(([t,a])=>`<p><b>${t}</b>${a.map(he).join('・')}</p>`).join('')}</details>`:'');
+  $('#djump').innerHTML=AG.map(([t],i)=>html[i]?`<button type="button" data-j="dg${i}">${t}</button>`:'').join('');
+  $('#dcount').textContent=cnt;
+  $('#dlegend').innerHTML=`<span class="pb"><i class="hi" style="left:86%"></i></span>＝${he(sec)}${ni(r[ix['業種内銘柄数']])}社の中での位置（左が低い・右が高い、中央の線が中央値）。<b style="color:var(--r5)">青</b>は業種内で良いほうの2割、<b style="color:var(--r1)">橙</b>は悪いほうの2割。RSIなどの帯の濃い部分は、買われすぎ・売られすぎの範囲。`;
+}
+// 見ているまとまりのボタンを目立たせる
+function dspy(){const p=$('#dkv');if(!p||p.offsetParent===null)return;const y=$('#dhead').getBoundingClientRect().bottom+24,D=$('#detail');let id='';
+  p.querySelectorAll('.ag:not([hidden])').forEach(s=>{if(!id||s.getBoundingClientRect().top<=y)id=s.id;});
+  if(D.scrollTop+D.clientHeight>=D.scrollHeight-4){const L=[...p.querySelectorAll('.ag:not([hidden])')].pop();if(L)id=L.id;}
+  $('#djump').querySelectorAll('button').forEach(b=>{const on=b.dataset.j===id;if(on!==b.classList.contains('on')){b.classList.toggle('on',on);if(on){const J=$('#djump');J.scrollLeft=b.offsetLeft-J.offsetLeft-40;}}});}
+$('#detail').addEventListener('scroll',dspy,{passive:true});
+/* ----- 概要（2026-12-24 作り直し。両版で同じ） ----- */
+const OVN=S.length;
+const AFIN=/^(銀行業|証券、商品先物取引業|保険業|その他金融業|金融)$/;   // 現金収支・借入の指標が事業会社と同じ意味を持たない業種
+// 強み・注意点に使う指標（似たものは1つに絞る）。後ろの1は金融では使わないもの
+const OVS=[['PER','PER'],['PBR','PBR'],['EV/EBITDA','EV/EBITDA',1],['FCF利回り(%)','FCF利回り',1],['配当利回り(%)','配当利回り'],['DOE(%)','DOE'],['ROE(%)','ROE'],['ROA(%)','ROA'],['営業利益率(%)','営業利益率',1],['純利益率(%)','純利益率'],['営業CFマージン(%)','営業CFマージン',1],
+ ['自己資本比率(%)','自己資本比率'],['流動比率(%)','流動比率',1],['純有利子負債/EBITDA','純有利子負債÷EBITDA',1],['売上高成長率(%)','増収率'],['営業利益成長率(%)','営業増益率',1],['当期純利益成長率(%)','純利益の伸び'],['売上高CAGR(%)','売上高の年平均成長'],['EPS_CAGR(%)','EPSの年平均成長'],
+ ['予想営業増益率(%)','会社予想の営業増益率'],['業績予想修正率(%)','業績予想の修正'],['決算サプライズ(%)','決算サプライズ']];
+function aq(sec,k,v){   // 業種内で良いほうから見た位置（0＝いちばん良い）
+  if(typeof v!=='number'||!isFinite(v)||APOS.has(k)&&v<=0)return null;
+  const a=asec(sec,k);if(a.length<10||a[0]===a[a.length-1])return null;
+  let lo=0,eq=0;for(const x of a){if(x<v)lo++;else if(x===v)eq++;else break;}
+  const p=(lo+eq/2)/a.length;return AHI.has(k)?1-p:ALO.has(k)?p:null;
+}
+function drawOv(r,sec){
+  const g=k=>ix[k]==null?null:r[ix[k]],fin=AFIN.test(sec),V=k=>aval(k,g(k)),cl=v=>v>0?'up':v<0?'dn':'',pct=x=>Math.max(1,Math.min(99,Math.round(x*100)));
+  // --- 上の帯：株価・レーダー・総合評価
+  const url=g('会社URL')||'',host=url.replace(/^https?:\/\//,'').replace(/\/$/,''),biz=g('事業概要')||'',rp=g('52週レンジ位置(%)'),hi=g('52週高値乖離(%)');
+  const A=`<section class="ov-c ov-a"><h4>株価</h4><div class="ov-px"><b>${V('株価')||'—'}</b>${g('前日比(%)')!=null?`<span class="${cl(g('前日比(%)'))}">${(V('前日比(円)')||'').replace(/<small>.*<\/small>/,'')}（${V('前日比(%)').replace(/<\/?small>/g,'')}）</span>`:''}</div>`+
+    (rp!=null?`<div class="ov-rg"><div><i style="left:${Math.max(2,Math.min(98,rp))}%"></i></div><p><span>52週安値</span><span>${hi!=null?`高値まで ${hi<0?'+'+nf(-hi/(100+hi)*100,1)+'%':'更新中'}`:''}</span><span>52週高値</span></p></div>`:'')+
+    `<div class="ov-cap">${[['時価総額(億円)','時価総額'],['売買代金(百万円)','売買代金'],['従業員数(人)','従業員']].map(([k,l])=>V(k)?`<span>${l}<b>${V(k)}</b></span>`:'').join('')}</div>`+
+    (biz||url?`<p class="ov-biz">${he(biz)}${url?` <a href="${he(url)}" target="_blank" rel="noopener noreferrer">${he(host)} ↗</a>`:''}</p>`:'')+'</section>';
+  const it=DATA.項目,med=(DATA.業種中央値||{})[sec]||[],n=it.length,W=380,cx=190,cy=150,R=98;
+  const pt=(i,v)=>{const a=-Math.PI/2+i*2*Math.PI/n;return [cx+Math.cos(a)*R*v/5,cy+Math.sin(a)*R*v/5].map(x=>x.toFixed(1)).join(',');};
+  const vals=it.map(x=>g(x+'評価')),ring=v=>it.map((_,i)=>pt(i,v)).join(' '),poly=a=>a.map((v,i)=>v==null?null:pt(i,v)).filter(Boolean).join(' ');
+  const lab=it.map((x,i)=>{const a=-Math.PI/2+i*2*Math.PI/n,X=cx+Math.cos(a)*(R+24),Y=cy+Math.sin(a)*(R+(Math.abs(Math.cos(a))<.1?25:22)),v=vals[i],c=Math.cos(a),t=x.length*13+30,x0=Math.abs(c)<.1?X-t/2:c>0?X-6:X-t+6;
+    return `<g transform="translate(${x0.toFixed(1)},${Y.toFixed(1)})"><text class="t" y="5">${x}</text><rect x="${x.length*13+5}" y="-9" width="22" height="19" rx="6" ${v==null?'class="na"':`style="fill:var(--r${v})"`}/><text class="b${v==null?' nt':''}" x="${x.length*13+16}" y="5"${v==null?'':` style="fill:var(--r${v}t)"`}>${v==null?'–':ni(v)}</text></g>`;}).join('');
+  const B=`<section class="ov-c ov-rad"><h4>6項目の評価<small>点線は業種の中央値</small></h4><svg viewBox="0 0 ${W} 300" role="img" aria-label="6項目の評価：${it.map((x,i)=>x+(vals[i]==null?'評価なし':vals[i])).join('、')}">${[5,4,3,2,1].map(v=>`<polygon class="g${v===5?'5':''}" points="${ring(v)}"/>`).join('')}${it.map((_,i)=>{const [x,y]=pt(i,5).split(',');return `<line class="g" x1="${cx}" y1="${cy}" x2="${x}" y2="${y}"/>`;}).join('')}`+
+    `<polygon class="a" points="${poly(vals)}"/><polygon class="m" points="${poly(med)}"/>${vals.map((v,i)=>{if(v==null)return '';const [x,y]=pt(i,v).split(',');return `<circle cx="${x}" cy="${y}" r="4.5"/>`;}).join('')}${lab}</svg></section>`;
+  const av=g('評価平均'),tt=g('総合評価'),C=2*Math.PI*50,dv=g('業種内偏差値');
+  const rk=(l,a,b)=>a==null||!b?'':`<p><span>${l}</span><span><b>${ni(a)}</b>位 / ${ni(b)}社</span></p><div><i style="width:${Math.max(2,(1-(a-1)/b)*100).toFixed(1)}%"></i></div>`;
+  const D=`<section class="ov-c"><h4>総合評価<small>5段階</small></h4><div class="ov-sc"><svg viewBox="0 0 124 124" role="img" aria-label="総合評価 ${tt==null?'なし':tt}（評価平均 ${av==null?'なし':nf(av,2)}）"><circle class="c0" cx="62" cy="62" r="50"/>${av==null?'':`<circle class="c1" cx="62" cy="62" r="50" stroke-dasharray="${(C*av/5).toFixed(1)} ${C.toFixed(1)}" transform="rotate(-90 62 62)"/>`}<text class="n" x="62" y="78">${tt==null?'–':ni(tt)}</text></svg>`+
+    `<div><p class="s">6項目の平均</p><div class="dv">${av==null?'—':nf(av,2)}</div>${dv!=null?`<p class="s">業種内の偏差値<b>${nf(dv,1)}</b></p>`:''}</div>`+
+    `<div class="ov-rk">${rk('全銘柄の中で',g('総合順位'),OVN)}${rk(he(sec)+'の中で',g('業種内順位'),g('業種内銘柄数'))}</div></div></section>`;
+  // --- 主要指標
+  const sk=SAFETY_KEY[sec]&&g(SAFETY_KEY[sec])!=null?SAFETY_KEY[sec]:'自己資本比率(%)',fp=g('予想PER')!=null;
+  const K=[fp?['予想PER','予想PER']:['PER','PER（実績）'],['PBR','PBR'],['配当利回り(%)','配当利回り'],['ROE(%)','ROE'],g('営業利益率(%)')!=null?['営業利益率(%)','営業利益率']:['純利益率(%)','純利益率'],[sk,dlabel(sk).replace(/（.*）$/,'')],['売上高成長率(%)','増収率'],g('営業利益成長率(%)')!=null?['営業利益成長率(%)','営業増益率']:['当期純利益成長率(%)','純利益の伸び']];
+  const tiles=K.map(([k,l])=>{const v=g(k),b=abar(sec,k,v),c=agood.test(k)&&v?(v>0?'pos':'neg'):'';return `<div class="ov-k"><div class="k">${l}</div><div class="v ${c}"${(V(k)||'').replace(/<[^>]+>/g,'').length>8?' style="font-size:16px;line-height:1.87"':''}>${V(k)||'—'}</div>${b?b[0]+`<div class="c">業種中央値 ${b[1]}</div>`:'<span class="pb"></span><div class="c">比較なし</div>'}</div>`;}).join('');
+  // --- 強みと注意点
+  const q=OVS.filter(x=>!(fin&&x[2])).map(([k,l])=>[k,l,aq(sec,k,g(k))]).filter(x=>x[2]!=null&&!(k0(x[0])&&g(x[0])===0));
+  function k0(k){return /修正率|サプライズ/.test(k);}
+  const li=(a,w,f)=>a.length?`<ul class="ov-l ${f}">${a.map(([k,l,p])=>`<li><span>${l}</span><b>${V(k)}</b><em>${w} ${pct(f==='hi'?p:1-p)}%</em></li>`).join('')}</ul>`:'<p class="none">2割に入る指標はありません</p>';
+  const s1=`<section class="ov-c"><h4>強みと注意点<small>${he(sec)}${ni(g('業種内銘柄数'))}社との比較</small></h4><h5 class="hi">業種で良いほう</h5>${li(q.filter(x=>x[2]<=.2).sort((a,b)=>a[2]-b[2]).slice(0,4),'上位','hi')}<h5 class="lo">業種で悪いほう</h5>${li(q.filter(x=>x[2]>=.8).sort((a,b)=>b[2]-a[2]).slice(0,4),'下位','lo')}</section>`;
+  // --- 業績
+  const sl=g('売上高(億円)'),E_=[['売上高(億円)','売上高','売上高成長率(%)'],['営業利益(億円)','営業利益','営業利益成長率(%)'],['当期純利益(億円)','純利益','当期純利益成長率(%)']];
+  const er=E_.map(([k,l,gk],i)=>{const v=g(k),y=g(gk);if(v==null)return '';const w=sl>0?Math.min(100,Math.abs(v)/sl*100):0;
+    return `<div class="ov-e n${i}"><p><span>${l}${i&&sl>0?`<small style="color:var(--muted);margin-left:6px">売上の${nf(v/sl*100,1)}%</small>`:''}</span><b>${V(k)}</b><em class="${y>0?'pos':y<0?'neg':''}">${y==null?'':V(gk).replace(/<\/?small>/g,'')}</em></p><div><i class="${v<0?'neg':''}" style="width:${Math.max(v?1.5:0,w).toFixed(1)}%"></i></div></div>`;}).join('');
+  const f1=[['今期予想売上高(億円)','予想売上高成長率(%)','売上高'],['今期予想営業利益(億円)','予想営業増益率(%)','営業利益']].filter(x=>g(x[0])!=null).map(([a,b,l])=>`${l} <b>${V(a).replace(/<\/?small>/g,'')}</b>${g(b)!=null?`（${V(b).replace(/<\/?small>/g,'')}）`:''}`).join('、');
+  const pr=g('営業益進捗率(%)');
+  const cg=[['売上高CAGR(%)','売上高'],['営業利益CAGR(%)','営業利益'],['EPS_CAGR(%)','EPS']].filter(x=>g(x[0])!=null).map(([k,l])=>`${l} <b>${V(k).replace(/<\/?small>/g,'')}</b>`).join('、');
+  const s2=`<section class="ov-c"><h4>業績<small>${he(g('決算期')||'')} 期・右は前期比</small></h4>${er||'<p class="none">データがありません</p>'}${f1||pr!=null||cg?`<div class="ov-fc">${f1?`今期の会社予想：${f1}<br>`:''}${pr!=null?`${he(g('決算期間')||'最新の決算')}：営業利益の進捗率 <b>${nf(pr,1)}%</b><br>`:''}${cg?`数年間の年平均成長：${cg}`:''}</div>`:''}</section>`;
+  // --- 値動き
+  const M=[['前日比(%)','1日'],['5日騰落率(%)','5日'],['20日騰落率(%)','20日'],['125日騰落率(%)','約半年'],['250日騰落率(%)','約1年']].filter(x=>g(x[0])!=null),mx=Math.max(5,...M.map(x=>Math.abs(g(x[0]))));
+  const s3=`<section class="ov-c"><h4>値動き<small>騰落率</small></h4>${M.map(([k,l])=>{const v=g(k),w=Math.min(50,Math.abs(v)/mx*50);return `<div class="ov-r"><span>${l}</span><div><i class="${cl(v)}" style="${v<0?`right:50%`:`left:50%`};width:${w.toFixed(1)}%"></i></div><b class="${cl(v)}">${V(k).replace(/<\/?small>/g,'')}</b></div>`;}).join('')||'<p class="none">データがありません</p>'}`+
+    (g('60日ボラティリティ(%)')!=null?`<div class="ov-fc">値動きの大きさ（60日・年率） <b>${nf(g('60日ボラティリティ(%)'),1)}%</b>${asec(sec,'60日ボラティリティ(%)').length?`　業種中央値 ${nf(median(asec(sec,'60日ボラティリティ(%)')),1)}%`:''}</div>`:'')+'</section>';
+  // --- いまの状態
+  const st=(l,v,x='')=>v==null||v===''?'':`<div class="ov-s"><span>${l}</span><b>${v}</b>${x}</div>`,ma=g('移動平均線の上の本数'),rs=abar(sec,'RSI(14)(%)',g('RSI(14)(%)')),th=g('理論株価乖離率・ファンダのみ(%)');
+  const cr=[['5×25','短期'],['25×75','中期'],['75×200','長期']].map(([k,l])=>{const a=g(`GC(${k})からの日数`),b=g(`DC(${k})からの日数`);if(a==null&&b==null)return null;const u=b==null||(a!=null&&a<=b);return [u?a:b,u,l];}).filter(Boolean).sort((a,b)=>a[0]-b[0])[0];
+  const s4=`<section class="ov-c"><h4>いまの状態</h4>${st('移動平均線（4本）より上',ma==null?null:`<span class="ov-d">${[1,2,3,4].map(i=>`<i class="${i<=ma?'on':''}"></i>`).join('')}</span><small>${ni(ma)}本</small>`)}`+
+    st('直近のクロス',cr&&`<span class="${cr[1]?'up':'dn'}">${cr[1]?'ゴールデン':'デッド'}クロス</span><small>${cr[2]}・${cr[0]===0?'当日':ni(cr[0])+'日前'}</small>`)+st('一目均衡表',V('一目 雲の位置'))+
+    st('RSI（14日）',rs&&`${nf(g('RSI(14)(%)'),1)}<small>${rs[1]}</small>`,rs?rs[0]:'')+st('需給の判定',g('需給判定')&&`${he(g('需給判定'))}<small>${ni(g('需給スコア'))}点</small>`)+st('チャートの形（60日）',g('チャート形状(60日)')&&he(g('チャート形状(60日)')))+
+    st('理論株価との差',th!=null?`${V('理論株価乖離率・ファンダのみ(%)').replace(/<\/?small>/g,'')}<small>信頼度 ${he(g('理論株価の信頼度')||'—')}</small>`:null)+'</section>';
+  // --- 評価の注記
+  const bs=g('安全性の基準'),N=[`6角形は6項目の5段階評価（外側ほど良い）。点線は<b>${he(sec)}</b>の中央値。帯の丸は業種内の位置（左が低い・右が高い）で、<b style="color:var(--r5)">青</b>は良いほう、<b style="color:var(--r1)">橙</b>は悪いほうの2割。`],m=bs&&bs.match(/^(.+)（未取得）$/);
+  if(bs==='金融業のため評価しない')N.push('この版では金融業の安全性と収益性を評価していません。残り4項目で総合評価を出しています。');
+  else if(m)N.push(`安全性は${he(m[1])}で測る業種ですが、数値がまだ取れていません。`);
+  else if(bs&&bs!=='自己資本比率')N.push(`安全性は${he(bs)}で評価しています。`);
+  const ms=it.filter((x,i)=>vals[i]==null&&!(bs==='金融業のため評価しない'&&/安全性|収益性/.test(x))&&!(m&&x==='安全性'));if(ms.length)N.push(`${ms.join('・')}は評価できていません。`);
+  const wb=String(g('割安度の基準')||'');if(wb.startsWith('PBR'))N.push('割安度は赤字などでPERが使えないため、PBRで測っています。');else if(wb==='実績PER')N.push('会社予想が無いため、割安度は実績PERで測っています。');
+  $('#dov').innerHTML=`<div class="ov-hero">${A}${B}${D}</div><div class="ov-ks">${tiles}</div><div class="ov-g">${s1}${s2}${s3}${s4}</div><p class="ov-n">${N.join('')}</p>`;
+}
+/*<allind*/
 function openDetail(code){
   const r=S.find(x=>String(x[ix['コード']])===code); if(!r)return;
   const has=HAS_CHART.has(code);
@@ -2315,88 +2618,17 @@ function openDetail(code){
     juk:'<svg viewBox="0 0 24 24"><path d="M4 7h13l-3-3M20 17H7l3 3"/></svg>',
     ch:'<svg viewBox="0 0 24 24"><path d="M3 17l5-6 4 3 6-8 3 3"/></svg>'};
   const L=[];
-  if(!HAS_ONE||HAS_ONE.has(code))L.push(`<a class="pri" href="one/${code}.html" target="_blank" rel="noopener">${IC.one}株式分析ダッシュボード ↗</a>`);
-  if(has)L.push(`<a href="${code}.html" target="_blank" rel="noopener">${IC.ch}チャート ↗</a>`);
+  if(!HAS_ONE||HAS_ONE.has(code))L.push(`<a class="pri" href="one/${code}.html" target="_blank" rel="noopener">分析</a>`);
+  if(has)L.push(`<a href="${code}.html" target="_blank" rel="noopener">チャート</a>`);
   $('#dlinks').innerHTML=L.join('');
   $('#dsub').innerHTML=`${r[ix['市場']]}・${sec}｜決算期 ${r[ix['決算期']]}`+
     `${r[ix['決算が古い']]?'<span class="flag">400日以上前</span>':''}${flags(r).replace(/<span class="flag" title="決算期から400日以上">古<\/span>/,'')}`+
     `${r[ix['適用基準']]?'｜'+r[ix['適用基準']]+(r[ix['適用基準']]==='国内基準'
         ?'（コア資本比率・最低4.0%）':'（CET1比率・最低4.5%＋バッファー2.5%＝7.0%）'):''}`;
 
-  // 評価の見出し：総合評価を大きく、6項目を色つきで横に並べる
-  const dev=r[ix['業種内偏差値']];
-  $('#dscore').innerHTML=
-    `<div class="tot">${rbadge(r[ix['総合評価']],'xl')}<div><div class="k">総合評価</div>`+
-      `<div class="s">評価平均 <b>${nf(r[ix['評価平均']],2)}</b>　全${ni(S.length)}社中 <b>${ni(r[ix['総合順位']])}</b>位<br>`+
-      `${he(sec)}内 ${ni(r[ix['業種内銘柄数']])}社中 <b>${ni(r[ix['業種内順位']])}</b>位`+
-      `${dev!=null?`・偏差値 <b>${nf(dev,1)}</b>`:''}</div></div></div>`+
-    `<div class="ditems">${DATA.項目.map(it=>
-      `<div class="ditem">${rbadge(r[ix[it+'評価']])}<span>${it}</span></div>`).join('')}</div>`;
+  drawOv(r,sec);
 
-  // 事業概要と公式サイト。どちらも無い銘柄では行ごと隠す
-  (()=>{
-    const biz=r[ix['事業概要']]||'', url=r[ix['会社URL']]||'', el=$('#dbiz');
-    if(!biz&&!url){el.hidden=true;el.innerHTML='';return;}
-    const host=url?url.replace(/^https?:\/\//,'').replace(/\/$/,''):'';
-    el.innerHTML=(biz?he(biz):'')+
-      (url?`${biz?' ':''}<a href="${he(url)}" target="_blank" rel="noopener noreferrer">${he(host)} ↗</a>`:'');
-    el.hidden=false;
-  })();
-
-  // 主要指標のタイル。下に同じ業種の中央値を添えて、高いか低いかを読めるようにする
-  const safeK=(SAFETY_KEY[sec]&&r[ix[SAFETY_KEY[sec]]]!=null)?SAFETY_KEY[sec]:'自己資本比率(%)';
-  const KEYS=[['時価総額(億円)','時価総額'],['PER','PER（実績）'],['PBR','PBR'],['配当利回り(%)','配当利回り'],
-    ['ROE(%)','ROE'],['営業利益率(%)','営業利益率'],[safeK,dlabel(safeK).replace(/（.*）$/,'')],['売上高成長率(%)','増収率']];
-  $('#dkeys').innerHTML=KEYS.map(([k,l])=>{
-    const v=r[ix[k]];
-    const m=k==='時価総額(億円)'?null:secMed(sec,k);
-    const sign=(k==='売上高成長率(%)'&&v!=null)?(v<0?' class="neg"':(v>0?' class="pos"':'')):'';
-    return `<div class="key"><div class="k">${l}</div><div class="v"${sign}>${fmtDetail(k,v)}</div>`+
-      `<div class="c">${m!=null?'業種中央値 '+fmtDetail(k,m).replace(/<\/?small>/g,''):'&nbsp;'}</div></div>`;
-  }).join('');
-
-  const bs=r[ix['安全性の基準']];
-  // 安全性については理由を別に書くので、欠損の並びからは外して重複を避ける
-  const safetyNote=(()=>{
-    if(!bs||bs==='自己資本比率')return '';
-    if(bs==='金融業のため評価しない')
-      return '　<b>この版では金融業（銀行・保険・証券・その他金融）の安全性と収益性を評価していません。</b>残り4項目で総合評価を出しています。';
-    const m=bs.match(/^(.+)（未取得）$/);   // その物差しで測るべきだが数字がまだ無い
-    if(m)return `　安全性は<b>${m[1]}</b>で測る業種ですが、数値がまだ取れていません。`;
-    return `　安全性は<b>${bs}</b>で評価しています。`;
-  })();
-  const noFin=(bs==='金融業のため評価しない');
-  const miss=DATA.項目.filter(it=>r[ix[it+'評価']]==null
-    && !(safetyNote && (it==='安全性'||(noFin&&it==='収益性'))));
-  $('#dradarcap').innerHTML=`実線がこの銘柄、点線が<b>${sec}</b>の中央値（${ni(r[ix['業種内銘柄数']])}社）。`+
-    `外側ほど評価が高く、中心が1、いちばん外の輪が5です。`+
-    (miss.length?`　${miss.join('・')}は評価できていません。`:'')+safetyNote+
-    (String(r[ix['割安度の基準']]||'').startsWith('PBR')
-      ? '　割安度は赤字（予想赤字を含む）などでPERが使えないため、<b>PBR</b>（純資産に対する株価）で測っています。'
-      : r[ix['割安度の基準']]==='実績PER' ? '　会社予想が出ていないため、割安度は<b>実績PER</b>で測っています。':'');
-
-  // 全指標。まとまりごとにカードにする
-  const groups=DETAIL_BY_SECTOR[sec]||DETAIL_GROUPS;
-  $('#dkv').innerHTML=groups.map(([g,ks],gi)=>{
-    let pre='';
-    if(g.startsWith('Fスコア')||g.startsWith('予想Fスコア')){
-      const fs=ks.filter(k=>FITEM.has(k)).map(k=>r[ix[k]]);
-      if(fs.some(v=>v!=null))pre=`<div class="fdots" title="○の数＝Fスコア">${fs.map(v=>`<i class="${v>=1?'on':''}"></i>`).join('')}</div>`;
-    }
-    const body=ks.map(k=>{const v=r[ix[k]], lab=dlabel(k);
-      // Fスコアの9項目は0/1なので、数値として並べず○×で見せる
-      if(FITEM.has(k))return `<div class="row"><span>${lab}</span><span>${
-        v==null?'—':(v>=1?'<b class="pos">○</b>':'<b class="neg">×</b>')}</span></div>`;
-      if(k==='Fデータ品質'||k==='予想Fデータ品質'||k==='F代用')return v?`<div class="row"><span>${lab}</span><span style="white-space:normal">${he(v)}</span></div>`:'';
-      if(k==='Fスコア'||k==='予想Fスコア')return `<div class="row"><span>${lab}</span><span>${
-        v==null?'—':`<b>${nf(v,0)}</b><small>/ 9点</small>`}</span></div>`;
-      const pm=PRICE_RE.test(k), sign=/成長率|騰落率|CAGR/.test(k)&&typeof v==='number'?(v<0?(pm?'dn':'neg'):(v>0?(pm?'up':'pos'):'')):'';
-      return `<div class="row"><span>${lab}</span><span class="${sign}">${fmtDetail(k,v)}</span></div>`;
-    }).join('');
-    return `<section class="gcard" id="dg${gi}"><h4>${g}</h4>${pre}${body}</section>`;
-  }).join('');
-  $('#djump').innerHTML=groups.map(([g],gi)=>`<button type="button" data-j="dg${gi}">${he(g)}</button>`).join('');
-  $('#dcount').textContent=$('#dkv').querySelectorAll('.row').length;
+  drawAll(r,sec);
   $('#dq').value=''; dfilter();
   $('#detail').hidden=false;
   $('#detail').scrollTop=0;
@@ -2416,31 +2648,27 @@ function dtab(t,save){
     b.classList.toggle('on',on);b.setAttribute('aria-selected',on?'true':'false')});
   document.querySelectorAll('.dpane').forEach(p=>p.hidden=p.dataset.p!==t);
   if(t==='ov'&&DCUR)drawRadar(DCUR);
+  $('#djump').hidden=t!=='all';
   $('#detail').style.setProperty('--dhead-h',($('#dhead').offsetHeight+10)+'px');
   $('#detail').scrollTop=0;
   if(save)try{localStorage.setItem('fdb-dtab',t)}catch(e){}
+  dspy();
 }
 document.querySelector('.dtabs').addEventListener('click',e=>{const b=e.target.closest('button[data-t]');if(b)dtab(b.dataset.t,true)});
-document.querySelector('.dmore').addEventListener('click',()=>dtab('all',true));
 $('#djump').addEventListener('click',e=>{const b=e.target.closest('button[data-j]');if(!b)return;
   const el=document.getElementById(b.dataset.j);if(el)el.scrollIntoView({behavior:'smooth',block:'start'})});
 // 指標名で絞り込む。グループ名に当たったらそのグループは全部出す
 const dnorm=s=>String(s).normalize('NFKC').toLowerCase().replace(/\s+/g,'');
 function dfilter(){
   const q=dnorm($('#dq').value);let n=0;
-  $('#dkv').querySelectorAll('.gcard').forEach(c=>{
-    const gHit=q&&dnorm(c.querySelector('h4').textContent).includes(q);let any=false;
-    c.querySelectorAll('.row').forEach(rw=>{const sp=rw.firstElementChild;
-      if(sp.dataset.t==null)sp.dataset.t=sp.textContent;
-      const t=sp.dataset.t, i=q?dnorm(t).indexOf(q):-1, show=!q||gHit||i>=0;
-      rw.hidden=!show; if(show){any=true;n++;}
-      sp.innerHTML=(q&&!gHit&&i>=0&&dnorm(t)===t.toLowerCase().replace(/\s+/g,''))
-        ?he(t.slice(0,i))+'<mark>'+he(t.slice(i,i+q.length))+'</mark>'+he(t.slice(i+q.length)):he(t);
-    });
-    c.hidden=!any;
-  });
-  $('#dqn').textContent=q?n+'件':'';
-  $('#djump').style.display=q?'none':'';
+  $('#dkv').querySelectorAll('.ag').forEach(a=>{let any=false;const aHit=q&&dnorm(a.querySelector('h4').textContent).includes(q);
+    a.querySelectorAll('.sg').forEach(c=>{const gHit=aHit||q&&dnorm(c.querySelector('h5').firstChild.textContent).includes(q);let s=false;
+      c.querySelectorAll('.row').forEach(rw=>{const show=!q||gHit||dnorm(rw.dataset.s).includes(q);rw.hidden=!show;if(show){s=true;n++;}});
+      const d=c.querySelector('.fdots');if(d)d.style.display=q?'none':'';
+      c.hidden=!s;if(s)any=true;});
+    a.hidden=!any;});
+  const nd=$('#dkv').querySelector('.nodata');if(nd)nd.hidden=!!q&&!dnorm(nd.textContent).includes(q);
+  $('#dqn').textContent=q?n+'件':'';dspy();
 }
 $('#dq').addEventListener('input',dfilter);
 document.addEventListener('keydown',e=>{if(e.key==='Escape')closeDetail()});
