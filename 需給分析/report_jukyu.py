@@ -2,7 +2,7 @@
 トップ画面のカード用の要約（data/charts/jukyu_summary.json）を書く。analyze_jukyu.py から呼ばれる。
 
 銘柄ごとのデータは <script> で読む（file:// で開いても動くように。sig/<コード>.js と同じ方式）。
-ページ本体（HTML・JS）は jukyu_page.html、見た目（CSS）は jukyu_style.css にあり、/*CSS*/ /*DATA*/ などを差し込む。"""
+ページ本体（HTML・JS）は jukyu_template.html、見た目（CSS）は jukyu_style.css にあり、/*CSS*/ /*DATA*/ などを差し込む。"""
 from __future__ import annotations
 
 import html
@@ -16,7 +16,7 @@ import pandas as pd
 
 DIR = Path(__file__).resolve().parent
 SITE = DIR.parent / "data" / "charts"
-TEMPLATE = DIR / "jukyu_page.html"
+TEMPLATE = DIR / "jukyu_template.html"
 
 CSS = (DIR / "jukyu_style.css").read_text(encoding="utf-8")   # 見た目はこのファイル
 
@@ -50,53 +50,122 @@ LIST_FIELDS = [
     ("信用売り評価損益率(%)", 1), ("逆日歩(年率%)", 1), ("日証金差引(株)", 0), ("大口空売り30日変化(%pt)", 2),
     ("一般信用買残比率(%)", 0), ("価格帯別出来高最多価格(円)", 1), ("最多価格帯からの乖離(%)", 1),
     ("出来高(株)", 0), ("売残上場比(%)", 2),
+    ("買い方の平均建値(円)", 1), ("売り方の平均建値(円)", 1), ("買い方の損益(%)", 1), ("売り方の損益(%)", 1), ("前日比(%)", 2),
     ("買残5日差(株)", 0), ("売残5日差(株)", 0), ("買残20日差(株)", 0), ("売残20日差(株)", 0),
 ]
 
 
-def stock_files(d, m, px, vps, sp) -> int:
+def fix_days(m):
+    """JPXの当日公表値が欠けていて、翌日の「前日比」で直された日（例 2026-10-20 は全体の約3割が欠けていた）を直す。
+    株数は 翌日の残高−翌日の前日比、約定金額は分からないので空欄（平均建値はその日だけ出さない）。"""
+    m = m.copy()
+    P = {k: m.pivot_table(index="申込日", columns="コード", values=k, aggfunc="last")
+         for k in ("買残", "売残", "買残前日比", "売残前日比")}
+    days = P["買残"].index
+    for a, b in zip(days[:-1], days[1:]):
+        true = P["買残"].loc[b] - P["買残前日比"].loc[b]
+        now = P["買残"].loc[a]
+        ok = true.notna() & now.notna()
+        if ok.sum() and ((true - now)[ok].abs() > 0).mean() > .3 and abs(now[ok].sum() / true[ok].sum() - 1) > .05:
+            sel = m["申込日"] == a
+            for k in ("買残", "売残"):
+                t = m.loc[sel, "コード"].map(P[k].loc[b] - P[k + "前日比"].loc[b])
+                m.loc[sel, k] = t.where(t.notna() & (t >= 0), m.loc[sel, k])
+            m.loc[sel, ["買残金額", "売残金額"]] = np.nan
+            print(f"※ {a:%Y-%m-%d} の信用残は当日公表値が欠けていたため、翌日の前日比から直しました", flush=True)
+    return m
+
+
+def add_entry(d, px):
+    """市場平均建値＝JPXの約定金額÷株数（買残・売残それぞれ）。損益は最新の終値との差。"""
+    d = d.copy()
+    b, k = d["信用買残(株)"], d["信用売残(株)"]
+    d["買い方の平均建値(円)"] = (d["買残金額"] / b).where((b > 0) & (d["買残金額"] > 0))
+    d["売り方の平均建値(円)"] = (d["売残金額"] / k).where((k > 0) & (d["売残金額"] > 0))
+    d["買い方の損益(%)"] = (d["終値"] / d["買い方の平均建値(円)"] - 1) * 100
+    d["売り方の損益(%)"] = (1 - d["終値"] / d["売り方の平均建値(円)"]) * 100
+    d["前日比(%)"] = [((p["close"].iat[-1] / p["close"].iat[-2] - 1) * 100) if (p := px.get(c)) is not None else None
+                      for c in d["コード"]]
+    return d
+
+
+def short_series(g, dates):
+    """dates の各日に分かっている大口空売り（0.5%以上）の合計％と件数。g は1銘柄の報告（計算日順）"""
+    ev = list(zip(g["計算日"], g["報告者"] + "|" + g["委託者"] + "|" + g["ファンド"], g["残高割合"]))
+    cur, k, tot, cnt = {}, 0, [], []
+    for x in dates:
+        while k < len(ev) and ev[k][0] <= x:
+            cur[ev[k][1]] = ev[k][2]
+            k += 1
+        v = [a for a in cur.values() if a >= 0.005]
+        tot.append(round(sum(v) * 100, 2))
+        cnt.append(len(v))
+    return tot, cnt
+
+
+def taisyaku_series() -> dict:
+    """日証金の融資残・貸株残・逆日歩の日ごとの値 {コード: [(日付, 融資, 貸株, 逆日歩), ...]}（直近60日分）"""
+    base, out = DIR / "data", {}
+    for f in sorted((base / "taisyaku").glob("????-??-??.csv"))[-60:]:
+        t = pd.read_csv(f, encoding="utf-8-sig", dtype={"コード": str}, usecols=["コード", "融資残", "貸株残"])
+        g, h = {}, base / "shina" / f.name
+        if h.exists():
+            q = pd.read_csv(h, encoding="utf-8-sig", dtype={"コード": str}, usecols=["コード", "逆日歩"])
+            g = dict(zip(q["コード"], q["逆日歩"]))
+        for c, a, b in zip(t["コード"], t["融資残"], t["貸株残"]):
+            out.setdefault(c, []).append((f.stem, _c(a, 0), _c(b, 0), _c(g.get(c), 2)))
+    return out
+
+
+def stock_files(d, m, px, vps, sp, only=None) -> int:
     """銘柄ごとのデータ jukyu/<コード>.js"""
     out = SITE / "jukyu"
     out.mkdir(parents=True, exist_ok=True)
-    mm = m.sort_values("申込日")
-    groups = {c: g for c, g in mm.groupby("コード")}
-    holders = {}
-    if not sp.empty:
-        s = sp.sort_values(["計算日", "公表日"]).drop_duplicates(["コード", "報告者", "委託者", "ファンド"], keep="last")
-        s = s[s["残高割合"] >= 0.005]
-        for c, g in s.groupby("コード"):
-            g = g.sort_values("残高割合", ascending=False)
-            holders[c] = [[r.報告者 + (f"（{r.ファンド}）" if r.ファンド else ""), _c(r.残高割合 * 100, 2),
-                           _c(r.計算日), _c(r.前回残高割合 * 100 if pd.notna(r.前回残高割合) else None, 2)]
-                          for r in g.itertuples()][:15]
+    groups = {c: g for c, g in m.sort_values("申込日").groupby("コード")}
+    sps = {} if sp.empty else {c: g for c, g in sp.sort_values(["計算日", "公表日"]).groupby("コード")}
+    tz = taisyaku_series()
     n = 0
     for c in d["コード"]:
-        g = groups.get(c)
-        p = px.get(c)
+        if only and c not in only:
+            continue
+        g, p = groups.get(c), px.get(c)
         obj = {"code": c}
         if g is not None:
+            b, k = g["買残"], g["売残"]
             obj["m"] = {"d": [x.strftime("%Y-%m-%d") for x in g["申込日"]],
-                        "b": [_c(x, 0) for x in g["買残"]], "s": [_c(x, 0) for x in g["売残"]]}
-            if p is not None:
-                cl = p["close"]
-                obj["m"]["p"] = [_c(cl.loc[:x].iat[-1], 2) if len(cl.loc[:x]) else None for x in g["申込日"]]
+                        "b": [_c(x, 0) for x in b], "s": [_c(x, 0) for x in k],
+                        "ab": [_c(x, 1) for x in (g["買残金額"] / b).where((b > 0) & (g["買残金額"] > 0))],
+                        "as": [_c(x, 1) for x in (g["売残金額"] / k).where((k > 0) & (g["売残金額"] > 0))],
+                        "bg": _c(g["買残一般"].iat[-1], 0), "sg": _c(g["売残一般"].iat[-1], 0)}
         if p is not None:
             q = p.iloc[-120:]
-            obj["pr"] = {"d": [x.strftime("%Y-%m-%d") for x in q.index], "c": [_c(x, 2) for x in q["close"]],
+            obj["pr"] = {"d": [x.strftime("%Y-%m-%d") for x in q.index],
+                         **{a: [_c(x, 1) for x in q[f]] for a, f in
+                            (("o", "open"), ("h", "high"), ("l", "low"), ("c", "close"))},
                          "v": [_c(x, 0) for x in q["volume"]]}
+            if c in sps:
+                obj["sh"], obj["shn"] = short_series(sps[c], q.index)
         if c in vps:
             obj["vp"] = {"lo": vps[c]["lo"], "hi": vps[c]["hi"], "h": [_c(x, 0) for x in vps[c]["h"]]}
-        if c in holders:
-            obj["sp"] = holders[c]
+        if c in sps:
+            z = sps[c].drop_duplicates(["報告者", "委託者", "ファンド"], keep="last")
+            z = z[z["残高割合"] >= 0.005].sort_values("残高割合", ascending=False)
+            obj["sp"] = [[r.報告者 + (f"（{r.ファンド}）" if r.ファンド else ""), _c(r.残高割合 * 100, 2), _c(r.計算日),
+                          _c(r.前回残高割合 * 100 if pd.notna(r.前回残高割合) else None, 2), _c(r.残高数量, 0)]
+                         for r in z.itertuples()][:15]
+        if c in tz:
+            t = tz[c]
+            obj["tz"] = {"d": [x[0] for x in t], "l": [x[1] for x in t], "s": [x[2] for x in t], "g": [x[3] for x in t]}
         (out / f"{c}.js").write_text(
             f"window.JK_LOAD({json.dumps(obj, ensure_ascii=False, separators=(',', ':'))});", encoding="utf-8")
         n += 1
     return n
 
 
-def write_all(*, d, m, days, px, vps, sp, sector, mk, mkw, smk, ss, inv, sp_top, M) -> None:
+def write_all(*, d, m, days, px, vps, sp, sector, mk, mkw, smk, ss, inv, sp_top, M, only=None) -> None:
     SITE.mkdir(parents=True, exist_ok=True)
-    n = stock_files(d, m, px, vps, sp)
+    d = add_entry(d, px)
+    n = stock_files(d, fix_days(m), px, vps, sp, only)
 
     fields = [f for f, _ in LIST_FIELDS if f in d.columns]
     nd = dict(LIST_FIELDS)

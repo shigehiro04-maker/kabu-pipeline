@@ -121,10 +121,10 @@ def jukyu_css(text):
     pcts = [30, 10, 7, 9, 9, 9, 9, 8, 9] if us else [27, 12, 9, 9, 12, 10, 11, 10]
     return (
         "@media (min-width:701px){"
-        "table.rk{table-layout:fixed;width:100%}"
+        + ("table.rk{table-layout:fixed;width:100%}" if us else "") +
         "table.rk th{white-space:normal;vertical-align:bottom}"
         "table.rk td{overflow:hidden;text-overflow:ellipsis}"
-        + _pct(pcts) +
+        + (_pct(pcts) if us else "") +   # 東証は一覧ごとに列数が変わるので割合を決めない（2026-12-24）
         "}"
         # 市場の切り替え（全て／プライム…）を押しやすく
         f"@media {TOUCH}{{#mkt.chips button,.chips.sm button{{min-height:34px}}}}"

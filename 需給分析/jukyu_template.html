@@ -1,0 +1,393 @@
+<!doctype html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>需給分析</title><style>/*CSS*/</style></head><body><div class="wrap">
+<header><h1><a href="./index.html" title="トップへ" style="text-decoration:none;color:inherit;margin-right:8px">‹</a>需給分析</h1>
+<div class="meta">信用残 __ASOF__ 申込分・株価は最新の終値・データ：JPX、日本証券金融</div></header>
+<div class="panel" id="qbox"><input type="search" id="q" placeholder="銘柄を探す（例: 7203、トヨタ）" aria-label="銘柄を探す" autocomplete="off"><div id="sugg"></div></div>
+<div class="panel" id="mood"></div>
+<nav class="tabs" id="tabs"><a href="#rank" data-s="rank" class="on">ランキング</a><a href="#market" data-s="market">市場全体</a><a href="#sector" data-s="sector">業種別</a><a href="#guide" data-s="guide">読み方</a></nav>
+<section class="sec" id="s-stock"><div id="detail"></div></section>
+<section class="sec" id="s-rank"><div class="panel">
+<div class="grp" id="grp"></div><div class="chips lst" id="chips"></div><div class="chips sm" id="mkt"></div><div class="chips sm" id="per" style="display:none"></div>
+<p class="tip" id="rankdesc" style="margin:0 0 6px"></p>
+<div class="rkbar"><label class="meta">並べ替え <select id="rsort"></select></label><span class="meta" id="rcount"></span><span class="meta" id="rdate"></span></div>
+<table class="tbl rk" id="rktbl"></table><p class="tip">行を押すと銘柄の内訳を開きます。平均建値は、信用で買った（売った）人の約定金額の合計÷株数。損益は最新の終値との差です。</p>
+</div></section>
+<section class="sec" id="s-market">
+<div class="panel"><h2>投資部門別の売買（東証プライム・週次・億円）</h2><p class="hl" id="invhl"></p>
+<div class="mult" id="mult"></div>
+<p class="tip">棒は週ごとの買い越し（赤）・売り越し（緑）、直近52週。海外投資家が買い越しを続けると相場は上がりやすい。事業法人の買い越しは主に自社株買い、信託銀行は年金のリバランス、個人は下げで買う逆張りが多い。</p>
+<details><summary>全部門の表（週・4週・13週・52週）</summary><div class="scroll" id="invtbl"></div></details></div>
+<div class="two">
+<div class="panel"><h2>信用の評価損益率（日次・普通株合計）</h2><p class="hl" id="plhl"></p><div class="chartbox"><canvas id="cpl" role="img" aria-label="信用買い方と売り方の評価損益率"></canvas></div>
+<p class="tip">買い方＝Σ(買残×終値)÷Σ買残の約定金額−1。色帯は目安：−3%より上は買い方に余裕＝過熱気味、−15〜−20%以下は追証・投げが出て「底」になりやすい。</p></div>
+<div class="panel"><h2>空売り比率（東証・日次）</h2><p class="hl" id="sshl"></p><div class="chartbox"><canvas id="css" role="img" aria-label="空売り比率の推移"></canvas></div>
+<p class="tip">空売り÷売買代金。太線は25日平均。赤い帯（40%超）が続くと売り方が積み上がり、反発時の買い戻し余地が大きい。</p></div></div>
+<div class="panel"><h2>市場全体の信用残（東京・名古屋、週次）</h2><div class="chips sm" id="wrange"></div><div class="two">
+<div><h3>買残・売残（兆円、約定金額）</h3><div class="chartbox"><canvas id="cw" role="img" aria-label="市場全体の買残と売残の推移"></canvas></div></div>
+<div><h3>信用倍率（買残÷売残、金額）</h3><div class="chartbox"><canvas id="cwr" role="img" aria-label="市場全体の信用倍率の推移"></canvas></div></div></div>
+<p class="tip">JPX「信用取引現在高」。金額は約定代金ベース。</p></div>
+</section>
+
+<section class="sec" id="s-sector"><div class="panel"><h2>業種別の信用残と空売り比率</h2>
+<p class="legend"><span><span class="dot z-bull"></span>株価に追い風（売り長・空売り多い・買い方に余裕 など）</span><span><span class="dot z-warn"></span>注意</span><span><span class="dot z-bear"></span>向かい風（買い長・含み損大 など）</span></p>
+<div class="scroll"><table class="tbl" id="sect"></table></div>
+<p class="tip">買残・売残は株数×終値（億円）。列名を押すと並べ替え。信用倍率が低く空売り比率が高い業種は、売り方が多く買い戻しの余地がある。</p></div></section>
+
+<section class="sec" id="s-guide"><div class="panel"><h2>指標の読み方</h2><table class="tbl"><!--GUIDE--></table>
+<h3>需給判定</h3><table class="tbl">
+<tr><th>踏み上げ候補</th><td>信用倍率1.5倍未満・売残が出来高2日分以上・逆日歩または大口空売り1%以上・株価が25日線より上・買残が出来高10日分未満・需給スコア55以上。売り方の買い戻しで上がりやすい形。</td></tr>
+<tr><th>好需給</th><td>需給スコア65以上（上値が軽い・買残が減っている・売残が厚い等）。</td></tr>
+<tr><th>買残重い</th><td>信用倍率8倍以上かつ買残が出来高7日分以上。上がると戻り売りが出やすい。</td></tr>
+<tr><th>投げ警戒</th><td>買い方の評価損益率−20%以下で買残が出来高5日分以上。追証による投げ売りが出やすい（出尽くせば底入れのことも）。</td></tr>
+<tr><th>規制・注意</th><td>JPXの信用規制・日々公表銘柄、不明確情報の注意喚起など。値動きが荒い。</td></tr>
+<tr><th>需給悪い／中立</th><td>スコア35以下／それ以外。</td></tr></table>
+<h3>色の意味</h3><p class="legend"><span><span class="dot z-bull"></span>赤＝株価に追い風（日本式の「上げ＝赤」）</span><span><span class="dot z-warn"></span>黄＝注意</span><span><span class="dot z-bear"></span>緑＝向かい風</span><span><span class="dot z-neu"></span>灰＝ふつう</span></p>
+<p class="tip">需給スコアは経験則の足し引きで、過去データでの検証は信用残の日次データが貯まってから行います。目盛りの境目も目安です。投資判断はご自身で。</p></div></section>
+</div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<script>
+const D=/*DATA*/;
+const F=D.f, IX=Object.fromEntries(F.map((k,i)=>[k,i])), R=D.r;
+const $=s=>document.querySelector(s);
+const cs=getComputedStyle(document.documentElement), C=v=>cs.getPropertyValue(v).trim();
+const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+function fmt(v,nd=0){if(v==null||v==='')return '–';if(typeof v!=='number')return esc(v);
+  return v.toLocaleString('ja-JP',{minimumFractionDigits:nd,maximumFractionDigits:nd});}
+function sh(v){if(v==null)return '–';const a=Math.abs(v);return a>=1e8?(v/1e8).toFixed(2)+'億':a>=1e4?(v/1e4).toFixed(a>=1e6?0:1)+'万':fmt(v);}
+function sg(v,nd=1,suf=''){if(v==null)return '–';const c=v>0?'up':v<0?'dn':'';return `<span class="${c}">${v>0?'+':''}${fmt(v,nd)}${suf}</span>`;}
+const badge=v=>`<span class="badge v-${esc(v)}">${esc(v)}</span>`;
+const g=(r,k)=>r[IX[k]];
+const JC={'踏み上げ候補':'--bull','好需給':'--bull','中立':'--neu','規制・注意':'--warn','需給悪い':'--bear','買残重い':'--bear','投げ警戒':'--bear'};
+
+/* ---------- 目盛り（ゾーン）の定義：[境目, 色, 一言] 値が境目未満ならそのゾーン ---------- */
+const MET=[
+ {k:'信用倍率(倍)',l:'信用倍率',s:'買残÷売残',u:'倍',nd:2,min:.2,max:50,log:1,
+  z:[[1.5,'bull','売り長・買い戻し余地'],[5,'neu','ふつう'],[8,'warn','買い長め'],[1e9,'bear','買い長・戻り売りが重い']],
+  nul:r=>g(r,'信用買残(株)')>0?['bear','売残なし（買いだけ）']:['neu','信用残なし']},
+ {k:'買残回転日数(日)',l:'買残の重さ',s:'買残÷25日平均出来高',u:'日分',nd:1,min:0,max:20,
+  z:[[3,'bull','軽い'],[7,'neu','ふつう'],[15,'warn','重め'],[1e9,'bear','重い']]},
+ {k:'信用買い評価損益率(%)',l:'買い方の損益',s:'買残の含み損益',u:'%',nd:1,sg:1,min:-35,max:15,
+  z:[[-20,'bear','含み損大・投げ警戒'],[-10,'warn','含み損'],[0,'neu','小幅な含み損'],[1e9,'bull','含み益・戻り売り少ない']]},
+ {k:'買残5日変化(%)',l:'買残の増減',s:'5営業日',u:'%',nd:1,sg:1,min:-40,max:40,
+  z:[[-10,'bull','整理が進む'],[10,'neu','横ばい'],[1e9,'warn','積み上がり']],nul:()=>['neu','データ蓄積中（5日分から）']},
+ {k:'貸借倍率(倍)',l:'日証金 貸借倍率',s:'融資残÷貸株残',u:'倍',nd:2,min:.1,max:50,log:1,
+  z:[[1,'bull','貸株超過'],[5,'neu','ふつう'],[1e9,'warn','融資超過']],nul:()=>['neu','貸借銘柄でない']},
+ {k:'逆日歩(年率%)',l:'逆日歩',s:'年率換算',u:'%',nd:1,min:0,max:20,
+  z:[[.0001,'neu','なし'],[1e9,'bull','売り方にコスト・踏み上げ要因']],nul:()=>['neu','なし']},
+ {k:'大口空売り比率(%)',l:'大口の空売り',s:'0.5%以上の報告の合計',u:'%',nd:2,min:0,max:5,
+  z:[[1,'neu','少なめ'],[1e9,'bull','積み上がり・買い戻し余地']],nul:()=>['neu','報告なし']},
+ {k:'上値出来高比率(%)',l:'上値のしこり',s:'60日・現在値より上の出来高',u:'%',nd:0,min:0,max:100,
+  z:[[30,'bull','上値が軽い'],[70,'neu','ふつう'],[1e9,'bear','上値に買い玉が多い']]},
+ {k:'出来高倍率(当日/25日)',l:'出来高',s:'当日÷25日平均',u:'倍',nd:2,min:0,max:5,
+  z:[[.5,'neu','閑散'],[2,'neu','ふつう'],[1e9,'warn','急増（注目）']]},
+];
+const MI=Object.fromEntries(MET.map(m=>[m.k,m]));
+function zone(m,v){if(v==null)return null;for(const z of m.z)if(v<z[0])return z;return m.z[m.z.length-1];}
+function pos(m,v){let p=m.log?(Math.log(Math.max(v,m.min))-Math.log(m.min))/(Math.log(m.max)-Math.log(m.min)):(v-m.min)/(m.max-m.min);return Math.max(0,Math.min(1,p))*100;}
+function track(m,v){let a=m.min,out='';for(const z of m.z){const b=Math.min(z[0],m.max);if(b<=a)continue;
+  const w=pos(m,b)-pos(m,a);out+=`<i class="zb-${z[1]}" style="width:${w.toFixed(1)}%"></i>`;a=b;if(a>=m.max)break;}
+ if(v!=null)out+=`<span class="mk" style="left:${pos(m,v).toFixed(1)}%"></span>`;return `<div class="track">${out}</div>`;}
+function zcls(k,v){const m=MI[k];const z=m&&zone(m,v);return z?'z-'+z[1]:'z-neu';}
+
+/* ---------- 線の色帯（Chart.js プラグイン） ---------- */
+if(window.Chart){Chart.register({id:'bands',beforeDatasetsDraw(c,a,o){const L=o&&o.list;if(!L||!c.scales.y)return;
+ const {ctx,chartArea:ca}=c,y=c.scales.y;ctx.save();
+ for(const b of L){const t=Math.min(b.to,y.max),f=Math.max(b.from,y.min);if(t<=f)continue;
+  const y1=y.getPixelForValue(t),y0=y.getPixelForValue(f);ctx.fillStyle=b.c;ctx.fillRect(ca.left,y1,ca.right-ca.left,y0-y1);
+  if(b.t){ctx.fillStyle=b.tc||C('--ink2');ctx.font='11px system-ui,sans-serif';ctx.fillText(b.t,ca.left+6,Math.min(y0,y1)+13);}}
+ ctx.restore();}});}
+
+
+/* ---------- 市場のまとめ（売り残・買い残・倍率） ---------- */
+const M0=D.mkt||{};
+function sum4(k,n){const a=M0.inv&&M0.inv[k];if(!a)return null;return a.slice(-n).reduce((s,x)=>s+(x||0),0);}
+const oku=v=>v==null?'–':v>=1e4?(v/1e4).toFixed(2)+'兆円':fmt(v)+'億円';
+(function(){const S=D.sum,m=M0.d||{},L=(k,i=1)=>m[k]?m[k][m[k].length-i]:null,df=k=>L(k)!=null&&L(k,2)!=null?L(k)-L(k,2):null;
+ const r=S.信用倍率,pl=S.評価損益率,ss=S.空売り比率25日,f4=sum4('海外投資家',4),k4=sum4('個人',4);
+ const sig=[['空売り比率（25日平均）',ss!=null?ss.toFixed(1)+'%':'–',ss==null?'neu':ss>=40?'bull':ss<35?'warn':'neu',ss==null?'':ss>=40?'売り方が積み上がり、買い戻し余地':ss<35?'売り方が少ない':'ふつう'],
+  ['海外投資家（4週累計）',f4!=null?(f4>0?'+':'')+fmt(f4)+'億円':'–',f4==null?'neu':f4>0?'bull':'bear',f4==null?'':f4>0?'買い越し':'売り越し'],['個人（4週累計）',k4!=null?(k4>0?'+':'')+fmt(k4)+'億円':'–','neu',k4==null?'':k4>0?'買い越し':'売り越し']];
+ const zr=r==null?['neu','']:r<3?['bull','売り方が多め']:r<6?['neu','ふつう']:['bear','買いに偏り、戻り売りが出やすい'],zp=pl==null?['neu','']:pl>-3?['warn','過熱気味（−3%超）']:pl<-15?['bull','投げが出やすい底値圏']:['neu','ふつう'];
+ const row=(c,n,k,p)=>`<tr><td><span class="bs ${c}">${n}</span></td><td class="n1">${oku(L(k))}</td><td>${sg(df(k),0,'億円')}</td><td>${sg(p,1,'%')}</td></tr>`;
+ $('#mood').innerHTML=`<div class="mk1"><div><h2>市場全体の信用残 <span class="meta">普通株の合計（時価）・${esc(S.asof)}</span></h2>
+ <table class="pt"><tr><th></th><th>残高</th><th>前日比</th><th>評価損益率</th></tr>${row('b','買い残','b',pl)}${row('s','売り残','s',L('spl'))}</table><p class="tip">買い方の評価損益率の目安：<b class="z-${zp[0]}" style="color:var(--zc)">${zp[1]}</b>（−3%より上は過熱、−15%より下は底値圏）</p></div>
+ <div class="sig"><div class="z-${zr[0]}"><div class="k">信用倍率</div><div class="v">${r!=null?r.toFixed(2)+'倍':'–'}</div><div class="s" style="color:var(--zc)">${zr[1]}</div></div>
+  ${sig.map(x=>`<div class="z-${x[2]}"><div class="k">${x[0]}</div><div class="v">${x[1]}</div><div class="s" style="color:var(--zc)">${x[3]}</div></div>`).join('')}</div></div>`;})();
+
+/* ---------- タブ ---------- */
+function show(s){document.querySelectorAll('.sec').forEach(e=>e.classList.toggle('on',e.id==='s-'+s));
+ document.querySelectorAll('#tabs a').forEach(a=>a.classList.toggle('on',a.dataset.s===s));
+ if(s==='market')drawMarket(); if(s==='rank')drawRank(); if(s==='sector')drawSector();}
+document.querySelectorAll('#tabs a').forEach(a=>a.onclick=e=>{e.preventDefault();show(a.dataset.s);history.replaceState(null,'','#'+a.dataset.s);});
+const BYCODE=Object.fromEntries(R.map(r=>[r[IX['コード']],r]));
+const charts={};
+function mk(id,cfg){if(charts[id])charts[id].destroy();const el=document.getElementById(id);if(!el||!window.Chart)return;charts[id]=new Chart(el,cfg);}
+const axis={ticks:{color:C('--muted'),maxTicksLimit:6},grid:{color:C('--grid')}};
+const xaxis={ticks:{color:C('--muted'),maxTicksLimit:6,maxRotation:0},grid:{display:false}};
+const legend={position:'bottom',labels:{boxWidth:10,color:C('--ink2')}};
+$('#q').addEventListener('input',e=>{const q=e.target.value.trim();if(!q){$('#sugg').innerHTML='';return;}
+ const Q=q.toUpperCase();
+ const hit=R.filter(r=>String(r[IX['コード']]).startsWith(Q)||String(r[IX['銘柄名']]).includes(q)).slice(0,12);
+ $('#sugg').innerHTML=hit.map(r=>`<button data-c="${r[IX['コード']]}">${r[IX['コード']]} ${esc(r[IX['銘柄名']])}</button>`).join('');
+ });
+// 銘柄を選んだら、その銘柄だけの内訳を別画面（このページの #コード）で開く
+function go(c){if(BYCODE[c])window.open('./jukyu.html#'+encodeURIComponent(c),'_blank','noopener');}
+$('#q').addEventListener('keydown',e=>{if(e.key==='Enter'){const b=$('#sugg button');if(b)go(b.dataset.c);}});
+$('#sugg').addEventListener('click',e=>{const b=e.target.closest('button');if(b)go(b.dataset.c);});
+function memoItems(s){return String(s||'').split('・').map(t=>{const m=t.match(/^(.*?)([+\-−])(\d+(?:\.\d+)?)$/);return m?[m[1],(m[2]==='+'?1:-1)*+m[3]]:null;}).filter(Boolean);}
+function breakdown(r){const it=memoItems(g(r,'需給メモ'));if(!it.length)return '<p class="meta">足し引きする材料なし（スコア50＝中立）</p>';
+ it.sort((a,b)=>b[1]-a[1]);const mx=Math.max(8,...it.map(x=>Math.abs(x[1])));
+ const tot=it.reduce((a,x)=>a+x[1],0);
+ return `<div class="brk"><div class="hd" style="text-align:right">マイナス材料</div><div></div><div class="hd">プラス材料</div>`+
+  it.map(([l,p])=>p<0?`<div class="l"><div style="display:flex;align-items:center;gap:6px;justify-content:flex-end"><span>${esc(l)}</span><div class="bn" style="width:${(-p/mx*55).toFixed(0)}%"></div></div></div><div class="c dn">${p}</div><div></div>`
+   :`<div></div><div class="c up">+${p}</div><div class="r"><div style="display:flex;align-items:center;gap:6px"><div class="bp" style="width:${(p/mx*55).toFixed(0)}%"></div><span>${esc(l)}</span></div></div>`).join('')+
+  `</div><p class="tip">基準50 ${tot>=0?'+':''}${tot} → 需給スコア ${fmt(g(r,'需給スコア'))}（0〜100に収める）</p>`;}
+
+/* ---------- 重ねグラフ：同じ日付の横軸で上から並べ、触れた日の値を上に出す ----------
+   panes: [{h,min0,fmt,s:[{t:'candle'|'line'|'bar'|'step',v,c,n,w}],zero}] */
+function graph(el,rd,dates,panes,read){const W=Math.max(300,el.clientWidth),padR=W<520?50:62,padL=4,n=dates.length,X=i=>padL+(i+.5)*(W-padL-padR)/n,bw=Math.max(1,(W-padL-padR)/n*.64);
+ let y=4,o='';const G=C('--grid'),MU=C('--muted');
+ for(const p of panes){if(p.t){o+=`<text x="${padL}" y="${y+11}" font-size="12" font-weight="700" fill="${C('--ink2')}">${p.t}</text>`;y+=17;}
+  let vals=[];for(const s of p.s)vals.push(...(s.t==='candle'?[...s.v.h,...s.v.l]:s.v).filter(x=>x!=null));
+  let lo=Math.min(...vals),hi=Math.max(...vals);if(!vals.length){lo=0;hi=1;}if(p.zero){lo=Math.min(0,lo);hi=Math.max(0,hi);}
+  if(hi===lo){hi+=1;}const pd=(hi-lo)*.06;if(!(p.zero&&lo===0))lo-=pd;if(!(p.zero&&hi===0))hi+=pd;const Y=v=>y+p.h-(v-lo)/(hi-lo)*p.h;
+  const st=(()=>{const r=(hi-lo)/(p.h<90?2:4),e=10**Math.floor(Math.log10(r));return [1,2,5,10].map(k=>k*e).find(k=>k>=r);})();
+  for(let v=Math.ceil(lo/st)*st;v<=hi+1e-9;v+=st){const yy=Y(v),z=Math.abs(v)<st/1e6;if(yy<y+4&&p.h<200&&yy<y)continue;o+=`<line x1="${padL}" x2="${W-padR}" y1="${yy}" y2="${yy}" stroke="${z&&p.zero?MU:G}"/><text x="${W-padR+5}" y="${yy+4}" font-size="11" fill="${MU}">${p.fmt(z?0:v)}</text>`;}
+  const bars=p.s.filter(s=>s.t==='bar'),bn=bars.length;const ends=[];
+  for(const s of p.s){if(s.t==='candle'){const q=s.v,U=C('--up'),N=C('--dn');for(let i=0;i<n;i++){if(q.c[i]==null)continue;const u=q.c[i]>=q.o[i],c=u?U:N,a=Y(Math.max(q.c[i],q.o[i])),b=Y(Math.min(q.c[i],q.o[i]));
+     o+=`<line x1="${X(i)}" x2="${X(i)}" y1="${Y(q.h[i])}" y2="${Y(q.l[i])}" stroke="${c}" opacity=".6"/><rect x="${X(i)-bw/2}" y="${a}" width="${bw}" height="${Math.max(1,b-a)}" fill="${c}" opacity=".6"/>`;}}
+   else if(s.t==='bar'){const k=bars.indexOf(s),w=bw/bn;for(let i=0;i<n;i++){const v=s.v[i];if(v==null)continue;const a=Y(Math.max(v,0)),b=Y(Math.min(v,0));o+=`<rect x="${X(i)-bw/2+k*w}" y="${a}" width="${Math.max(.8,w-.4)}" height="${Math.max(v?1:0,b-a)}" fill="${s.c}"/>`;}}
+   else{let dd='',pen=0,li=-1;for(let i=0;i<n;i++){const v=s.v[i];if(v==null)continue;dd+=(pen?'L':'M')+X(i).toFixed(1)+' '+Y(v).toFixed(1);pen=1;li=i;}
+     o+=`<path d="${dd}" fill="none" stroke="${s.c}" stroke-width="${s.w||2}" stroke-linejoin="round"/>`;if(li>=0&&s.n)ends.push([Y(s.v[li]),s.c,s.n,X(li)]);}}
+  y+=p.h+12;}
+ const H=y+14,ev=Math.max(1,Math.ceil(n/((W-padR)/62)));for(let i=n-1;i>=0;i-=ev){const x=X(i);if(x<20)break;o+=`<text x="${x}" y="${H-5}" text-anchor="middle" font-size="11" fill="${MU}">${+dates[i].slice(5,7)}/${+dates[i].slice(8)}</text>`;}
+ el.innerHTML=`<svg viewBox="0 0 ${W} ${H}" height="${H}" role="img" aria-label="${esc(el.dataset.l||'推移のグラフ')}">${o}<line class="cx" y1="0" y2="${H-16}" stroke="${C('--ink2')}" stroke-dasharray="3 3" visibility="hidden"/></svg>`;
+ const cx=el.querySelector('.cx'),at=i=>{rd.innerHTML=`<span>${dates[i].replace(/-/g,'/')}</span>`+read(i);};at(n-1);
+ el.onpointermove=e=>{const b=el.getBoundingClientRect(),i=Math.max(0,Math.min(n-1,Math.floor((e.clientX-b.left-padL)/(W-padL-padR)*n)));cx.setAttribute('x1',X(i));cx.setAttribute('x2',X(i));cx.setAttribute('visibility','visible');at(i);};
+ el.onpointerdown=el.onpointermove;el.onpointerleave=()=>{cx.setAttribute('visibility','hidden');at(n-1);};}
+
+/* ---------- 銘柄の画面 ---------- */
+const v1=x=>x==null?'–':fmt(x,x<1000?1:0);
+let O=null,CR=null,span=60,zan='両方',pane='ent',more=false;
+function open_(c){const r=BYCODE[c];if(!r)return;CR=r;O=null;show('stock');const v=k=>g(r,k);
+ const ab=v('買い方の平均建値(円)'),as=v('売り方の平均建値(円)'),pb=v('買い方の損益(%)'),ps=v('売り方の損益(%)'),px=v('終値'),b=v('信用買残(株)')||0,s=v('信用売残(株)')||0,x=v('信用倍率(倍)');
+ const w=t=>t>0?'含み益':t<0?'含み損':'ほぼ同値';
+ let z,t;if(pb==null&&ps==null){z='neu';t='信用残なし';}else if(ps==null){z=pb>=0?'bull':'bear';t=pb>=0?'買い方に余裕':'買い方が苦しい';}else if(pb==null){z=ps>=0?'bear':'bull';t=ps>=0?'売り方に余裕':'売り方が苦しい';}
+ else if(pb>=0&&ps<0){z='bull';t='買い方が優勢';}else if(pb<0&&ps>=0){z='bear';t='売り方が優勢';}else if(pb<0){z='neu';t='どちらも含み損';}else{z='neu';t='どちらも含み益';}
+ const one=[pb!=null?`買い方は平均 <b class="b">${v1(ab)}円</b> で買い、${w(pb)}${sg(pb,1,'%')}`:'',ps!=null?`売り方は平均 <b class="s">${v1(as)}円</b> で売り、${w(ps)}${sg(ps,1,'%')}`:''].filter(Boolean).map(x=>x+'。').join('')+
+  (x==null?(b>0?'売残はなく、買いだけが残っています。':''):x>=8?`信用倍率 ${fmt(x,1)}倍と買いに偏り、上がると戻り売りが出やすい形です。`:x<1?`信用倍率 ${fmt(x,2)}倍の売り長で、買い戻しが入りやすい形です。`:`信用倍率は ${fmt(x,2)}倍です。`);
+ const yen=(a,k)=>a==null?'–':sg(Math.round((k==='b'?px-a:a-px)*100),0,'円');
+ const bw=b+s?Math.max(8,Math.min(92,b/(b+s)*100)):50;
+ $('#detail').innerHTML=`<div class="sh"><span class="nm">${esc(c)} ${esc(v('銘柄名'))}</span><span class="px">${v1(px)}<small>円 ${sg(v('前日比(%)'),2,'%')}</small></span>
+  <span class="meta">${esc(v('市場'))}・${esc(v('業種'))}・${esc(v('信用区分')||'')}${v('規制等')?`・印 <b>${esc(v('規制等'))}</b>`:''}<br>株価 ${esc(D.pxd||'')} 終値</span>
+  <span class="lk"><a href="./one/${c}.html">分析ダッシュボード</a><a href="./${c}.html">チャート</a></span></div>
+ <div class="con z-${z}"><b class="t">${t}</b><span>${one}</span></div>
+ <div class="stabs" role="tablist">${[['ent','信用残分析'],['zan','残高の推移'],['sho','空売り・逆日歩'],['vps','価格帯・スコア']].map(([k,l])=>`<button role="tab" data-p="${k}">${l}</button>`).join('')}</div>
+ <div class="pane" id="p-ent"><div class="ent">
+  <div class="panel lad"><h2>建値の分布</h2><div id="lad"></div></div>
+  <div class="panel"><h2>市場平均建値 <span class="meta">${esc(D.sum.asof)}</span></h2><table class="pt"><tr><th></th><th>平均建値</th><th>現在値との差</th></tr>
+   <tr><td><span class="bs b">買い方</span></td><td class="n1">${v1(ab)}<small> 円</small></td><td>${ab==null?'–':sg(px-ab,px<1000?1:0,'円')}</td></tr><tr><td><span class="bs s">売り方</span></td><td class="n1">${v1(as)}<small> 円</small></td><td>${as==null?'–':sg(px-as,px<1000?1:0,'円')}</td></tr></table></div>
+  <div class="panel"><h2>1単元（100株）あたりの評価損益</h2><table class="pt"><tr><th></th><th>評価損益額</th><th>損益率</th></tr>
+   <tr><td><span class="bs b">買い方</span></td><td class="n1">${yen(ab,'b')}</td><td>${sg(pb,1,'%')}</td></tr><tr><td><span class="bs s">売り方</span></td><td class="n1">${yen(as,'s')}</td><td>${sg(ps,1,'%')}</td></tr></table></div>
+  <div class="panel zn"><h2>信用残 <span class="meta">${esc(D.sum.asof)} 申込分</span></h2><div class="rbar"><i class="rb" style="width:${bw}%"></i><i class="rs" style="width:${100-bw}%"></i></div>
+   <div class="rb2"><span><span class="bs b">買残</span> <b>${sh(b)}</b>株<small>前日比 ${sg(v('買残前日比(株)'),0)}</small></span><span><span class="bs s">売残</span> <b>${sh(s)}</b>株<small>前日比 ${sg(v('売残前日比(株)'),0)}</small></span></div>
+   <div class="rat"><span>信用倍率 <b>${x!=null?fmt(x,2):b>0?'売残0':'–'}</b>${x!=null?' 倍':''}</span><span class="meta" id="gen"></span></div></div></div>
+  <div class="panel"><div class="gh"><h2>株価と平均建値</h2><span class="seg r" data-sp>${[[20,'1か月'],[60,'3か月'],[120,'6か月']].map(([n,l])=>`<button data-n="${n}">${l}</button>`).join('')}</span></div>
+   <div class="rd" id="r1"></div><div class="gr" id="g1" data-l="株価と、買い方・売り方の平均建値、評価損益率の推移"></div><p class="tip"><b class="b">━ 買い方の平均建値</b>　<b class="s">━ 売り方の平均建値</b>　平均建値は ${esc((D.dl||[])[0]||'')} からの記録です。</p></div></div>
+ <div class="pane" id="p-zan"><div class="panel"><div class="gh"><h2>信用残と信用倍率</h2><span class="seg" id="zs">${['両方','買残','売残'].map(l=>`<button data-z="${l}">${l==='両方'?'買残・売残':l}</button>`).join('')}</span><span class="seg r" data-sp>${[[20,'1か月'],[60,'3か月']].map(([n,l])=>`<button data-n="${n}">${l}</button>`).join('')}</span></div><div class="rd" id="r2"></div><div class="gr" id="g2" data-l="株価・信用残・信用倍率の推移"></div></div>
+  <div class="panel"><h2>日ごとの信用残 <span class="meta">単位：株</span></h2><div class="scroll" id="dtb"></div></div></div>
+ <div class="pane" id="p-sho"><div class="panel"><h2>機関投資家の空売り残高 <span class="meta">発行済株式の0.5%以上の報告</span></h2><div id="spx"></div></div>
+  <div class="panel"><h2>日証金（貸借取引）と逆日歩</h2><div id="tzx"></div></div></div>
+ <div class="pane" id="p-vps"><div class="two"><div class="panel"><h2>価格帯別出来高（60日）</h2><div id="vp" class="vp"></div><p class="tip">現在値より上の出来高 ${fmt(v('上値出来高比率(%)'))}%。上に長い棒が多いほど戻り売りが出やすい。</p></div>
+  <div class="panel"><h2>需給スコア ${fmt(v('需給スコア'))} <span class="meta">/ 100</span> ${badge(v('需給判定'))}</h2>${breakdown(r)}</div></div>
+  <div class="panel"><h2>指標ごとの位置</h2><div class="mt">${MET.map(m=>{let q=v(m.k);if(m.k==='信用買い評価損益率(%)')q=pb;let zz=zone(m,q);if(q==null||(m.k==='逆日歩(年率%)'&&!q)){const e=m.nul?m.nul(r):['neu','–'];zz=[0,e[0],e[1]];}
+   return `<div class="k">${m.l}<small>${m.s}</small></div><div class="v">${q==null?'–':(m.sg?sg(q,m.nd):fmt(q,m.nd))+`<span class="meta"> ${m.u}</span>`}</div><div class="tw">${track(m,q)}</div><div class="t z-${zz[1]}"><span class="dot"></span>${zz[2]}</div>`;}).join('')}</div></div></div>`;
+ document.querySelectorAll('.stabs button').forEach(e=>e.onclick=()=>{pane=e.dataset.p;draw();});
+ document.querySelectorAll('[data-sp] button').forEach(e=>e.onclick=()=>{span=+e.dataset.n;draw();});
+ document.querySelectorAll('#zs button').forEach(e=>e.onclick=()=>{zan=e.dataset.z;draw();});
+ draw();LOAD(c);}
+function LOAD(c){const s=document.createElement('script');s.src='jukyu/'+c+'.js';s.onerror=()=>{$('#r1').textContent='銘柄データを読めませんでした';};document.body.appendChild(s);}
+window.JK_LOAD=function(o){O=o;draw();};
+function ladder(){const v=k=>g(CR,k),px=v('終値'),vp=O.vp,ab=v('買い方の平均建値(円)'),as=v('売り方の平均建値(円)'),pc=O.pr?O.pr:null;
+ const el=$('#lad'),W=Math.max(240,el.clientWidth),H=innerWidth<=620?230:Math.max(272,el.closest('.lad').clientHeight-78);el.innerHTML='';let P=[px,ab,as].filter(x=>x!=null);if(vp)P.push(vp.lo,vp.hi);
+ let lo=Math.min(...P),hi=Math.max(...P);/* 建値が大きく離れているときは、値動きの範囲の外は端に寄せる */
+ const pad=(hi-lo)*.06||1;lo-=pad;hi+=pad;const Y=p=>8+(hi-p)/(hi-lo)*(H-16),x0=52,x1=W-122;let o='';
+ const st=(()=>{const r=(hi-lo)/4,e=10**Math.floor(Math.log10(r));return [1,2,5,10].map(k=>k*e).find(k=>k>=r);})();
+ for(let p=Math.ceil(lo/st)*st;p<=hi;p+=st)o+=`<text x="${x0-8}" y="${Y(p)+4}" text-anchor="end" font-size="11" fill="${C('--muted')}">${v1(p)}</text><line x1="${x0}" x2="${x1}" y1="${Y(p)}" y2="${Y(p)}" stroke="${C('--grid')}"/>`;
+ if(vp){const n=vp.h.length,sz=(vp.hi-vp.lo)/n,mx=Math.max(...vp.h)||1;vp.h.forEach((h,i)=>{const a=Y(vp.lo+sz*(i+1)),b=Y(vp.lo+sz*i);o+=`<rect x="${x0}" y="${a+.5}" width="${h/mx*(x1-x0)*.92}" height="${Math.max(1,b-a-1)}" fill="${C('--muted')}" opacity=".28"/>`;});}
+ const L=[[ab,'--buy','買い方平均'],[px,'--ink','現在値'],[as,'--sell','売り方平均']].filter(a=>a[0]!=null).sort((a,b)=>b[0]-a[0]).map(a=>[...a,Y(a[0])]);
+ let ys=L.map(a=>Math.max(16,Math.min(H-16,a[3])));for(let k=0;k<4;k++)for(let i=1;i<ys.length;i++)if(ys[i]-ys[i-1]<34){const m=(ys[i]+ys[i-1])/2;ys[i-1]=m-17;ys[i]=m+17;}
+ if(ys.length){let u=16-ys[0];if(u>0)ys=ys.map(y=>y+u);u=ys[ys.length-1]-(H-16);if(u>0)ys=ys.map(y=>y-u);}
+ L.forEach((a,i)=>{const c=C(a[1]),y=ys[i];o+=`<path d="M${x0} ${a[3]}H${x1}L${x1+14} ${y}" fill="none" stroke="${c}" stroke-width="${a[1]==='--ink'?2:2.5}"${a[1]==='--ink'?' stroke-dasharray="5 3"':''}/><text x="${x1+19}" y="${y-3}" font-size="11.500" font-weight="600" fill="${c}">${a[2]}</text><text x="${x1+19}" y="${y+13}" font-size="15" font-weight="800" fill="${c}">${v1(a[0])}円</text>`;});
+ el.innerHTML=`<svg viewBox="0 0 ${W} ${H}" width="100%" height="${H}" role="img" aria-label="買い方と売り方の平均建値と現在値の位置">${o}</svg><p class="tip" style="margin:2px 0 0">灰色の棒は価格帯ごとの出来高（60日）</p>`;}
+function draw(){document.querySelectorAll('.stabs button').forEach(e=>{const on=e.dataset.p===pane;e.classList.toggle('on',on);e.setAttribute('aria-selected',on);});
+ document.querySelectorAll('.pane').forEach(e=>e.classList.toggle('on',e.id==='p-'+pane));document.querySelectorAll('[data-sp] button').forEach(e=>e.classList.toggle('on',+e.dataset.n===span||(span===120&&e.dataset.n==='60'&&e.parentNode.children.length===2)));
+ document.querySelectorAll('#zs button').forEach(e=>e.classList.toggle('on',e.dataset.z===zan));if(!O)return;const B=C('--buy'),S=C('--sell'),yf=x=>v1(x),pf=x=>(x>0?'+':'')+fmt(x,Math.abs(x)<10&&x%1?1:0)+'%';
+ const pr=O.pr,m=O.m,N=pr?Math.min(span,pr.d.length):0,mi=m?Object.fromEntries(m.d.map((d,i)=>[d,i])):{};
+ if(pane==='ent'){if(m&&m.bg!=null){const b=g(CR,'信用買残(株)'),s=g(CR,'信用売残(株)');$('#gen').textContent=b?`買残の内訳 制度 ${Math.round((b-m.bg)/b*100)}%・一般 ${Math.round(m.bg/b*100)}%`:'';}
+  ladder();if(!pr||!m)return;const sl=a=>a.slice(-N),d=sl(pr.d),q={o:sl(pr.o),h:sl(pr.h),l:sl(pr.l),c:sl(pr.c)};
+  /* 建値の記録が無い日は空け、最新の株価の日は直前の建値で評価する */
+  const at=(k,x)=>{const i=mi[x];return i!=null?m[k][i]:x>m.d[m.d.length-1]?m[k][m.d.length-1]:null;},ab=d.map(x=>at('ab',x)),as=d.map(x=>at('as',x));
+  const pb=ab.map((a,i)=>a?(q.c[i]/a-1)*100:null),ps=as.map((a,i)=>a?(1-q.c[i]/a)*100:null);
+  graph($('#g1'),$('#r1'),d,[{h:innerWidth<=620?210:270,fmt:yf,s:[{t:'candle',v:q},{t:'line',v:ab,c:B,w:2.5},{t:'line',v:as,c:S,w:2.5}]},{t:'評価損益率',h:100,zero:1,fmt:pf,s:[{t:'line',v:pb,c:B},{t:'line',v:ps,c:S}]}],
+   i=>`<span>終値 <b>${v1(q.c[i])}</b></span><span class="b">買い方 <b>${v1(ab[i])}</b> (${sg(pb[i],1,'%')})</span><span class="s">売り方 <b>${v1(as[i])}</b> (${sg(ps[i],1,'%')})</span>`);}
+ if(pane==='zan'&&m){const n=Math.min(span,m.d.length),sl=a=>a.slice(-n),d=sl(m.d),b=sl(m.b),s=sl(m.s),r=b.map((x,i)=>s[i]?x/s[i]:null),pi=pr?Object.fromEntries(pr.d.map((x,i)=>[x,i])):{},c=d.map(x=>pi[x]!=null?pr.c[pi[x]]:null);
+  const bars=[];if(zan!=='売残')bars.push({t:'bar',v:b,c:B});if(zan!=='買残')bars.push({t:'bar',v:s,c:S});
+  graph($('#g2'),$('#r2'),d,[{t:'株価',h:100,fmt:yf,s:[{t:'line',v:c,c:C('--ink2')}]},{t:zan==='両方'?'買残（赤）・売残（青）':zan,h:150,zero:1,fmt:sh,s:bars},{t:'信用倍率',h:80,fmt:x=>fmt(x,x<10?1:0)+'倍',s:[{t:'line',v:r,c:C('--ink2')}]}],
+   i=>`<span>終値 <b>${v1(c[i])}</b></span><span class="b">買残 <b>${sh(b[i])}</b></span><span class="s">売残 <b>${sh(s[i])}</b></span><span>倍率 <b>${r[i]!=null?fmt(r[i],2)+'倍':'–'}</b></span>`);
+  const T=m.d.length,k=more?T:Math.min(15,T);let h='<table class="tbl dtb"><tr><th>日付</th><th class="n s">売残</th><th class="n">増減</th><th class="n b">買残</th><th class="n">増減</th><th class="n">倍率</th></tr>';
+  for(let i=T-1;i>=T-k;i--){const df=a=>i?sg(a[i]-a[i-1],0):'–';h+=`<tr><td>${+m.d[i].slice(5,7)}/${+m.d[i].slice(8)}</td><td class="n">${fmt(m.s[i])}</td><td class="n">${df(m.s)}</td><td class="n">${fmt(m.b[i])}</td><td class="n">${df(m.b)}</td><td class="n">${m.s[i]?fmt(m.b[i]/m.s[i],2):'–'}</td></tr>`;}
+  $('#dtb').innerHTML=h+'</table>'+(T>15?`<button class="more">${more?'15日分に戻す':`全${T}日分を表示`}</button>`:'');const e=$('#dtb .more');if(e)e.onclick=()=>{more=!more;draw();};}
+ if(pane==='sho'){const e=$('#spx');if(!O.sp||!O.sp.length)e.innerHTML='<p class="meta" style="margin:0">現在、0.5%以上の報告はありません。</p>';
+  else{e.innerHTML='<div class="rd" id="r3"></div><div class="gr" id="g3" data-l="機関投資家の空売り残高の推移"></div><div class="scroll"><table class="tbl dtb"><tr><th>機関</th><th class="n">残高割合</th><th class="n">前回との差</th><th class="n">株数</th><th class="n">計算日</th></tr>'+O.sp.map(x=>`<tr><td style="white-space:normal;min-width:120px">${esc(x[0])}</td><td class="n">${fmt(x[1],2)}%</td><td class="n">${x[3]!=null?sg(x[1]-x[3],2,'pt'):'–'}</td><td class="n">${sh(x[4])}</td><td class="n">${+x[2].slice(5,7)}/${+x[2].slice(8,10)}</td></tr>`).join('')+'</table></div>';
+   if(O.sh)graph($('#g3'),$('#r3'),pr.d,[{t:'株価',h:90,fmt:yf,s:[{t:'line',v:pr.c,c:C('--ink2')}]},{t:'空売り残高の合計（発行済株式比）',h:110,zero:1,fmt:x=>fmt(x,1)+'%',s:[{t:'bar',v:O.sh,c:S}]}],i=>`<span>終値 <b>${v1(pr.c[i])}</b></span><span class="s">空売り残高 <b>${fmt(O.sh[i],2)}%</b></span><span>${O.shn[i]}件</span>`);}
+  const t=O.tz,f=$('#tzx');if(!t)f.innerHTML='<p class="meta" style="margin:0">貸借銘柄ではないため、日証金の残高と逆日歩はありません。</p>';
+  else{const L=t.d.length-1,gg=t.g[L];f.innerHTML=`<table class="pt"><tr><th></th><th>融資残（買い）</th><th>貸株残（売り）</th><th>貸借倍率</th><th>逆日歩</th></tr><tr><td class="meta">${+t.d[L].slice(5,7)}/${+t.d[L].slice(8)}</td><td><b class="b">${sh(t.l[L])}</b></td><td><b class="s">${sh(t.s[L])}</b></td><td><b>${t.s[L]?fmt(t.l[L]/t.s[L],2)+'倍':'–'}</b></td><td><b>${gg?fmt(gg,2)+'円':'なし'}</b></td></tr></table><div class="rd" id="r4" style="margin-top:8px"></div><div class="gr" id="g4" data-l="日証金の融資残・貸株残の推移"></div>`;
+   const pn=[{t:'融資残（赤）・貸株残（青）',h:120,zero:1,fmt:sh,s:[{t:'bar',v:t.l,c:B},{t:'bar',v:t.s,c:S}]}];if(t.g.some(x=>x))pn.push({t:'逆日歩（円・1株あたり）',h:60,zero:1,fmt:x=>fmt(x,x%1?2:0),s:[{t:'bar',v:t.g.map(x=>x||0),c:C('--warn')}]});
+   graph($('#g4'),$('#r4'),t.d,pn,i=>`<span class="b">融資 <b>${sh(t.l[i])}</b></span><span class="s">貸株 <b>${sh(t.s[i])}</b></span><span>逆日歩 <b>${t.g[i]?fmt(t.g[i],2)+'円':'なし'}</b></span>`);}}
+ if(pane==='vps'&&O.vp){const h=O.vp.h,lo=O.vp.lo,hi=O.vp.hi,st=(hi-lo)/h.length,mx=Math.max(...h)||1,cur=g(CR,'終値');let o='';
+  for(let i=h.length-1;i>=0;i--){const a=lo+st*i,b=a+st,on=cur>=a&&(cur<b||i===h.length-1);o+=`<div class="p${on?' cur':''}">${v1((a+b)/2)}</div><div><div class="b${on?' cur':''}" style="width:${(h[i]/mx*100).toFixed(1)}%"></div></div>`;}$('#vp').innerHTML=o;}}
+let rz,lw=innerWidth;addEventListener('resize',()=>{if(innerWidth===lw)return;lw=innerWidth;clearTimeout(rz);rz=setTimeout(()=>{if(CR)draw();},120);});
+new MutationObserver(()=>{if(CR)draw();}).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
+
+/* ---------- ランキング ---------- */
+let per='d',basis='amt',mkt='全て';
+const MKTS=['全て','プライム','スタンダード','グロース'];
+const inM=r=>mkt==='全て'||g(r,'市場')===mkt;
+const effKey=L=>L[6]&&basis==='sh'?L[3].replace('_bdv','_bsh').replace('_sdv','_ssh'):L[3];
+const PER={d:{l:'日次',p:'前日比',b:'買残前日比(株)',s:'売残前日比(株)',n:2},w:{l:'週次',p:'5営業日前比',b:'買残5日差(株)',s:'売残5日差(株)',n:6},
+ m:{l:'月次',p:'20営業日前比',b:'買残20日差(株)',s:'売残20日差(株)',n:21}};
+const bdf=r=>g(r,PER[per].b),sdf=r=>g(r,PER[per].s);
+const big=(r,k,y)=>(g(r,k)||0)*(g(r,'終値')||0)>=y&&g(r,'売買代金25日平均(百万円)')>=100;
+const LISTS=[
+ ['買い方の含み損','買い方の損益率が低い順（買残1億円以上・売買代金1日1億円以上）。含み損が大きいほど投げ売りが出やすい',r=>g(r,'買い方の損益(%)')<0&&big(r,'信用買残(株)',1e8),'買い方の損益(%)',1,'bear'],
+ ['買い方の含み益','買い方の損益率が高い順（買残1億円以上・売買代金1日1億円以上）。戻り売りは出にくいが、利益確定の売りは出やすい',r=>g(r,'買い方の損益(%)')>0&&big(r,'信用買残(株)',1e8),'買い方の損益(%)',-1,'bull'],
+ ['売り方の含み損','売り方の損益率が低い順（売残1億円以上・売買代金1日1億円以上）。含み損が大きいほど買い戻しを迫られやすい',r=>g(r,'売り方の損益(%)')<0&&g(r,'売り方の損益(%)')!=null&&big(r,'信用売残(株)',1e8),'売り方の損益(%)',1,'bull'],
+ ['売り方の含み益','売り方の損益率が高い順（売残1億円以上・売買代金1日1億円以上）',r=>g(r,'売り方の損益(%)')>0&&big(r,'信用売残(株)',1e8),'売り方の損益(%)',-1,'bear'],
+ ['踏み上げ候補','売り長で、逆日歩や大口空売りがあり、株価が25日線の上。売り方の買い戻しで上がりやすい形',r=>g(r,'需給判定')==='踏み上げ候補','需給スコア',-1,'bull'],
+ ['好需給','需給スコア65以上',r=>g(r,'需給判定')==='好需給','需給スコア',-1,'bull'],
+ ['売り長（貸借銘柄）','信用倍率1倍未満の貸借銘柄（売買代金25日平均1億円以上）',r=>g(r,'信用区分')==='貸借'&&g(r,'信用倍率(倍)')!=null&&g(r,'信用倍率(倍)')<1&&g(r,'売買代金25日平均(百万円)')>=100,'信用倍率(倍)',1,'bull'],
+ ['買残重い','信用倍率8倍以上かつ買残が出来高7日分以上',r=>g(r,'需給判定')==='買残重い','買残回転日数(日)',-1,'bear'],
+ ['投げ警戒','買い方の評価損益率−20%以下で買残が出来高5日分以上',r=>g(r,'需給判定')==='投げ警戒','信用買い評価損益率(%)',1,'bear'],
+ ['需給悪い','需給スコア35以下',r=>g(r,'需給判定')==='需給悪い','需給スコア',1,'bear'],
+ ['買残急増','買残が5営業日で増えた順（買残が出来高1日分以上）',r=>g(r,'買残5日変化(%)')!=null&&g(r,'買残回転日数(日)')>=1,'買残5日変化(%)',-1,'warn'],
+ ['信用買残の増加','{P}で信用買残が増えた順（{B}の大きい順）',r=>bdf(r)>0,'_bdv',-1,'warn',1],
+ ['信用買残の減少','{P}で信用買残が減った順（{B}の大きい順）。買い方の整理・返済',r=>bdf(r)<0,'_bdv',1,'bull',1],
+ ['信用売残の増加','{P}で信用売残が増えた順（{B}の大きい順）。売り方が増え、将来の買い戻しの燃料になる',r=>sdf(r)>0,'_sdv',-1,'bull',1],
+ ['信用売残の減少','{P}で信用売残が減った順（{B}の大きい順）。売り方の買い戻し・返済',r=>sdf(r)<0,'_sdv',1,'neu',1],
+ ['信用倍率 上位','信用倍率（買残÷売残）の高い順＝買い長。売残が少なすぎて倍率が極端になる銘柄（売残の金額1,000万円未満・売残0）と、売買代金25日平均1億円未満の銘柄は除く',r=>g(r,'信用倍率(倍)')!=null&&g(r,'売買代金25日平均(百万円)')>=100&&(g(r,'信用売残(株)')||0)*(g(r,'終値')||0)>=1e7,'信用倍率(倍)',-1,'bear'],
+ ['信用倍率 下位','信用倍率の低い順＝売り長。売買代金25日平均1億円未満の銘柄は除く',r=>g(r,'信用倍率(倍)')!=null&&g(r,'売買代金25日平均(百万円)')>=100,'信用倍率(倍)',1,'bull'],
+ ['逆日歩','日証金で逆日歩が付いた銘柄（年率換算の大きい順）',r=>g(r,'逆日歩(円)')>0,'逆日歩(年率%)',-1,'bull'],
+ ['大口空売り','残高割合0.5%以上の空売り報告の合計が大きい順',r=>g(r,'大口空売り比率(%)')!=null,'大口空売り比率(%)',-1,'neu'],
+ ['出来高急増','当日の出来高が25日平均の3倍以上（売買代金25日平均0.5億円以上）',r=>g(r,'出来高倍率(当日/25日)')>=3&&g(r,'売買代金25日平均(百万円)')>=50,'出来高倍率(当日/25日)',-1,'neu'],
+ ['規制・注意','JPXの信用規制・日々公表、日証金の貸株注意喚起など（印：規=規制 日=日々公表 監=監理 株=貸株申込制限 喚=貸株注意喚起 ○=注意喚起）',r=>g(r,'規制等'),'需給スコア',-1,'warn'],
+];
+const GR=[['平均建値と損益',['買い方の含み損','買い方の含み益','売り方の含み損','売り方の含み益']],['信用残の増減',['信用買残の増加','信用買残の減少','信用売残の増加','信用売残の減少','買残急増']],['信用倍率',['信用倍率 上位','信用倍率 下位','売り長（貸借銘柄）','買残重い']],
+ ['空売り・逆日歩',['大口空売り','逆日歩']],['需給判定',['踏み上げ候補','好需給','投げ警戒','需給悪い','規制・注意','出来高急増']]];
+const LI=n=>LISTS.findIndex(l=>l[0]===n);
+const KEYCOL={'買残5日変化(%)':['買残5日',1,'sg'],'_bdv':['買残の増減',2,'chg','_bsh'],'_bsh':['買残の増減',0,'chgsh','_bdv'],'_ssh':['売残の増減',0,'chgsh','_sdv'],'_sdv':['売残の増減',2,'chg','_ssh'],'逆日歩(年率%)':['逆日歩年率',1,'%'],
+ '大口空売り比率(%)':['大口空売り',2,'%'],'出来高倍率(当日/25日)':['出来高倍',2,'x'],'需給スコア':['スコア',0,'n']};
+const SORTS=[['買い方の損益(%)','買い方の損益'],['売り方の損益(%)','売り方の損益'],['_bdv','買残の増減（金額）'],['_sdv','売残の増減（金額）'],['_bval','買残の金額'],['_sval','売残の金額'],['信用倍率(倍)','信用倍率'],['需給スコア','需給スコア'],['買残回転日数(日)','買残の重さ'],
+ ['20日騰落率(%)','20日騰落率'],['大口空売り比率(%)','大口空売り'],['売買代金25日平均(百万円)','売買代金']];
+let cur=0,rsortk=null,rsortd=-1;
+function drawChips(){const G=GR.find(x=>x[1].includes(LISTS[cur][0]))||GR[0];$('#grp').innerHTML=GR.map(x=>`<button data-g="${x[0]}" class="${x===G?'on':''}">${x[0]}</button>`).join('');
+ $('#chips').innerHTML=G[1].map(n=>{const i=LI(n);return `<button data-i="${i}" class="${i===cur?'on':''}">${n} <span class="meta">${fmt(R.filter(r=>inM(r)&&LISTS[i][2](r)).length)}</span></button>`;}).join('');}
+$('#grp').onclick=e=>{const b=e.target.closest('button');if(!b)return;cur=LI(GR.find(x=>x[0]===b.dataset.g)[1][0]);rsortk=null;drawRank();};
+$('#per').onclick=e=>{const b=e.target.closest('button');if(!b||b.disabled)return;if(b.dataset.p)per=b.dataset.p;if(b.dataset.b){basis=b.dataset.b;rsortk=null;}drawRank();};
+$('#mkt').onclick=e=>{const b=e.target.closest('button');if(!b)return;mkt=b.dataset.m;drawRank();};
+$('#chips').onclick=e=>{const b=e.target.closest('button');if(!b)return;cur=+b.dataset.i;rsortk=null;drawRank();};
+function val(r,k){const p=g(r,'終値')||0;if(k==='_bval')return g(r,'信用買残(株)')!=null?g(r,'信用買残(株)')*p:null;if(k==='_sval')return g(r,'信用売残(株)')!=null?g(r,'信用売残(株)')*p:null;
+ if(k==='_bdv')return bdf(r)==null?null:bdf(r)*p;if(k==='_sdv')return sdf(r)==null?null:sdf(r)*p;if(k==='_bsh')return bdf(r);if(k==='_ssh')return sdf(r);return g(r,k);}
+function drawRank(){drawChips();const L=LISTS[cur];$('#rankdesc').textContent=L[1].replace('{P}',PER[per].p).replace('{B}',basis==='sh'?'増減した株数':'増減した株数×終値の金額');
+ const pe=$('#per');pe.style.display=L[6]?'':'none';
+ if(L[6])pe.innerHTML='<span class="meta" style="align-self:center">期間</span>'+Object.entries(PER).map(([k,o])=>`<button data-p="${k}" class="${k===per?'on':''}" ${D.days>=o.n?'':'disabled'}>${o.l}</button>`).join('')+'<span class="meta" style="align-self:center;margin-left:12px">並び順</span>'+[['amt','金額'],['sh','株数']].map(([k,l])=>`<button data-b="${k}" class="${k===basis?'on':''}">${l}</button>`).join('');
+ $('#mkt').innerHTML=MKTS.map(m=>`<button data-m="${m}" class="${m===mkt?'on':''}">${m}</button>`).join('');
+ const LK=effKey(L),k=rsortk||LK,dir=rsortk?rsortd:L[4],opts=[...SORTS];if(!opts.find(s=>s[0]===LK))opts.unshift([LK,(KEYCOL[LK]||[LK])[0]]);
+ $('#rsort').innerHTML=opts.map(s=>`<option value="${s[0]}" ${s[0]===k?'selected':''}>${esc(s[1])}</option>`).join('');
+ const all=R.filter(r=>inM(r)&&L[2](r)),rows=all.slice().sort((a,b)=>{const x=val(a,k),y=val(b,k);if(x==null)return 1;if(y==null)return -1;return (x>y?1:x<y?-1:0)*dir;}).slice(0,200);
+ $('#rcount').textContent=`${fmt(all.length)}銘柄${all.length>200?'（上位200件を表示）':''}`;const dl=D.dl||[],bk=dl[dl.length-1-{d:1,w:5,m:20}[per]],md=s=>s?+s.slice(5,7)+'/'+ +s.slice(8):'';
+ $('#rdate').textContent=`信用残 ${md(dl[dl.length-1])}${L[6]?`（比較 ${md(bk)}）`:''}・株価 ${md(D.pxd)}`;
+ const kc=KEYCOL[LK],th=(key,lab,n,c)=>`<th data-k="${key}" class="${n?'n':''} ${c||''} ${key===k?'sorted'+(dir>0?' asc':''):''}">${lab}</th>`;
+ const head='<thead><tr>'+th('コード','銘柄',0)+th('前日比(%)','株価',1)+(kc?th(LK,kc[0],1):'')+th('_bval','買残',1,'b')+th('_sval','売残',1,'s')+th('信用倍率(倍)','倍率',1)+th('買い方の損益(%)','買い方 平均建値',1,'b')+th('売り方の損益(%)','売り方 平均建値',1,'s')+'<th>判定</th></tr></thead>';
+ const key=r=>{const x=val(r,LK);if(x==null)return '–';const q=kc[2];return q==='chg'?`${sg(x/1e8,2)}<small>億円</small>`:q==='chgsh'?`${sg(x,0)}<small>株</small>`:q==='sg'?sg(x,1,'%'):fmt(x,kc[1])+(q==='%'?'%':q==='x'?'倍':'');};
+ const bal=(r,a,b)=>`${sh(g(r,a))}<small>${sg(g(r,b),0)}</small>`,av=(r,a,b)=>g(r,a)==null?'–':`${sg(g(r,b),1,'%')}<small>${v1(g(r,a))}円</small>`;
+ const body=rows.map(r=>`<tr class="rw${kc?' hk':''}" data-c="${g(r,'コード')}"><td class="nm"><b>${esc(g(r,'コード'))} ${esc(g(r,'銘柄名'))}</b><small>${esc(g(r,'業種'))}・${esc(g(r,'信用区分')||'')}${g(r,'規制等')?'・印 '+esc(g(r,'規制等')):''}</small></td>
+  <td class="n" data-l="株価">${v1(g(r,'終値'))}<small>${sg(g(r,'前日比(%)'),2,'%')}</small></td>${kc?`<td class="n key" data-l="${kc[0]}">${key(r)}</td>`:''}<td class="n zd" data-l="買残">${bal(r,'信用買残(株)','買残前日比(株)')}</td><td class="n zd" data-l="売残">${bal(r,'信用売残(株)','売残前日比(株)')}</td>
+  <td class="n" data-l="倍率">${g(r,'信用倍率(倍)')!=null?fmt(g(r,'信用倍率(倍)'),2):g(r,'信用買残(株)')>0?'売残0':'–'}</td><td class="n" data-l="買い方の損益">${av(r,'買い方の平均建値(円)','買い方の損益(%)')}</td><td class="n sl" data-l="売り方の損益">${av(r,'売り方の平均建値(円)','売り方の損益(%)')}</td><td class="bd">${badge(g(r,'需給判定'))}</td></tr>`).join('');
+ $('#rktbl').innerHTML=head+'<tbody>'+(rows.length?body:'<tr><td colspan="9" class="meta">該当なし</td></tr>')+'</tbody>';}
+$('#rktbl').addEventListener('click',e=>{const h=e.target.closest('th[data-k]');if(h){const k=h.dataset.k;rsortd=(rsortk===k)?-rsortd:-1;rsortk=k;drawRank();return;}const tr=e.target.closest('tr.rw');if(tr)go(tr.dataset.c);});
+$('#rsort').onchange=e=>{rsortk=e.target.value;rsortd=rsortk===effKey(LISTS[cur])?LISTS[cur][4]:rsortk==='信用倍率(倍)'?1:-1;drawRank();};
+
+/* ---------- 市場全体 ---------- */
+let mdrawn=false,wr=3;const MULT=['海外投資家','個人','信託銀行','事業法人','投資信託','自己'];
+function hl(id,cls,html){const e=$(id);e.className='hl z-'+cls;e.innerHTML=html;}
+function drawWeekly(){const M=D.mkt;if(!M.w)return;const n=Math.min(M.w.d.length,wr*52+1),sl=a=>a.slice(-n);
+ mk('cw',{type:'line',data:{labels:sl(M.w.d),datasets:[
+   {label:'買残',data:sl(M.w.b),borderColor:C('--s1'),backgroundColor:C('--s1'),pointRadius:0,borderWidth:2},
+   {label:'売残',data:sl(M.w.s),borderColor:C('--s2'),backgroundColor:C('--s2'),pointRadius:0,borderWidth:2}]},
+   options:{responsive:true,maintainAspectRatio:false,interaction:{mode:'index',intersect:false},plugins:{legend},scales:{x:xaxis,y:axis}}});
+ mk('cwr',{type:'line',data:{labels:sl(M.w.d),datasets:[{label:'信用倍率',data:sl(M.w.r),borderColor:C('--ink2'),backgroundColor:C('--ink2'),pointRadius:0,borderWidth:2}]},
+   options:{responsive:true,maintainAspectRatio:false,interaction:{mode:'index',intersect:false},
+   plugins:{legend:{display:false},bands:{list:[{from:6,to:99,c:C('--bearbg'),t:'6倍超：買い長',tc:C('--bear')},{from:0,to:3,c:C('--bullbg'),t:'3倍未満：売り多め',tc:C('--bull')}]}},scales:{x:xaxis,y:axis}}});}
+function drawMarket(){const M=D.mkt,S=D.sum;if(mdrawn)return;mdrawn=true;
+ /* 投資部門別：小分け */
+ if(M.inv){const L=M.inv.d.length-1;
+  const f4=sum4('海外投資家',4),f13=sum4('海外投資家',13);
+  hl('#invhl',f4>0&&f13>0?'bull':f4<0&&f13<0?'bear':'neu',`海外投資家は直近4週で <b>${f4>0?'買い越し':'売り越し'} ${sg(f4,0)}億円</b>、13週で ${sg(f13,0)}億円。`+
+   `${f4>0&&f13>0?'買い越し基調が続いています。':f4<0&&f13<0?'売り越し基調です。':'方向感が変わりつつあります。'}`);
+  $('#mult').innerHTML=MULT.filter(k=>M.inv[k]).map((k,i)=>{const w=M.inv[k][L],a4=sum4(k,4),a13=sum4(k,13);
+   const t=a4>0&&a13>0?['bull','買い越し基調']:a4<0&&a13<0?['bear','売り越し基調']:['neu','方向感なし'];
+   return `<div><div class="hd"><b>${k}</b><span class="trend z-${t[0]}">${t[1]}</span></div>
+   <div class="now">${sg(w,0)}<span class="meta"> 億円（${esc(M.inv.d[L])}週）</span></div>
+   <div class="sub">4週 ${sg(a4,0)}・13週 ${sg(a13,0)}・52週 ${sg(sum4(k,52),0)}</div><div class="cb"><canvas id="mi${i}"></canvas></div></div>`;}).join('');
+  MULT.filter(k=>M.inv[k]).forEach((k,i)=>{const n=52,d=M.inv[k].slice(-n);const mx=Math.max(...M.inv['海外投資家'].slice(-n).map(Math.abs),...d.map(Math.abs));
+   mk('mi'+i,{type:'bar',data:{labels:M.inv.d.slice(-n),datasets:[{label:k,data:d,backgroundColor:d.map(x=>x>=0?C('--up'):C('--dn')),borderRadius:1}]},
+    options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},
+    scales:{x:{display:false},y:{...axis,ticks:{...axis.ticks,maxTicksLimit:3,callback:x=>x?(x/1e4)+'兆':'0'}}}}});});
+  const keys=Object.keys(M.inv).filter(k=>k!=='d');
+  $('#invtbl').innerHTML='<table class="tbl"><tr><th>部門</th><th class="n">'+esc(M.inv.d[L])+'の週</th><th class="n">4週累計</th><th class="n">13週累計</th><th class="n">52週累計</th></tr>'+
+   keys.map(k=>`<tr><td>${esc(k)}</td><td class="n">${sg(M.inv[k][L],0)}</td><td class="n">${sg(sum4(k,4),0)}</td><td class="n">${sg(sum4(k,13),0)}</td><td class="n">${sg(sum4(k,52),0)}</td></tr>`).join('')+'</table>';}
+ /* 評価損益率 */
+ if(M.d){const pr=M.d.d.length<30?3:0,pl=S.評価損益率;
+  hl('#plhl',pl==null?'neu':pl>-3?'warn':pl<-15?'bull':'neu',pl==null?'–':`買い方 <b>${pl>0?'+':''}${pl.toFixed(1)}%</b>：`+(pl>-3?'含み損が小さく買い方に余裕。過熱気味で、天井圏の目安（−3%）より上。':pl<-15?'含み損が大きく、投げが出やすい底値圏。':'ふつうの水準。'));
+  const lo=Math.min(-22,...M.d.pl.filter(x=>x!=null),...M.d.spl.filter(x=>x!=null))-1,hi=Math.max(2,...M.d.pl.filter(x=>x!=null),...M.d.spl.filter(x=>x!=null))+1;
+  mk('cpl',{type:'line',data:{labels:M.d.d,datasets:[
+   {label:'買い方',data:M.d.pl,borderColor:C('--s1'),backgroundColor:C('--s1'),pointRadius:pr,borderWidth:2.5},
+   {label:'売り方',data:M.d.spl,borderColor:C('--s2'),backgroundColor:C('--s2'),pointRadius:pr,borderWidth:1.5}]},
+   options:{responsive:true,maintainAspectRatio:false,interaction:{mode:'index',intersect:false},
+   plugins:{legend,bands:{list:[{from:-3,to:99,c:C('--warnbg'),t:'過熱気味（−3%超）',tc:C('--warn')},{from:-99,to:-15,c:C('--bullbg'),t:'底値圏の目安（−15%以下）',tc:C('--bull')}]}},
+   scales:{x:xaxis,y:{...axis,min:Math.floor(lo),max:Math.ceil(hi),ticks:{...axis.ticks,callback:x=>x+'%'}}}}});}
+ /* 空売り比率 */
+ if(M.ss){const s=S.空売り比率25日;
+  hl('#sshl',s==null?'neu':s>=40?'bull':s<35?'warn':'neu',s==null?'–':`25日平均 <b>${s.toFixed(1)}%</b>（${esc(S.空売り日付||'')} 当日 ${S.空売り比率!=null?S.空売り比率.toFixed(1)+'%':'–'}）：`+(s>=40?'売り方が積み上がっていて、上昇時は買い戻しが入りやすい。':s<35?'売り方が少なく、買い戻しの燃料は少なめ。':'ふつうの水準。'));
+  mk('css',{type:'line',data:{labels:M.ss.d,datasets:[
+   {label:'空売り比率（日次）',data:M.ss.r,borderColor:C('--muted'),backgroundColor:C('--muted'),pointRadius:0,borderWidth:1},
+   {label:'25日平均',data:M.ss.ma,borderColor:C('--s2'),backgroundColor:C('--s2'),pointRadius:0,borderWidth:2.5}]},
+   options:{responsive:true,maintainAspectRatio:false,interaction:{mode:'index',intersect:false},
+   plugins:{legend,bands:{list:[{from:40,to:99,c:C('--bullbg'),t:'40%超：売り方が積み上がり',tc:C('--bull')}]}},
+   scales:{x:xaxis,y:{...axis,ticks:{...axis.ticks,callback:x=>x+'%'}}}}});}
+ /* 週次信用残 */
+ $('#wrange').innerHTML=[[1,'1年'],[3,'3年'],[10,'10年']].map(([n,l])=>`<button data-n="${n}" class="${n===wr?'on':''}">${l}</button>`).join('');
+ drawWeekly();}
+$('#wrange').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;wr=+b.dataset.n;
+ document.querySelectorAll('#wrange button').forEach(x=>x.classList.toggle('on',x===b));drawWeekly();});
+
+/* ---------- 業種別 ---------- */
+let sk='信用倍率(倍)',sd=1;
+const SZ={'信用倍率(倍)':x=>zone(MI['信用倍率(倍)'],x),'信用買い評価損益率(%)':x=>zone(MI['信用買い評価損益率(%)'],x),
+ '需給スコア中央値':x=>x>=55?[0,'bull']:x<=40?[0,'bear']:null,'空売り比率(%)':x=>x>=45?[0,'bull']:null,'空売り比率20日平均(%)':x=>x>=45?[0,'bull']:null,
+ '買残前日比(%)':x=>x>=3?[0,'warn']:x<=-3?[0,'bull']:null};
+function drawSector(){const c=D.sec.c,rows=D.sec.r.slice();const i=c.indexOf(sk)+1;
+ rows.sort((a,b)=>{const x=a[i],y=b[i];if(x==null)return 1;if(y==null)return -1;return (x-y)*sd;});
+ $('#sect').innerHTML='<tr><th>業種</th>'+c.map(k=>`<th class="n ${k===sk?'sorted'+(sd>0?' asc':''):''}" data-k="${esc(k)}">${esc(k).replace('(','<br><span class="meta">(').replace(')',')</span>')}</th>`).join('')+'</tr>'+
+  rows.map(r=>'<tr><td>'+r[0]+'</td>'+r.slice(1).map((x,j)=>{const f=SZ[c[j]],z=f&&x!=null?f(x):null;const cl=z&&z[1]!=='neu'?` h z-${z[1]}`:'';
+   return `<td class="n${cl}">${/前日比|評価損益/.test(c[j])?sg(x,1):fmt(x,/銘柄数|億円/.test(c[j])?0:/比率|中央値/.test(c[j])?1:2)}</td>`;}).join('')+'</tr>').join('');}
+$('#sect').addEventListener('click',e=>{const th=e.target.closest('th');if(!th||!th.dataset.k)return;sd=(sk===th.dataset.k)?-sd:1;sk=th.dataset.k;drawSector();});
+
+
+/* ---------- 起動 ---------- */
+(function(){const h=decodeURIComponent(location.hash.slice(1));
+ if(BYCODE[h]){document.body.classList.add('solo');const a=document.querySelector('header h1 a');if(a){a.href='./jukyu.html';a.title='需給分析の一覧へ';}
+  document.title=h+' '+BYCODE[h][IX['銘柄名']]+'｜需給分析';open_(h);}
+ else show(['rank','market','sector','guide'].includes(h)?h:'rank');})();
+addEventListener('hashchange',()=>location.reload());
+</script></body></html>

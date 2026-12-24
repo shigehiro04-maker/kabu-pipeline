@@ -169,3 +169,62 @@ nav.tabs a{font-weight:600}nav.tabs a.on{font-weight:800}
 body.solo #mood,body.solo #tabs,body.solo #qbox{display:none}
 #qbox{margin-bottom:12px}
 #qbox #q{width:100%;max-width:none;font-weight:600}
+
+/* ===== 2026-12-24 需給ページの作り直し：上に結論、下は付箋で「建値と損益／信用残の推移／空売り・逆日歩／価格帯・スコア」 =====
+   買い方＝赤、売り方＝青で全画面をそろえる */
+:root{--buy:#c8202b;--sell:#1f62c4;--buybg:rgba(200,32,43,.09);--sellbg:rgba(31,98,196,.09)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--buy:#ff6b72;--sell:#6aa6ff;--buybg:rgba(255,107,114,.13);--sellbg:rgba(106,166,255,.13)}}
+:root[data-theme="dark"]{--buy:#ff6b72;--sell:#6aa6ff;--buybg:rgba(255,107,114,.13);--sellbg:rgba(106,166,255,.13)}
+.wrap{padding:12px 14px 40px}.panel{padding:12px 14px;margin-bottom:10px}h2{font-size:15px;margin-bottom:6px}
+.b{color:var(--buy)}.s{color:var(--sell)}
+.bs{display:inline-block;min-width:42px;text-align:center;border-radius:5px;padding:1px 6px;font-size:12px;font-weight:700;white-space:nowrap}
+.bs.b{background:var(--buybg)}.bs.s{background:var(--sellbg)}
+/* 銘柄の見出し */
+.sh{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 14px;margin:0 0 8px}
+.sh .nm{font-size:21px;font-weight:800}.sh .px{font-size:26px;font-weight:800;line-height:1.1}.sh .px small{font-size:14px;font-weight:700}
+.sh .lk{margin-left:auto;display:flex;gap:6px}.sh .lk a{font-size:12.5px;font-weight:600;text-decoration:none;border:1px solid var(--border);border-radius:8px;padding:5px 10px;color:var(--ink2);background:var(--surface)}
+.con{display:grid;grid-template-columns:auto 1fr;gap:4px 14px;align-items:center;margin:0 0 10px;padding:10px 14px;border-radius:12px;background:var(--zb)}
+.con b.t{font-size:18px;font-weight:800;color:var(--zc);white-space:nowrap}.con.z-neu b.t{color:var(--ink)}.con span{font-size:14px;line-height:1.55}
+/* 付箋 */
+.stabs{display:flex;gap:0;border-bottom:2px solid var(--grid);margin:0 0 10px;position:sticky;top:0;z-index:6;background:var(--page);overflow-x:auto;scrollbar-width:none}
+.stabs button{font:inherit;font-size:14px;font-weight:600;color:var(--muted);background:none;border:0;border-bottom:3px solid transparent;margin-bottom:-2px;padding:9px 16px;min-height:44px;white-space:nowrap;cursor:pointer}
+.stabs button.on{color:var(--ink);font-weight:800;border-color:var(--ink)}
+.pane{display:none}.pane.on{display:block}
+/* 建値と損益 */
+.ent{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,1fr);gap:10px;align-items:stretch}
+.ent>.panel{margin:0}.ent{margin-bottom:10px}.ent .lad{grid-row:1/3}.ent .zn{grid-column:span 2}
+.pt{width:100%;border-collapse:collapse}.pt th{font-size:12px;font-weight:600;color:var(--muted);text-align:right;padding:2px 0 4px}.pt th:first-child{text-align:left}
+.pt td{padding:9px 0;border-top:1px solid var(--grid);text-align:right;white-space:nowrap}.pt td:first-child{text-align:left}
+.pt .n1{font-size:21px;font-weight:800}.pt small{font-size:12px;color:var(--muted);font-weight:400}
+.rbar{display:flex;height:16px;border-radius:6px;overflow:hidden;margin:2px 0 4px;gap:2px}.rbar i{display:flex;align-items:center;font-style:normal;font-size:11.5px;font-weight:700;color:#fff;padding:0 7px;white-space:nowrap;overflow:hidden}
+.rbar .rb{background:var(--buy)}.rbar .rs{background:var(--sell);justify-content:flex-end}
+:root[data-theme="dark"] .rbar i{color:#0b0c0f}
+.rb2{display:flex;justify-content:space-between;gap:10px;margin-top:6px}.rb2 b{font-size:18px;font-weight:800}.rb2 small{display:block;font-size:12px;color:var(--ink2);margin-top:1px}.rb2>span:last-child{text-align:right}
+.rat{display:flex;align-items:baseline;justify-content:space-between;gap:8px;margin-top:8px}.rat b{font-size:24px;font-weight:800}
+/* グラフ */
+.gh{display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center;margin-bottom:4px}.gh h2{margin:0}
+.seg{display:inline-flex;border:1px solid var(--border);border-radius:8px;overflow:hidden}.seg button{font:inherit;font-size:12.5px;font-weight:600;border:0;border-left:1px solid var(--border);background:none;color:var(--ink2);padding:5px 11px;min-height:32px;cursor:pointer}
+.seg button:first-child{border-left:0}.seg button.on{background:var(--ink);color:var(--page)}.gh .r{margin-left:auto}
+.gr{position:relative;touch-action:pan-y}.gr svg{display:block;width:100%}
+.rd{display:flex;flex-wrap:wrap;gap:0 14px;font-size:12.5px;min-height:20px;color:var(--ink2)}.rd b{color:var(--ink);font-weight:700}.rd .b b,.rd b.b{color:var(--buy)}.rd .s b,.rd b.s{color:var(--sell)}
+.dtb td,.dtb th{padding:6px 8px}.dtb tr:first-child td{font-weight:700}
+.more{font:inherit;font-size:13px;font-weight:600;border:1px solid var(--border);border-radius:8px;background:none;color:var(--ink2);padding:6px 14px;margin-top:8px;cursor:pointer;min-height:36px}
+/* 市場のまとめ */
+.mk1{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:4px 26px;align-items:start}
+.mk1 .sig{grid-template-columns:repeat(2,1fr);gap:0 20px}.mk1 .sig>div{border:0;border-radius:0;border-top:1px solid var(--grid);padding:7px 0;background:none}
+.grp{display:flex;flex-wrap:wrap;gap:6px 0;margin-bottom:8px;border-bottom:1px solid var(--grid)}
+.grp button{font:inherit;font-size:14px;font-weight:600;color:var(--muted);background:none;border:0;border-bottom:3px solid transparent;margin-bottom:-1px;padding:6px 14px;min-height:40px;cursor:pointer}
+.grp button.on{color:var(--ink);font-weight:800;border-color:var(--ink)}
+.chips button{min-height:34px}.chips button.on{background:var(--ink);color:var(--page);border-color:var(--ink)}.chips button.on .meta{color:inherit;opacity:.7}
+.rk small{color:var(--muted);font-size:11.5px}.rk td{padding:5px 6px}.rk td small{display:block}
+nav.tabs{top:0;margin-bottom:8px;padding:6px 0}nav.tabs a.on{background:var(--ink)}
+@media (max-width:1000px){.ent{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.ent .lad{grid-row:1/4}.ent .zn{grid-column:auto}.mk1{grid-template-columns:1fr}}
+@media (max-width:620px){
+ .wrap{padding:8px 8px 30px}.panel{padding:10px}.con{grid-template-columns:1fr;padding:8px 12px}
+ .ent{grid-template-columns:minmax(0,1fr);gap:8px;margin-bottom:8px}.ent .lad{grid-row:auto}.stabs button{padding:9px 6px;font-size:12.5px;flex:1 0 auto}
+ .sh .nm{font-size:18px;flex:1 0 100%}.sh .px{font-size:24px}.pt td{padding:6px 0}.gh .r{margin-left:0}
+ .dtb td,.dtb th{padding:6px 2px;font-size:11px;letter-spacing:-.02em}.grp{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}.grp button{flex:none}.grp button{padding:6px 9px;font-size:13px}
+ .chips.lst{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}.chips.lst button{flex:none}
+ .rk td.bd{text-align:right!important}.rk tr.rw{grid-template-columns:1.1fr .8fr 1.15fr 1.15fr;gap:2px 8px;padding:8px 2px}
+ .rk td.nm{grid-column:1/4;grid-row:1}.rk td.bd{grid-column:4;grid-row:1}.rk td.zd,.rk tr.hk td.sl{display:none}.sh .lk{margin-left:0;flex:1 0 100%}.sh .lk a{flex:1;text-align:center}.sh .meta{flex:1}
+}
