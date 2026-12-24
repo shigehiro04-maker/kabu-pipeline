@@ -34,7 +34,7 @@
   理論株価＝(資産価値＋事業価値)×市場リスク評価率、上限株価＝資産価値＋事業価値×2
   資産価値＝BPS×割引評価率（自己資本比率80%以上0.8／67%以上0.75／50%以上0.7／33%以上0.65／10%以上0.6／未満0.5）
   事業価値＝EPS×ROA×150×財務レバレッジ補正
-    EPS＝今期予想経常利益×0.7÷株数（予想が無ければ直近の経常利益、それも無ければ税引前利益）。BPSの60%が上限
+    EPS＝今期予想経常利益×0.7÷株数（IFRSは予想税引前利益。予想が無ければ累計利益の年換算）。BPSは最新の四半期末。BPSの60%が上限
     ROA＝EPS÷(BPS÷自己資本比率)、上限30%。財務レバレッジ補正＝1÷(自己資本比率＋0.33)（0.66〜1でクリップ＝1.0〜1.5倍）
   市場リスク：実際のPBRが0.5倍未満なら割引（0.41〜0.49倍×0.8、0.34〜×0.67、0.25〜×0.5、0.21〜×0.34、0.04〜0.20倍×0.25→0.05、それ未満×0.025→0.005）
 
@@ -54,6 +54,7 @@ from __future__ import annotations
 
 import json
 import os
+import warnings
 import sqlite3
 import sys
 from datetime import date
@@ -61,6 +62,8 @@ from pathlib import Path
 
 import numpy as np
 import pandas as pd
+
+warnings.filterwarnings("ignore", category=pd.errors.PerformanceWarning)
 
 BASE = Path(__file__).resolve().parent.parent
 DIR = Path(__file__).resolve().parent
@@ -170,6 +173,9 @@ def load() -> pd.DataFrame:
     y = pd.read_csv(FUND / "fundamentals_by_year.csv", dtype={"コード": str}, low_memory=False)
     y = y.sort_values(["コード", "決算期"], ascending=[True, False])
     y["fcf"] = num(y["フリーCF"]).fillna(num(y["営業CF"]) + num(y["投資CF"]))
+    # Yahoo に設備投資の額が無い期は、フリーCF に営業CF がそのまま入っている（約5%。例: 日本航空でDCF法が株価の12倍に出た）→ 営業CF＋投資CF
+    fcf_bad = (num(y["フリーCF"]) == num(y["営業CF"])) & (num(y["投資CF"]) < 0)
+    y["fcf"] = y["fcf"].where(~fcf_bad, num(y["営業CF"]) + num(y["投資CF"]))
     f3 = y.groupby("コード").head(3).groupby("コード")["fcf"].agg(["mean", "count"])
     d = d.merge(f3.rename(columns={"mean": "FCF3期平均", "count": "FCF期数"}), left_on="コード",
                 right_index=True, how="left")
@@ -208,7 +214,46 @@ def load() -> pd.DataFrame:
     except Exception as e:                      # 補正に失敗しても Yahoo のBPSで続行
         log(f"BPSの短信補正に失敗（Yahooのまま）: {e}")
         d["BPS_短信補正"], d["BPSの出所"] = d["BPS"], "Yahoo（純資産÷株数）"
-    return d
+    # 全手法で短信の公式BPS（普通株主の分だけ）を使う。Yahoo の値は優先株・劣後債型の資本を含むことがある（2026-12-24。例: 日本航空・東京電力・伊藤園）
+    # ROE も同じ自己資本に合わせる（BPS×ROE＝実績EPS の関係を保つ）。決算期が違うものは ROE を触らない
+    b0, b1 = num(d["BPS"]), num(d["BPS_短信補正"])
+    same = ~d["BPSの出所"].astype(str).str.contains("新しい本決算")
+    k_ = (b0 / b1).where((b0 > 0) & (b1 > 0) & same & ((b0 / b1 - 1).abs() > 0.01)).clip(0.2, 5).fillna(1.0)
+    d["ROE(%)"], d["平均ROE(%)"] = num(d["ROE(%)"]) * k_, num(d["平均ROE(%)"]) * k_
+    d["BPS"] = b1.where(b1.notna(), b0)
+    return kessan_now(d)
+
+
+def kessan_now(d: pd.DataFrame) -> pd.DataFrame:
+    """はっしゃん式に使う「最新の決算短信」の値（fundamentals/kessan_latest.csv。TDnet、発表当日の値）。2026-12-24 追加
+    本家（理論株価Web）の公開値と突き合わせて確かめた取り方：
+      利益 … 会社予想の経常利益 → IFRS等は会社予想の税引前利益 → 予想が無ければ累計の経常（税引前）利益の年換算（累計×4÷四半期）
+      純資産 … 最新の四半期末。日本基準は純資産合計、IFRSは総資産×自己資本比率（親会社の持分）
+    株数は今の株数で割るので、株式分割の調整は要らない。短信が無い銘柄は従来の値のまま"""
+    cols = ["短信_利益", "短信_利益の出所", "短信_純資産", "短信_自己資本比率", "短信_期間末"]
+    f = FUND / "kessan_latest.csv"
+    if not f.exists():
+        return d.assign(**{c: np.nan for c in cols})
+    k = pd.read_csv(f, dtype={"コード": str}, encoding="utf-8-sig", low_memory=False).drop_duplicates("コード", keep="last")
+    v = lambda c: num(k[c]) if c in k else pd.Series(np.nan, index=k.index)
+    q = v("四半期").where(v("四半期").between(1, 4))
+    us = k["会計基準"].astype(str).eq("米国基準")          # 米国基準は税引前利益に一時的な利益が大きく入ることがあるため営業利益（本家も同じ。例: オリックス）
+    act = v("経常利益").fillna(v("税引前利益"))
+    act = v("営業利益").where(us & v("営業利益").notna(), act)
+    parts = [(v("予想_経常利益"), "会社予想の経常利益"), (v("予想_税引前利益"), "会社予想の税引前利益"),
+             ((act * 4 / q).where(q < 4, act).where(q.notna()), "")]
+    prof, src = pd.Series(np.nan, index=k.index), pd.Series("", index=k.index)
+    for s, nm in parts:
+        use = prof.isna() & s.notna()
+        prof = prof.where(~use, s)
+        lab = nm if nm else np.where(q < 4, "累計" + q.fillna(0).astype(int).astype(str) + "四半期の利益の年換算（会社予想なし）", "直近の通期実績（会社予想なし）")
+        src = src.where(~use, pd.Series(lab, index=k.index))
+    er = v("自己資本比率(%)") / 100
+    ifrs = k["会計基準"].astype(str).eq("IFRS")
+    eq = v("純資産").where(~(ifrs & er.notna()), v("総資産") * er)
+    o = pd.DataFrame({"コード": k["コード"], "短信_利益": prof, "短信_利益の出所": src, "短信_純資産": eq,
+                      "短信_自己資本比率": er, "短信_期間末": k["期間末"]})
+    return d.merge(o, on="コード", how="left")
 
 
 def sector_stats(d: pd.DataFrame) -> pd.DataFrame:
@@ -590,16 +635,20 @@ def build() -> tuple[pd.DataFrame, dict]:
     tk_val = (tk_raw.clip(upper=px * cap_) if cap_ else tk_raw).where(tk_raw > 0)
 
     # ---- 参考：はっしゃん式
-    er = (d["自己資本比率(%)"] / 100).clip(lower=0.001)
+    #   利益・純資産は最新の決算短信（kessan_now）。短信に無い銘柄だけ従来の値
+    er = d["短信_自己資本比率"].fillna(d["自己資本比率(%)"] / 100).clip(lower=0.001)
+    h_bps = (d["短信_純資産"] / sh).fillna(bps)
     rate = np.select([er >= .8, er >= .67, er >= .5, er >= .33, er >= .1], [.8, .75, .7, .65, .6], .5)
-    asset_v = (bps * rate).where(bps > 0, 0.0)
-    keijo = (d["今期予想経常利益(億円)"] * 1e8)
-    keijo = keijo.fillna(d["直近経常利益率(%)"] / 100 * d["売上高"]).fillna(d["税引前利益"] if "税引前利益" in d else np.nan)
-    h_eps = (keijo * 0.7 / sh).clip(upper=(bps * 0.6).where(bps > 0, 0))
-    h_roa = (h_eps / (bps / er)).clip(upper=0.30)
+    asset_v = (h_bps * rate).where(h_bps > 0, 0.0)
+    old_k = (d["今期予想経常利益(億円)"] * 1e8).fillna(d["直近経常利益率(%)"] / 100 * d["売上高"]).fillna(
+        d["税引前利益"] if "税引前利益" in d else np.nan)
+    keijo = d["短信_利益"].fillna(old_k)
+    h_src = np.where(d["短信_利益"].notna(), d["短信_利益の出所"], np.where(old_k.notna(), "会社予想または直近の実績", ""))
+    h_eps = (keijo * 0.7 / sh).clip(upper=(h_bps * 0.6).where(h_bps > 0, 0))
+    h_roa = (h_eps / (h_bps / er)).clip(upper=0.30)
     lev = 1 / (er + 0.33).clip(0.66, 1.0)
-    biz_v = (h_eps * h_roa * 150 * lev).where((h_eps > 0) & (bps > 0), 0.0)
-    pbr_now = (px / bps).where(bps > 0)
+    biz_v = (h_eps * h_roa * 150 * lev).where((h_eps > 0) & (h_bps > 0), 0.0)
+    pbr_now = (px / h_bps).where(h_bps > 0)
     def h_risk(x):
         if not np.isfinite(x) or x >= 0.5: return 1.0
         if x > 0.40: return 0.80
@@ -609,7 +658,7 @@ def build() -> tuple[pd.DataFrame, dict]:
         if x >= 0.04: return 0.05 + (x - 0.04) / 0.16 * 0.20
         return 0.005 + max(x, 0) / 0.04 * 0.02
     h_rr = pbr_now.map(h_risk)
-    h_val = ((asset_v + biz_v) * h_rr).where(keijo.notna() & bps.notna())
+    h_val = ((asset_v + biz_v) * h_rr).where(keijo.notna() & h_bps.notna())
     h_cap = (asset_v + biz_v * 2).where(h_val.notna())
 
     V = pd.DataFrame({"PER法": v_per, "PBR法": v_pbr, "DCF法": v_dcf, "DDM": v_ddm,
@@ -796,6 +845,9 @@ def build() -> tuple[pd.DataFrame, dict]:
     out["計算_類似_PBR株価"] = v_cpb.round(1)
     out["計算_自己資本比率(%)"] = (er * 100).round(1)
     out["計算_割引評価率"] = rate
+    out["計算_はっしゃん_BPS"] = h_bps.round(1)
+    out["計算_はっしゃん_BPSの期末"] = d["短信_期間末"].where(d["短信_純資産"].notna(), d["決算期"])
+    out["計算_はっしゃん_利益の出所"] = h_src
     out["計算_はっしゃん_EPS"] = h_eps.round(2)
     out["計算_はっしゃん_ROA(%)"] = (h_roa * 100).round(2)
     out["計算_レバレッジ補正"] = lev.round(3)

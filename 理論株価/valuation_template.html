@@ -1,0 +1,362 @@
+<!doctype html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>理論株価</title><style>/*CSS*/</style></head><body><div class="wrap">
+<header><h1><a href="./index.html" title="トップへ" style="text-decoration:none;color:inherit;margin-right:8px">‹</a>理論株価</h1>
+<div class="meta" id="sub"></div></header>
+<div class="panel srch" id="qbox"><input type="search" id="q" autocomplete="off"><div id="sugg"></div></div>
+<nav class="tabs" id="tabs"><a href="#rank" data-s="rank" class="on">ランキング</a><a href="#market" data-s="market">市場・業種</a><a href="#guide" data-s="guide">読み方</a></nav>
+<section class="sec" id="s-stock"><div id="detail"></div></section>
+<section class="sec" id="s-rank">
+<div class="panel vsum" id="vsum"></div>
+<div class="panel">
+<div class="seg vseg" id="lens"></div>
+<div class="ctl">
+<label>並び<select id="ord"><option value="up">割安順</option><option value="dn">割高順</option><option value="ag">手法の一致が多い順</option><option value="cv">手法のばらつきが小さい順</option><option value="k4">はっしゃん式コア4条件が多い順</option><option value="cap">時価総額順</option></select></label>
+<label>市場<select id="mkt"></select></label>
+<label>業種<select id="secf"></select></label>
+<label>時価総額<select id="cap"></select></label>
+<label class="ck"><input type="checkbox" id="relh" checked>信頼度の高い銘柄だけ</label>
+<span class="meta" id="rcount"></span>
+</div>
+<table class="tbl vrk" id="rktb"></table>
+<button class="more" id="rmore" hidden>さらに100件を表示</button>
+<p class="tip">差＝理論株価÷株価−1。<span class="pos">赤＝理論株価のほうが高い（割安）</span>、<span class="neg">緑＝低い（割高）</span>。「一致」は株価より高い値を出した手法の数。</p>
+</div></section>
+<section class="sec" id="s-market"><div id="mk"></div></section>
+<section class="sec" id="s-guide"><div class="panel guide" id="guide"></div></section>
+</div>
+<script>
+const D=/*DATA*/;
+const F=D.f, R=D.rows.map(a=>{const o={};F.forEach((k,i)=>o[k]=a[i]);return o}), BY={};R.forEach(r=>BY[r.c]=r);
+const M=D.meta, S=D.sum, $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const US=/*US*/0,U=US?'ドル':'円',OF=US?'億ドル':'億円';
+/* 手法：[キー, 名前, ひとこと, 組] 組 net＝公開サイトと同じ式 / mul＝倍率 / cf＝将来の利益・配当 */
+const ALLM=[['h','はっしゃん式','資産価値＋事業価値','net'],['tk','四季報の式','1株純資産＋10期分の超過利益','net'],
+ ['per','PER法','予想EPS×自社の過去PER','mul'],['pbr','PBR法','1株純資産×適正PBR','mul'],
+ ['dcf','DCF法','将来のフリーCFを割引','cf'],['ddm','DDM','将来の配当を割引','cf'],['rim','RIM','1株純資産＋残余利益',US?'net':'cf']];
+const USED=US?ALLM.filter(m=>['per','pbr','dcf','ddm'].includes(m[0])):ALLM,NM=USED.length;
+const GRP=US?[['mul','倍率で見る'],['cf','将来の利益・配当で見る'],['net','参考（日本株向けの式。理論株価には含めない）']]:[['net','ネットで公開されている理論株価と同じ式'],['mul','倍率で見る'],['cf','将来の利益・配当で見る']];
+const LENS=US?[['f','総合（4手法の中央値）'],['va','需給・心理込み']]:[['f','総合（7手法の中央値）'],['h','はっしゃん式'],['tk','四季報の式'],['va','需給・心理込み']];
+const nk=s=>String(s??'').normalize('NFKC');R.forEach(r=>r.n=nk(r.n));
+const MKTS=US?['NYSE','NASDAQ','NYSE American']:['プライム','スタンダード','グロース'];
+const CAPS=US?[[0,'すべて'],[20,'20億ドル〜'],[100,'100億ドル〜'],[1000,'1,000億ドル〜'],[10000,'1兆ドル〜']]:[[0,'すべて'],[100,'100億円〜'],[300,'300億円〜'],[1000,'1,000億円〜'],[10000,'1兆円〜']];
+$('q').placeholder=US?'銘柄を探す（例: AAPL、Apple）':'銘柄を探す（例: 7203、トヨタ）';
+const up=(r,k)=>(r[k]!=null&&r.px)?(r[k]/r.px-1)*100:null;
+const pc=(v,px)=>(v!=null&&px)?(v/px-1)*100:null;
+const yen=v=>v==null?'—':US?(Math.abs(v)>=1000?Math.round(v).toLocaleString():(+v).toFixed(2)):(Math.abs(v)>=100?Math.round(v).toLocaleString():(+v).toFixed(1));
+const sg=(v,d=1)=>v==null?'—':(v>0?'+':'')+(Math.abs(v)>=1000?Math.round(v).toLocaleString():(+v).toFixed(d));
+const cls=v=>v==null?'':(v>0?'pos':(v<0?'neg':''));
+const med=a=>{a=a.filter(x=>x!=null&&isFinite(x)).sort((x,y)=>x-y);if(!a.length)return null;const m=a.length>>1;return a.length%2?a[m]:(a[m-1]+a[m])/2};
+const CAUT=/構造的|現金になっていない|3倍超/;
+const judge=(u,r)=>r&&CAUT.test(r.note||'')?['要確認','warn']:u==null?['算出なし','neu']:u>=20?['割安','bull']:u<=-20?['割高','bear']:['適正圏','neu'];
+const agree=r=>{const v=USED.map(m=>r[m[0]]).filter(x=>x!=null);return [v.filter(x=>x>r.px).length,v.length]};
+const OK=R.filter(r=>r.f!=null);
+const W0=()=>Math.max(300,Math.min(1160,document.querySelector('.wrap').clientWidth-34));
+function dbar(u,m=100){if(u==null)return '<div class="db"></div>';const w=Math.min(Math.abs(u),m)/m*50;return `<div class="db"><i class="${u>=0?'p':'n'}${Math.abs(u)>m?' ov':''}" style="width:${w}%"></i></div>`}
+
+$('sub').textContent=`${S.asof} の終値で計算・投資判断の目安で、売買の推奨ではありません`;
+
+function show(s){document.querySelectorAll('nav.tabs a').forEach(a=>a.classList.toggle('on',a.dataset.s===s));document.querySelectorAll('.sec').forEach(x=>x.classList.toggle('on',x.id==='s-'+s));
+ if(s==='rank')rank();if(s==='market'&&!$('mk').innerHTML)market();if(s==='guide'&&!$('guide').innerHTML)guide();}
+document.querySelectorAll('nav.tabs a').forEach(a=>a.onclick=e=>{e.preventDefault();show(a.dataset.s);history.replaceState(null,'','#'+a.dataset.s)});
+
+$('q').oninput=e=>{const q=$('q').value.trim().toLowerCase();if(!q){$('sugg').innerHTML='';return}
+ const hit=R.filter(r=>r.c.toLowerCase().startsWith(q)||String(r.n).toLowerCase().includes(q)).slice(0,12);
+ $('sugg').innerHTML=hit.map(r=>`<button data-c="${esc(r.c)}">${esc(r.c)} ${esc(r.n)}</button>`).join('');
+ /* 削除中（Backspace等）は自動で開かない：開くと欄が「コード 銘柄名」に戻り消せなくなるため */
+ };
+// 銘柄を選んだら、その銘柄だけの詳細を別画面（このページの #stock=コード）で開く
+function go(c){if(BY[c])window.open('./valuation.html#stock='+encodeURIComponent(c),'_blank','noopener');}
+$('q').onfocus=()=>$('q').select();
+$('q').onkeydown=e=>{if(e.key==='Enter'){const b=$('sugg').querySelector('button');if(b)go(b.dataset.c)}};
+$('sugg').onclick=e=>{const b=e.target.closest('button');if(b)go(b.dataset.c)};
+
+/* 物差し：株価と理論株価と各手法（対数） */
+function range(r){
+ const vals=USED.map(m=>[m[1],r[m[0]]]).filter(x=>x[1]!=null&&x[1]>0);if(!vals.length||r.f==null)return '';
+ const lg=Math.log,all=vals.map(x=>x[1]).concat([r.px,r.f]);
+ const lo=Math.max(Math.min(...all),r.px/6),hi=Math.min(Math.max(...all),r.px*6),pad=Math.max(.06,(lg(hi)-lg(lo))*.06);
+ const box=document.querySelector('.wrap').clientWidth,W=box>900?Math.min(760,(box-60)*.6):Math.max(280,box-44),P=12,a=lg(lo)-pad,b=lg(hi)+pad;
+ const X=v=>P+(W-2*P)*(Math.min(Math.max(lg(v),a),b)-a)/(b-a),y=46,xp=X(r.px),xf=X(r.f),c=r.f>=r.px?'var(--bull)':'var(--bear)';
+ const at=(x,w)=>Math.min(Math.max(x,w),W-w);
+ let s=`<svg class="rng" viewBox="0 0 ${W} 96" role="img" aria-label="株価 ${yen(r.px)}、理論株価 ${yen(r.f)}、手法の幅"><rect x="${P}" y="${y-2}" width="${W-2*P}" height="4" rx="2" fill="var(--grid)"/>`;
+ s+=`<rect x="${Math.min(xp,xf)}" y="${y-5}" width="${Math.abs(xf-xp)}" height="10" fill="${c}" fill-opacity=".28"/>`;
+ vals.forEach(v=>{s+=`<circle cx="${X(v[1])}" cy="${y}" r="5" fill="var(--surface)" stroke="var(--ink2)" stroke-width="2"><title>${v[0]} ${yen(v[1])}${U}</title></circle>`});
+ s+=`<line x1="${xp}" x2="${xp}" y1="${y-16}" y2="${y+12}" stroke="var(--ink)" stroke-width="3"/><text x="${at(xp,46)}" y="${y-23}" text-anchor="middle" class="lb">株価 ${yen(r.px)}</text>`;
+ s+=`<line x1="${xf}" x2="${xf}" y1="${y-12}" y2="${y+16}" stroke="${c}" stroke-width="3"/><text x="${at(xf,56)}" y="${y+32}" text-anchor="middle" class="lb" style="fill:${c}">理論株価 ${yen(r.f)}</text>`;
+ return s+'</svg><div class="meta">○は手法ごとの値</div>';
+}
+/* ひとことの結論 */
+function verdict(r){
+ const u=up(r,'f'),[jl,jz]=judge(u,r),[a,n]=agree(r);
+ if(u==null)return `<div class="con z-neu"><b class="t">算出なし</b><span>${esc(r.note||'計算に必要なデータがありません')}</span></div>`;
+ const d=Math.abs(u)<1?'株価とほぼ同じ':`株価より ${Math.abs(u).toFixed(0)}% ${u>0?'高い':'低い'}`;
+ return `<div class="con z-${jz}"><b class="t">${jl}</b><span>理論株価は${d}。${n}手法のうち ${a} つが株価より高い値。${r.cv!=null&&r.cv>=50?'手法で見方が大きく分かれています。':''}</span></div>`;
+}
+/* 右の札：ネットで見る理論株価との対応 */
+function netcard(r){
+ if(US)return '';
+ const L=[['h','はっしゃん式','理論株価Web',`https://kabubiz.com/riron/riron_stock.php?c=${encodeURIComponent(r.c)}`],['tk','四季報の式','会社四季報（誌面など）','']];
+ return `<div class="panel netc"><h2>ネットで見る理論株価と比べる</h2>${L.map(x=>{const v=r[x[0]],u=pc(v,r.px);return `<div class="nr"><span><b>${x[1]}</b><small>${x[3]?`<a href="${x[3]}" target="_blank" rel="noopener">${x[2]}で見る</a>`:x[2]+'と同じ計算式'}</small></span><span class="nv">${v==null?'算出なし':yen(v)+`<i>${U}</i>`}</span><span class="nu ${cls(u)}">${u==null?'':sg(u,0)+'%'}</span></div>`}).join('')}
+ <p class="tip">このページの理論株価は複数の手法の中央値なので、1つの式だけで計算するサイトの値とは違います。比べるときはこの欄を見てください。${r.tk!=null?'四季報は独自の業績予想を使うため、差が出ることがあります。':''}</p></div>`;
+}
+/* 需給・心理／市場の期待 */
+function cards(r){
+ const st=(k,v,s)=>`<div><span>${k}</span><b>${v}</b><small>${s}</small></div>`,L=[];
+ if(r.va!=null&&r.f!=null){const u=up(r,'va'),ad=(r.fj||1)*(r.fp||1);
+  L.push(`<div class="panel"><h2>需給・心理を加えると</h2><p class="ld">${ad>1.03?'追い風':ad<.97?'向かい風':'影響は小さめ'}：<b>${yen(r.va)}${U}</b> <span class="${cls(u)}">株価比 ${sg(u)}%</span></p><div class="st3">${st('理論株価',yen(r.f),'出発点')}${st('需給',sg((r.fj-1)*100)+'%',r.js!=null?`スコア ${r.js}（${esc(r.jv||'—')}）`:'データなし')}${st('心理',sg((r.fp-1)*100)+'%',`指数 ${sg(r.psy,0)}`)}</div></div>`)}
+ if(r.ig!=null&&r.gap!=null){const g=r.gap;
+  L.push(`<div class="panel"><h2>株価が織り込む成長</h2><p class="ld">${g>5?'期待が大きい：成長が鈍ると下げやすい':g<-5?'期待が小さい：悲観は織り込み済み':'業績の見通しとおおむね見合う'}</p><div class="st3">${st('織り込み',sg(r.ig)+'%','今の株価に必要な年成長率')}${st('想定',sg(r.g1)+'%','過去の実績と会社予想')}${st('差',sg(g)+'pt','織り込み−想定')}</div></div>`)}
+ else if(r.iroe!=null&&r.ke!=null){const g=r.iroe-r.ke;
+  L.push(`<div class="panel"><h2>株価が織り込む収益力</h2><p class="ld">${g>2?'高い収益性を期待':g<-2?'資本コスト割れを想定':'資本コスト並み'}</p><div class="st3">${st('織り込みROE',sg(r.iroe)+'%','今の株価に必要なROE')}${st('予想ROE',sg(r.roe1)+'%','今期予想')}${st('資本コスト',r.ke+'%','株主が求める利回り')}</div></div>`)}
+ return L.length?`<div class="two vtwo">${L.join('')}</div>`:'';
+}
+function warns(r){
+ const w=[];if(r.note)w.push(esc(r.note));if(r.nm!=null&&r.nm<=(US?2:4))w.push(`使える手法が${r.nm}つだけ`);
+ if(r.adj||r.adju)w.push(`${NM}手法の中央値 ${yen(r.f0)}${U} と、自社の過去PBR（${r.hmed}倍）で見た ${yen(r.anc)}${U} を合わせて ${yen(r.f)}${U} に${r.adju?'引き上げ':'引き下げ'}`);
+ return w.length?`<ul class="wr">${w.map(x=>`<li>${x}</li>`).join('')}</ul>`:'';
+}
+
+/* 各手法の計算（どの値でどう計算したか） */
+function calcs(r){
+ const Y=v=>v==null?'—':yen(v)+U,X=(v,d=1)=>v==null?'—':(+v).toFixed(d),O=v=>v==null?'—':(+v).toLocaleString(undefined,{maximumFractionDigits:1})+OF;
+ const ex=String(r.cex||'').split('・').filter(Boolean),gT=((M.g_term??0.015)*100).toFixed(1),q=v=>`<b>${v}</b>`;
+ const L=[];
+ // 1 PER法
+ L.push(['per','PER法',r.per,`${q(Y(r.epsv))} × ${q(X(r.pm)+'倍')}`,[
+  `予想EPS ${Y(r.epsv)}：${esc(r.epss||'—')}`,
+  `適正PER ${X(r.pm)}倍：${esc(r.pbs||'—')}${r.pbs==='自社の過去PER'?`（過去3期の「期中の平均株価÷EPS」を新しい期から3:2:1で加重平均${US?'し、アナリスト予想と同じ「一時費用を除く」基準に換算':''}）`:`（業種「${esc(r.s)}」の予想PERの中央値。自社の過去PERが2期分そろわないため）`}`,
+  r.per==null&&!(r.epsv>0)?'予想EPSが赤字のため算出しない':'' ]]);
+ // 2 PBR法
+ L.push(['pbr','PBR法',r.pbr,`${q(Y(r.fbps))} × ${q(X(r.pbm,2)+'倍')}`,[
+  `BPS ${Y(r.fbps)}：直近決算の実績（1株当たり純資産）`,
+  r.pbb==='適正PER×ROE'?`適正PBR ${X(r.pbm,2)}倍 ＝ 適正PER ${X(r.pm2??r.pm)}倍 × ROE ${X(r.proe)}%（PBR＝PER×ROE。ROEは直近の実績、跳ね上がりは3期平均と半々・上限60%）`:
+   r.pbb==='自社の過去PBR'?`適正PBR ${X(r.pbm,2)}倍：自社の過去3期のPBR（期中の平均株価÷期末BPS）の加重平均（ROEがマイナス等で適正PER×ROEが使えないため）`:
+   `適正PBR ${X(r.pbm,2)}倍：理論PBR＝(ROE−${gT}%)÷(株主資本コスト ${r.ke}%−${gT}%)`]]);
+ // 3 DCF
+ L.push(['dcf','DCF法',r.dcf,r.cev!=null?`(${q(O(r.cev))} − 純有利子負債 ${q(O(r.cnd))}) ÷ ${q(X(r.csh,1)+'百万株')}`:'',[
+  r.fin?'金融（銀行・保険・証券など）のため対象外':'',
+  r.cfcf!=null?`起点のFCF ${O(r.cfcf)}：${esc(r.cfs||'')}`:(!r.fin?'FCF・営業利益とも赤字のため算出しない':''),
+  r.cfcf!=null?`成長率：1〜5年目 ${X(r.g1)}%（売上の過去CAGRと会社予想の平均）→ 6〜10年目で ${gT}% へ減速 → 11年目以降 ${gT}%（永久成長）`:'',
+  r.cfcf!=null?`割引率 WACC ${r.wacc??'—'}%（株主資本コスト ${r.ke}% と負債コストを時価総額・有利子負債で加重）→ 事業価値 ${O(r.cev)}`:'',
+  r.cev!=null?`株主価値 ＝ 事業価値 ${O(r.cev)} − 純有利子負債 ${O(r.cnd)}${r.cnd<0?'（ネットキャッシュなので足し算）':''} ＝ ${O(r.cev-r.cnd)}、これを株数 ${X(r.csh,1)}百万株で割る`:'' ]]);
+ // 4 DDM
+ L.push(['ddm','DDM',r.ddm,r.cd0!=null?`配当 ${q(Y(r.cd0))} を ${q(X(r.gd)+'%')} で成長 → ${q(r.ke+'%')} で割引`:'',[
+  r.cd0!=null?`1株配当 ${Y(r.cd0)}（会社予想。無ければ実績）・配当性向 ${X(r.cpo)}%`:'無配のため算出しない',
+  r.cd0!=null&&r.cpo!=null&&r.cpo<(M.ddm_min_payout??0.25)*100?`配当性向が${((M.ddm_min_payout??0.25)*100).toFixed(0)}%未満のため使わない（配当で価値を表さない成長企業は極端に低く出る）`:'',
+  r.cd0!=null?`配当成長率 ${X(r.gd)}%（配当CAGRと「ROE×内部留保率」の小さい方、0〜${((M.gd_hi??0.08)*100).toFixed(0)}%）を1〜5年目、6〜10年目で ${gT}% へ減速、以降 ${gT}%`:'',
+  r.cd0!=null?`割引率は株主資本コスト ${r.ke}%（無リスク金利＋修正ベータ×リスクプレミアム＋小型株の上乗せ）`:'' ]]);
+ // 6 はっしゃん式
+ L.push(['h','はっしゃん式',r.h,r.ha!=null?`(資産価値 ${q(Y(r.ha))} ＋ 事業価値 ${q(Y(r.hb))}) × ${q(X(r.hr*100,0)+'%')}`:'',[
+  `資産価値 ${Y(r.ha)} ＝ 1株純資産 ${Y(r.hbps??r.fbps)}${r.hbe?`（${esc(String(r.hbe).slice(0,7))}末）`:''} × 割引評価率 ${r.crt!=null?(r.crt*100).toFixed(0)+'%':'—'}（自己資本比率 ${X(r.cer)}% に応じた率）`,
+  `事業価値 ${Y(r.hb)} ＝ EPS ${X(r.che)}${U} × ROA ${X(r.chr,1)}% × 150 × 財務レバレッジ補正 ${X(r.clv,2)}`,
+  `　EPS ＝ 利益 ${O(r.ckj)}${r.hks?`：${esc(r.hks)}`:''} × 0.7 ÷ 株数（BPSの60%が上限）、ROA ＝ EPS ÷ (BPS÷自己資本比率)（上限30%）、補正 ＝ 1÷(自己資本比率＋0.33)`,
+  `市場リスク評価率 ${r.hr!=null?(r.hr*100).toFixed(0)+'%':'—'}${r.hr<1?'（実際のPBRが0.5倍未満のため割引）':'（PBR0.5倍以上なので割引なし）'}`,
+  r.hcap!=null?`参考：上限株価 ${Y(r.hcap)} ＝ 資産価値 ＋ 事業価値×2`:'' ]]);
+ // 7 RIM
+ L.push(['rim','RIM',r.rim,r.rim!=null?`BPS ${q(Y(r.fbps))} ＋ 残余利益 ${q((r.rpv>0?'+':'')+yen(r.rpv)+U)} ＋ 継続価値 ${q((r.rtv>0?'+':'')+yen(r.rtv)+U)}`:'',[
+  `ROEの見通し：1〜2年目 ${X(r.roe1)}%（予想EPS÷BPS）→ 3〜10年目で ${X(r.ctg)}% へ${US?`（業種ROE ${X(r.sroe)}% ＋ 上回る分の${((M.rim_moat??0.5)*100).toFixed(0)}%は残す）`:'（自社の過去の平均ROE。無ければ業種ROEから計算）'}`,
+  `毎年の残余利益 ＝ (ROE − 株主資本コスト ${r.ke}%) × 期首BPS。BPSは「BPS＋EPS−配当」で積み上げ、10年分を ${r.ke}% で割引 → ${(r.rpv>0?'+':'')+Y(r.rpv)}`,
+  `11年目以降は残余利益が毎年 ${((M.rim_omega??0.6)*100).toFixed(0)}% ずつ残るとして継続価値 → ${(r.rtv>0?'+':'')+Y(r.rtv)}` ]]);
+ // 8 東洋経済式（会社四季報）
+ L.push(['tk','四季報の式',r.tk,r.tpv!=null?`BPS ${q(Y(r.tbps??r.fbps))} ＋ 超過利益の現在価値 ${q((r.tpv>0?'+':'')+yen(r.tpv)+U)}${r.tcap?' → 株価の'+M.toyo_cap+'倍で頭打ち':''}`:'',[
+  r.tpv!=null?`株主資本コスト ${r.tke}% ＝ ${US?'米':''}10年国債 ${(M.rf*100).toFixed(2)}% ＋ 修正β ${X(r.tb,2)} × リスクプレミアム ${((M.toyo_mrp??M.mrp)*100).toFixed(1)}%（四季報の一覧に合わせた値。小型株の上乗せなし）`:'BPSがマイナス（債務超過）または予想EPSが無いため算出しない',
+  r.tpv!=null?`直近期BPS ${Y(r.tbps??r.fbps)}：${esc(r.tbs||'')}${r.tbps!=null&&r.fbps!=null&&Math.abs(r.tbps/r.fbps-1)>0.02?`（Yahooの値 ${Y(r.fbps)} とは違う）`:''}`:'',
+  r.tpv!=null?`1期目の超過利益 ${X(r.tr1,1)}${U} ＝ 今期予想EPS ${Y(r.epsv)} − 直近期BPS ${Y(r.tbps??r.fbps)} × ${r.tke}%`:'',
+  r.tpv!=null?`2期目の超過利益 ${X(r.tr2,1)}${U} ＝ 来期EPS ${Y(r.te2)}（${esc(r.te2s||'')}）− 今期予想BPS ${Y(r.tb1)} × ${r.tke}%　※今期予想BPS＝BPS＋今期EPS−配当 ${Y(r.tdv)}`:'',
+  r.tpv!=null?`3〜${r.tn}期目：ROE ${X(r.troe)}% が続くとして EPS＝ROE×期首BPS（BPSは配当を引いて積み上げ）→ 超過利益 ${[r.tr3,r.tr4,r.tr5,r.tr6,r.tr7,r.tr8,r.tr9,r.tr10].slice(0,(r.tn||3)-2).filter(v=>v!=null).map(v=>X(v,1)+U).join('・')}（現在価値 ${(r.tpv3>0?'+':'')+Y(r.tpv3)}）`:'',
+  r.tpv!=null?`n＝${r.tn}期の超過利益を ${r.tke}% で割り引いた合計 ＝ ${(r.tpv>0?'+':'')+Y(r.tpv)}`:'',
+  r.tcap?`計算値 ${Y(r.traw)} が株価の${M.toyo_cap??3}倍を超えるため、東洋経済と同じく株価×${M.toyo_cap??3}＝${Y(r.tk)} に制限`:'' ]]);
+ const by={};L.forEach(x=>by[x[0]]=x);const us=ALLM.map(m=>pc(r[m[0]],r.px)).filter(v=>v!=null).map(Math.abs),mx=Math.min(200,Math.max(30,...us));
+ const row=m=>{const [k,,v,f,det]=by[m[0]],u=pc(v,r.px),isx=ex.includes(k==='tk'?'東洋経済式':m[1]);
+  const none=isx?'除外':(k==='ddm'&&r.cd0!=null&&r.cpo!=null&&r.cpo<(M.ddm_min_payout??0.25)*100)?'使わない':'算出なし';
+  return `<details class="ml"><summary><span class="mn"><b>${m[1]}</b><small>${m[2]}</small></span><span class="mv2">${v!=null?yen(v)+`<i>${U}</i>`:`<em>${none}</em>`}</span><span class="mb">${v!=null?dbar(u,mx):''}</span><span class="mu ${cls(u)}">${u!=null?sg(u,0)+'%':''}</span></summary>
+  <div class="mx">${v!=null&&f?`<p class="mf">${f}</p>`:''}<ul>${det.filter(Boolean).map(x=>`<li>${x}</li>`).join('')}${isx?'<li class="warn">計算はできたが、株価の15倍超または0以下のため異常値として除外</li>':''}</ul></div></details>`};
+ const vs=USED.map(m=>r[m[0]]).filter(x=>x!=null).sort((a,b)=>a-b),md=r.f0??r.f,mu=pc(md,r.px);
+ return `<div class="panel"><div class="gh"><h2>手法ごとの理論株価</h2><span class="meta r">行を押すと計算の中身</span></div>
+ <div class="mh"><span></span><span>理論株価</span><span class="ax"><i>割高</i><i>株価</i><i>割安</i></span><span>差</span></div>
+ ${GRP.map(g=>`<h3 class="mg">${g[1]}</h3>${ALLM.filter(m=>m[3]===g[0]).map(row).join('')}`).join('')}
+ <div class="ml tot"><div class="sm"><span class="mn"><b>${vs.length}手法の中央値</b><small>${vs.length%2?'真ん中の値':'真ん中2つの平均'}</small></span><span class="mv2">${yen(md)}<i>${U}</i></span><span class="mb">${dbar(mu,mx)}</span><span class="mu ${cls(mu)}">${mu!=null?sg(mu,0)+'%':''}</span></div></div></div>`;
+}
+
+/* はっしゃん式の指標（理論株価Webの項目に準拠） */
+function hpanel2(r){
+ if(r.h==null)return '';
+ const P=(v,d=1)=>v==null?'—':sg(v,d)+'%',N=v=>v==null?'—':v,K=(f,l)=>`<span class="k4 ${f?'on':''}">${f?'⭕️':'—'} ${l}</span>`;
+ const g=(t,items)=>`<h3>${t}</h3>${kv(items)}`;
+ return `<details class="panel"><summary>はっしゃん式の指標（理論株価Webの項目） <span class="meta">コア4条件 ${r.k??'—'}/4・${esc(r.hcls||'')}</span></summary>
+ <div class="k4s">${K(r.k1,'正相関度')}${K(r.k2,'割安修正')}${K(r.k3,'持続成長')}${K(r.k4,'配当成長')}</div>
+ ${g('最新の理論株価',[['理論株価',yen(r.h)+U],['資産価値',yen(r.ha)+U],['事業価値',yen(r.hb)+U],['事業比率',r.hbr!=null?r.hbr+'%':'—'],['上限株価',yen(r.hcap)+U],['割安･収益性',esc(r.hcls||'—')]])}
+ ${g('割安度・相関度',[['最新α値',P(r.hal)],['平均α値',P(r.hav)],['全相関度',r.hca!=null?r.hca+'%':'—'],['1年相関度',r.hc1!=null?r.hc1+'%':'—']])}
+ ${g('長期株価トレンド',[['10年来株価',P(r.hp10,0)],['株価高値比',P(r.hphi)],['株価高値後',N(r.hphm)+'か月']])}
+ ${g('長期業績トレンド（取れる期間：'+esc(r.htp||'—')+'）',[['理論の伸び',P(r.ht10)],['理論増減数',r.htud!=null?sg(r.htud,0)+`（${r.htn}回中）`:'—'],['理論高値比',P(r.hthi)],['理論高値後',N(r.hthm)+'か月']])}
+ ${g('株主還元トレンド',[['配当利回り',r.hdy!=null?r.hdy+'%':'—'],['配当増減数',r.hdud!=null?sg(r.hdud,0)+`（${r.hdn}回中）`:'—'],['配当高値比',P(r.hdhi)]])}
+ ${g('直近トレンド（2か月）',[['直近株価',P(r.hrp)],['直近理論',P(r.hrt)],['直近出来高',P(r.hrv)]])}
+ ${g('出来高・その他',[['出来高過熱',esc(r.hvh||'—')+(r.hto!=null?`（月間回転率 ${r.hto}%）`:'')],['イナゴ指数',P(r.hin)+(r.hij?`（${esc(r.hij)}）`:'')],['流動性',r.hliq!=null?Math.round(r.hliq).toLocaleString()+(US?'万ドル':'万円'):'—'],['時価総額',r.cap!=null?Math.round(r.cap).toLocaleString()+OF:'—'],['決算期',esc(r.hfy||'—')],['上場年数',esc(r.hly||'—')]])}
+ <p class="tip">理論株価Webの定義に準拠。ただし決算が最大4期分のため、「10年来理論」「理論増減数」「相関度」「配当増減数」は取れる期間で計算し、持続成長・配当成長の「+8以上（10年）」は「遷移回数×8/9以上」に読み替え。過去の理論株価は各期の税引前利益（実績）で計算。10年スコア・配当格付・投資難易度・株主優待・直近先行は出していません。割安･収益性・出来高過熱・流動性は当方の目安です。</p></details>`;
+}
+
+function kv(list){return `<div class="kv">${list.map(x=>`<div><span>${x[0]}</span><b>${x[1]}</b></div>`).join('')}</div>`}
+function detail(c){
+ const r=BY[c];if(!r)return;$('q').value=r.c+' '+r.n;$('sugg').innerHTML='';history.replaceState(null,'','#stock='+r.c);
+ const u=up(r,'f');
+ let h=`<div class="sh"><span class="nm">${esc(r.n)}</span><span class="meta">${esc(r.c)}・${esc(r.m)}・${esc(r.s)}・時価総額 ${r.cap==null?'—':r.cap>=10000?(r.cap/10000).toFixed(r.cap>=100000?1:2)+(US?'兆ドル':'兆円'):Math.round(r.cap).toLocaleString()+OF}</span><span class="lk"><a href="./one/${esc(r.c)}.html">分析</a><a href="./${esc(r.c)}.html">チャート</a></span></div>
+ ${verdict(r)}
+ <div class="vtop${US?' one':''}"><div class="panel"><div class="tri"><div><span>株価</span><b>${yen(r.px)}<i>${U}</i></b></div><div class="mn3"><span>理論株価（${r.adj||r.adju?'過去PBRで補正':r.nm+'手法の中央値'}）</span><b>${yen(r.f)}<i>${U}</i></b></div><div><span>差</span><b class="${cls(u)}">${u==null?'—':sg(u)+'<i>%</i>'}</b></div></div>
+ ${range(r)}${warns(r)}</div>${netcard(r)}</div>
+ ${calcs(r)}
+ ${cards(r)}
+ ${US?'':hpanel2(r)}
+ <details class="panel"><summary>計算の前提と内訳</summary>
+ <h3>共通の前提</h3>${kv([['予想EPS',`${yen(r.epsv)}${U}（${esc(r.epss??'—')}）`],['PER法の適正PER',`${r.pm??'—'}倍（${esc(r.pbs??'—')}）`],['BPS（実績）',`${yen(r.fbps)}${U}`],['PBR法の適正PBR',`${r.pbm??'—'}倍（${esc(r.pbb??'—')}${r.pbb==='適正PER×ROE'?`：${r.pm2??r.pm}倍×${r.proe}%`:''}）`],['株主資本コスト',(r.ke??'—')+'%'],['WACC',(r.wacc??'—')+'%'],['想定成長率',sg(r.g1)+'%'],['織り込み成長率',sg(r.ig)+'%'],['予想PER／業種',`${r.fper??'—'}倍／${r.sper??'—'}倍`],['業種PER帯',`${yen(r.lo)}〜${yen(r.hi)}${U}`],['理論PBR',(r.jpbr??'—')+'倍'],['業種PBR',(r.spbr??'—')+'倍'],['業種EV/EBITDA',(r.seve??'—')+'倍'],['配当成長率',(r.gd??'—')+'%'],['過去3期のPBR',r.hpbr?r.hpbr.replace(/・/g,' / ')+'倍':'—'],['利益の現金化率',r.ccr!=null?r.ccr+'%':'—']])}
+ <h3>7手法の統計</h3>${kv([['中央値',yen((r.adj||r.adju)?r.f0:r.f)+U],['自社PBR基準',r.anc!=null?`${yen(r.anc)}${U}（過去PBR中央値 ${r.hmed}倍）`:'—'],['自社PBRで補正した理論株価',(r.adj||r.adju)?yen(r.f)+U:'（補正なし）'],['平均値',yen(r.mean)+U],['最頻値',`${yen(r.mode)}${U}（${r.mode_n??0}手法）`],['標準偏差',yen(r.sd)+U],['変動係数',(r.cv??'—')+'%'],['手法数',r.nm]])}
+ <h3>需給・心理</h3>${kv([['需給スコア',`${r.js??'—'}（${esc(r.jv??'—')}）`],['需給係数','×'+(r.fj??1).toFixed(3)],['心理指数',sg(r.psy,0)],['心理係数','×'+(r.fp??1).toFixed(3)]])}
+ <h3>はっしゃん式</h3>${kv([['資産価値',yen(r.ha)+U],['事業価値',yen(r.hb)+U],['市場リスク評価率',r.hr!=null?(r.hr*100).toFixed(0)+'%':'—'],['上限株価',yen(r.hcap)+U]])}
+ <h3>四季報の式</h3>${kv([['直近期BPS',yen(r.tbps??r.fbps)+U+'（'+esc(r.tbs||'')+'）'],['超過利益の現在価値',r.tpv!=null?sg(r.tpv,0)+U+'（'+r.tn+'期）':'—'],['株主資本コスト',r.tke!=null?r.tke+'%（修正β '+r.tb+'）':'—'],['来期予想EPS',r.te2!=null?yen(r.te2)+U+'（'+esc(r.te2s||'')+'）':'—'],['上限',M.toyo_cap?(r.tcap?'株価の'+M.toyo_cap+'倍で頭打ち（計算値 '+yen(r.traw)+U+'）':'株価の'+M.toyo_cap+'倍（該当なし）'):'なし']])}
+ <h3>RIM</h3>${kv([['BPS',r.rim!=null?yen(r.rim-(r.rpv||0)-(r.rtv||0))+U:'—'],['10年分の残余利益',r.rpv!=null?sg(r.rpv,0)+U:'—'],['継続価値',r.rtv!=null?sg(r.rtv,0)+U:'—'],['予想ROE→業種ROE',`${sg(r.roe1)}% → ${sg(r.sroe)}%`],['織り込みROE',sg(r.iroe)+'%']])}
+ </details>`;
+ $('detail').innerHTML=h;show('stock');
+}
+
+let LK='f',LIM=100;
+$('lens').innerHTML=LENS.map(l=>`<button data-k="${l[0]}" class="${l[0]===LK?'on':''}">${l[1]}</button>`).join('');
+$('lens').onclick=e=>{const b=e.target.closest('button');if(!b)return;LK=b.dataset.k;$('lens').querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b));LIM=100;rank()};
+$('mkt').innerHTML='<option>全て</option>'+MKTS.map(x=>`<option>${x}</option>`).join('');
+$('secf').innerHTML='<option>全て</option>'+[...new Set(OK.map(r=>r.s).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'ja')).map(x=>`<option>${esc(x)}</option>`).join('');
+$('cap').innerHTML=CAPS.map(x=>`<option value="${x[0]}"${x[0]===(US?20:300)?' selected':''}>${x[1]}</option>`).join('');
+if(US)$('ord').querySelector('[value=k4]').remove();
+['mkt','secf','cap','ord','relh'].forEach(id=>$(id).onchange=()=>{LIM=100;rank()});
+$('rmore').onclick=()=>{LIM+=100;rank()};
+function rank(){
+ const MK=$('mkt').value,SF=$('secf').value,o=$('ord').value,cap=+$('cap').value,rh=$('relh').checked,ho=US?'中':'高';
+ const rel=r=>(US?['高','中']:['高']).includes(r.rel)&&!String(r.note||'').includes('単位ずれ');
+ const A=OK.filter(r=>r[LK]!=null&&(o!=='cv'||r.cv!=null)&&(MK==='全て'||r.m===MK)&&(SF==='全て'||r.s===SF)&&(r.cap||0)>=cap&&(!rh||rel(r)));
+ // 概要：割安・適正・割高の数（いまの絞り込みで）
+ const c=[0,0,0];A.forEach(r=>{const u=up(r,LK);c[u>=20?0:u<=-20?2:1]++});const n=A.length||1,md=med(A.map(r=>up(r,LK)));
+ $('vsum').innerHTML=`<div class="vs1"><span>いま表示している ${A.length.toLocaleString()} 銘柄の真ん中</span><b class="${cls(md)}">${sg(md)}<i>%</i></b></div><div class="vs2"><div class="vb">${[['割安',c[0],'p'],['適正',c[1],'z'],['割高',c[2],'n']].map(x=>`<i class="${x[2]}" style="flex:${Math.max(x[1]/n,.001)}"></i>`).join('')}</div><div class="vl"><span class="pos">割安 <b>${c[0].toLocaleString()}</b><small>+20%以上</small></span><span>適正 <b>${c[1].toLocaleString()}</b><small>±20%</small></span><span class="neg">割高 <b>${c[2].toLocaleString()}</b><small>−20%以下</small></span></div></div>`;
+ if(o==='k4')A.sort((x,y)=>((y.k??-1)-(x.k??-1))||(up(y,LK)-up(x,LK)));
+ else if(o==='cap')A.sort((x,y)=>(y.cap||0)-(x.cap||0));
+ else if(o==='cv')A.sort((x,y)=>(x.cv??1e9)-(y.cv??1e9));
+ else if(o==='ag')A.sort((x,y)=>{const a=agree(x),b=agree(y);return (b[0]/b[1]-a[0]/a[1])||(up(y,LK)-up(x,LK))});
+ else A.sort((x,y)=>o==='up'?up(y,LK)-up(x,LK):up(x,LK)-up(y,LK));
+ $('rcount').textContent=`${A.length.toLocaleString()} 銘柄`;
+ const bm=Math.min(300,Math.max(30,...A.slice(0,LIM).map(r=>Math.abs(up(r,LK)))));
+ const oth=(US?[['per','PER法'],['dcf','DCF法']]:[['f','総合'],['h','はっしゃん式'],['tk','四季報の式']]).filter(x=>x[0]!==LK).slice(0,2);
+ $('rktb').innerHTML=`<thead><tr><th class="nm">銘柄</th><th class="n">株価</th><th class="n">理論株価</th><th class="n uu">差</th><th class="bc"></th>${oth.map(x=>`<th class="n ot">${x[1]}</th>`).join('')}<th class="n ag">一致</th></tr></thead><tbody>`+
+ A.slice(0,LIM).map(r=>{const u=up(r,LK),g=agree(r);return `<tr class="rw" data-c="${esc(r.c)}"><td class="nm"><b>${esc(r.n)}</b><small>${esc(r.c)}・${esc(r.s)}</small></td><td class="n">${yen(r.px)}</td><td class="n tv">${yen(r[LK])}</td><td class="n uu ${cls(u)}"><b>${sg(u,0)}%</b></td><td class="bc">${dbar(u,bm)}</td>${oth.map(x=>{const v=up(r,x[0]);return `<td class="n ot">${yen(r[x[0]])}<small class="${cls(v)}">${v==null?'':sg(v,0)+'%'}</small></td>`}).join('')}<td class="n ag"><b>${g[0]}</b>/${g[1]}</td></tr>`}).join('')+'</tbody>';
+ $('rmore').hidden=A.length<=LIM;
+ const h=document.querySelector('nav.tabs');if(h)document.documentElement.style.setProperty('--tabh',h.offsetHeight+'px');
+}
+document.addEventListener('click',e=>{const tr=e.target.closest('tr.rw');if(tr&&tr.dataset.c)go(tr.dataset.c)});
+
+/* 市場・業種 */
+function hbars(rows,opt){ // rows: [label, value, sub]
+ const W=W0(),LW=opt.lw||(W<480?126:150),VW=56,rh=opt.rh||22,mx=Math.max(5,...rows.map(x=>Math.abs(x[1]??0))),cx=LW+(W-LW-VW)/2,half=(W-LW-VW)/2-4;
+ let s='',y=4;
+ rows.forEach(x=>{const v=x[1],cy=y+rh/2;s+=`<text x="${LW-6}" y="${cy+4}" text-anchor="end" class="ml">${esc(x[0])}</text>`;
+  if(v!=null){const w=Math.abs(v)/mx*half;s+=`<rect x="${v>=0?cx:cx-w}" y="${cy-6}" width="${Math.max(1.5,w)}" height="12" rx="2" fill="${v>=0?'var(--bull)':'var(--bear)'}" fill-opacity=".85"><title>${esc(x[0])}: ${sg(v)}%${x[2]?'（'+x[2]+'）':''}</title></rect>`;
+   if(x[3]!=null)s+=`<circle cx="${cx+Math.max(-1,Math.min(1,x[3]/mx))*half}" cy="${cy}" r="3.5" fill="var(--surface)" stroke="var(--s2)" stroke-width="2"><title>需給・心理込み ${sg(x[3])}%</title></circle>`;
+   s+=`<text x="${W-2}" y="${cy+4}" text-anchor="end" class="mv"><tspan class="${v>=0?'tp':'tn'}">${sg(v)}%</tspan></text>`}
+  y+=rh});
+ return `<svg class="mc" viewBox="0 0 ${W} ${y+6}" role="img" aria-label="${opt.label}"><line x1="${cx}" x2="${cx}" y1="0" y2="${y+4}" stroke="var(--ink2)"/>`+s+'</svg>';
+}
+function hist(){
+ const B=[-1e9,-60,-40,-20,0,20,40,60,1e9],lab=['〜−60','−60〜','−40〜','−20〜','0〜','+20〜','+40〜','+60〜'];
+ const c=new Array(8).fill(0);OK.forEach(r=>{const v=up(r,'f');if(v==null)return;for(let i=0;i<8;i++)if(v>=B[i]&&v<B[i+1]){c[i]++;break}});
+ const W=W0(),H=140,pb=20,mx=Math.max(...c),gw=W/8;
+ let s=`<svg class="hist" viewBox="0 0 ${W} ${H}" role="img" aria-label="乖離率の分布">`;
+ c.forEach((v,i)=>{const h=(H-pb-16)*v/mx,x=i*gw+4;s+=`<rect x="${x}" y="${H-pb-h}" width="${gw-8}" height="${h}" rx="3" fill="${i>=4?'var(--bull)':'var(--bear)'}" fill-opacity="${i===3||i===4?.45:.85}"><title>${lab[i]}%: ${v}銘柄</title></rect><text x="${x+(gw-8)/2}" y="${H-pb-h-4}" text-anchor="middle">${v}</text><text x="${x+(gw-8)/2}" y="${H-5}" text-anchor="middle">${lab[i]}%</text>`});
+ return s+'</svg>';
+}
+let SK='f',SD=-1;
+function market(){
+ const L=S.lens,K=[['ファンダ','7手法の中央値'],['平均値','7手法の平均値'],['最頻値','7手法の最頻値'],['需給・心理込み','需給・心理込み'],['はっしゃん式','はっしゃん式'],['RIM','RIM'],['東洋経済式','四季報の式']].filter(k=>!US||!['はっしゃん式','RIM','東洋経済式'].includes(k[0]));
+ const g={};OK.forEach(r=>(g[r.s]=g[r.s]||[]).push(r));
+ const sec=Object.entries(g).map(([s,a])=>({s,n:a.length,f:med(a.map(r=>up(r,'f'))),va:med(a.map(r=>up(r,'va'))),h:med(a.map(r=>up(r,'h'))),rim:med(a.map(r=>up(r,'rim'))),tk:med(a.map(r=>up(r,'tk'))),fper:med(a.map(r=>r.fper))}));
+ const sorted=sec.filter(x=>x.s&&x.s!=='未分類').sort((x,y)=>(y.f??-1e9)-(x.f??-1e9));
+ let h=`<div class="panel"><h2>見方ごとの市場全体（乖離の中央値）</h2>${hbars(K.filter(k=>L[k[0]]).map(k=>[k[1],L[k[0]].中央値]),{label:'見方ごとの乖離の中央値',rh:30})}
+ <div class="kpis kc">${K.filter(k=>L[k[0]]).map(k=>`<div><div class="k">${k[1]}</div><div class="s"><span class="pos">割安 ${L[k[0]].割安20.toLocaleString()}</span>・<span class="neg">割高 ${L[k[0]].割高20.toLocaleString()}</span></div></div>`).join('')}</div>
+ <p class="tip">割安・割高は乖離±20%以上の銘柄数。はっしゃん式は金利を使わないため高めに、DCF・DDM・RIMなどは金利（${(S.rf*100).toFixed(2)}%）の分だけ低めに出ます。</p></div>
+ <div class="panel"><h2>7手法の中央値の乖離率の分布（銘柄数）</h2>${hist()}<p class="tip">赤が理論株価＞株価（割安側）、緑が割高側。</p></div>
+ <div class="panel"><h2>業種別の乖離（中央値）</h2>${hbars(sorted.map(x=>[x.s,x.f,x.n+'銘柄',x.va]),{label:'業種別の乖離',rh:21})}
+ <p class="tip">棒＝7手法の中央値、<span style="color:var(--s2)">○</span>＝需給・心理込み。</p>
+ <details><summary>表で見る（はっしゃん式・RIM・予想PERも）</summary><div class="scroll"><table class="tbl nw" id="sect"></table></div></details></div>`;
+ const base=OK.filter(r=>(US?['高','中']:['高']).includes(r.rel)&&(r.cap||0)>=(US?20:300));
+ const f2a=base.filter(r=>up(r,'f')>0&&up(r,'va')<=0),a2f=base.filter(r=>up(r,'f')<=0&&up(r,'va')>0);
+ const gp=base.filter(r=>r.gap!=null).sort((x,y)=>y.gap-x.gap);
+ const P=v=>sg(v)+'%';
+ const C1=[['7手法',r=>up(r,'f'),1,P],['込み',r=>up(r,'va'),1,P],['需給',r=>r.js??'—'],['心理',r=>sg(r.psy,0)]];
+ const C2=[['織り込み',r=>r.ig,0,P],['想定',r=>r.g1,0,P],['差',r=>r.gap,0,v=>sg(v)+'pt']];
+ h+=`<details class="panel"><summary>需給・心理で割安⇄割高が入れ替わる銘柄（${f2a.length+a2f.length}）</summary><div class="two"><div><h3>割安→割高（${f2a.length}）</h3>${mini(f2a.slice(0,40),C1)}</div><div><h3>割高→割安（${a2f.length}）</h3>${mini(a2f.slice(0,40),C1)}</div></div></details>
+ <details class="panel"><summary>市場の期待が大きい・小さい銘柄</summary><p class="tip">織り込み成長率（今の株価をDCFで説明するのに必要な成長率）と想定成長率の差。</p><div class="two"><div><h3>期待が大きい</h3>${mini(gp.slice(0,25),C2)}</div><div><h3>期待が小さい</h3>${mini(gp.slice(-25).reverse(),C2)}</div></div></details>
+ <p class="tip">一覧は時価総額${US?'20億ドル':'300億円'}以上・信頼度「高」${US?'「中」':''}の${base.length.toLocaleString()}銘柄が対象。</p>`;
+ $('mk').innerHTML=h;SEC=sec;sector();
+}
+let SEC=[];
+function mini(list,cols){return `<div class="scroll"><table class="tbl"><thead><tr><th>銘柄</th>${cols.map(c=>`<th class="num">${c[0]}</th>`).join('')}</tr></thead><tbody>${list.map(r=>`<tr class="rw" data-c="${esc(r.c)}"><td><b>${esc(r.n)}</b> <span class="meta">${esc(r.c)}</span></td>${cols.map(c=>{const v=c[1](r);return `<td class="num ${c[2]?cls(v):''}">${c[3]?c[3](v):v}</td>`}).join('')}</tr>`).join('')}</tbody></table></div>`}
+function sector(){
+ const rows=[...SEC];rows.sort((x,y)=>SK==='s'?SD*String(x.s).localeCompare(y.s):SD*((x[SK]??-1e9)-(y[SK]??-1e9)));
+ const H=[['s','業種'],['n','銘柄数'],['f','7手法'],['va','込み'],['h','はっしゃん式'],['rim','RIM'],['tk','四季報の式'],['fper','予想PER']];
+ $('sect').innerHTML=`<thead><tr>${H.map(h=>`<th class="${h[0]==='s'?'':'num'}" data-k="${h[0]}" style="cursor:pointer">${h[1]}${SK===h[0]?(SD<0?' ▼':' ▲'):''}</th>`).join('')}</tr></thead><tbody>`+
+ rows.map(r=>`<tr><td>${esc(r.s)}</td><td class="num">${r.n}</td>${['f','va','h','rim','tk'].map(k=>`<td class="num ${cls(r[k])}">${sg(r[k])}%</td>`).join('')}<td class="num">${r.fper!=null?r.fper.toFixed(1):'—'}</td></tr>`).join('')+'</tbody>';
+ $('sect').querySelectorAll('th').forEach(th=>th.onclick=()=>{const k=th.dataset.k;SD=(SK===k)?-SD:-1;SK=k;sector()});
+}
+let RT;window.addEventListener('resize',()=>{clearTimeout(RT);RT=setTimeout(()=>{const m=/stock=(\w+)/.exec(location.hash);if($('s-stock').classList.contains('on')&&m)detail(m[1]);if($('mk').innerHTML){$('mk').innerHTML='';if($('s-market').classList.contains('on'))market()}},250)});
+function guide(){
+ const p=v=>(v*100).toFixed(1)+'%';
+ $('guide').innerHTML=`${US?'':`<h2>ネットの理論株価との違い</h2><ul><li>このページの「理論株価」は<b>7つの計算式の中央値</b>です。ネットの理論株価は1つの式だけで計算していることが多いので、そのまま比べると差が出ます</li><li><b>はっしゃん式</b>は理論株価Web（kabubiz.com）と、<b>四季報の式</b>は会社四季報と同じ計算式です。比べるときは銘柄の画面の右上の欄を見てください</li><li>株予報Proなどの「理論株価（PBR基準・PER基準）」は、過去の倍率の平均から出す別の考え方で、PER法・PBR法に近いものです</li></ul>`}<h2>まず見るところ</h2><ol><li><b>判定</b>：理論株価（7手法の中央値）が株価より20%以上高ければ「割安」、20%以上低ければ「割高」、その間は「適正圏」</li><li><b>一致</b>：7手法のうち何手法が株価より上か。多いほど、どの考え方でも割安＝結論が頑健</li><li><b>需給・心理</b>：短期の追い風・向かい風。<b>市場の期待</b>：株価がどれだけの成長を前提にしているか</li><li><b>注意</b>が出ている銘柄は、データや手法の当てはまりに問題がある可能性。次の3つは判定を「要確認」にし、信頼度を「低」に下げます：①市場が3期以上PBR0.5倍未満で評価（海外・持分法・親子上場など、構造的な割引の可能性）②利益が現金になっていない（3期の営業CF÷純利益が30%未満、金融を除く）③理論株価が株価の3倍超 ④株価が理論株価の3倍超（手法の想定を超える高い成長期待）。<br>これらの銘柄は、市場が実際につけてきた評価も取り入れるため、<b>自社の過去3期の期末PBRの中央値×今のBPS</b>（自社PBR基準）と7手法の中央値を ${Math.round((M.anchor_w??0.5)*100)}:${Math.round((1-(M.anchor_w??0.5))*100)} で合わせた値に理論株価を引き下げます（①〜③は引き下げる方向だけ、④は引き上げる方向だけに使います。重みは valuation.py の <code>anchor_w</code>）</li></ol><h2>計算のしくみ</h2>
+ <h3>共通の前提</h3><ul><li>無リスク金利 <code>${p(M.rf)}</code>（${esc(M.rf_src)}）、株式リスクプレミアム <code>${p(M.mrp)}</code>、永久成長率 <code>${p(M.g_term)}</code>、税率 <code>${p(M.tax)}</code></li>
+ <li>株主資本コスト＝無リスク金利＋修正ベータ×リスクプレミアム＋小型株の上乗せ（${US?'時価総額3億ドル未満+1.5%、20億ドル未満+1.0%、100億ドル未満+0.5%':'時価総額100億円未満+1.5%、300億円未満+1.0%、1000億円未満+0.5%'}）。修正ベータ＝0.67×ベータ＋0.33（${M.beta_lo}〜${M.beta_hi}に制限）</li>
+ <li>WACC＝株主資本コストと税引後の負債コスト（支払利息÷有利子負債）を時価総額・有利子負債で加重</li></ul>
+ <h3>7つの手法（基本の4手法＋RIM・はっしゃん式・四季報の式）</h3><ol>
+ <li><b>PER法</b>：予想EPS×適正PER。適正PERは<b>自社の過去3期のPER</b>（各期の平均株価÷EPS＝平均時価総額÷純利益）を新しい期ほど重く（3:2:1）した<b>加重平均</b>。2期以上そろわない銘柄（上場間もない・赤字が多いなど）は<b>直近のPER</b>（今の株価÷直近決算の実績EPS）、それも無ければ業種の予想PER中央値。予想EPSはアナリスト予想（Yahoo）→会社予想→実績の順。赤字なら算出しない</li>
+ <li><b>PBR法</b>：BPS（直近の実績）×適正PBR。<b>適正PBR＝適正PER×ROE</b>（PBR＝PER×ROE の関係を使い、今の稼ぐ力を反映）。ROEは直近の実績で、3期平均の1.5倍を超える跳ね上がりは平均と半々、上限60%。赤字などでROEが使えない銘柄は自社の過去3期のPBRの加重平均、それも無ければ理論PBR＝(ROE−永久成長率)÷(株主資本コスト−永久成長率)。※BPS×PER×ROE＝実績EPS×PERなので、PER法（予想EPS×PER）と近い値になりやすい</li>
+ <li><b>DCF法</b>：フリーCFの直近3期平均（赤字や予想純利益の30%未満なら予想純利益、それも無ければ税引後営業利益の半分）を、当初5年は想定成長率、続く5年で永久成長率まで減速させ、継続価値を足してWACCで割引。そこから純有利子負債を引いて株数で割る。<b>金融（銀行・保険・証券・その他金融）は対象外</b></li>
+ <li><b>DDM（配当割引）</b>：会社予想配当を、配当CAGRと持続可能成長率（ROE×内部留保率）の小さい方（0〜${p(M.gd_hi)}）で5年成長→5年で減速→永久成長として株主資本コストで割引。配当性向が低い会社ほど低めに出る</li></ol>
+ <p>理論株価（ファンダ）は、下のRIM・はっしゃん式・四季報の式も含めた<b>7手法の中央値</b>。株価の${M.max_mult}倍超や0以下の値は異常値として除外。信頼度：5手法以上＝高、3〜4＝中、1〜2＝低。</p>
+ <h3>需給・心理・市場の織り込み</h3><ul>
+ <li><b>需給補正</b>：需給分析の需給スコア（0〜100、50が中立。信用倍率・買残回転日数・評価損益率・逆日歩・空売り・上値のしこりなど）を使い、理論株価に最大±${p(M.jukyu_amp)}の係数を掛ける</li>
+ <li><b>心理補正</b>：全銘柄の中での順位で、250日騰落率（40%）・125日騰落率（30%）・52週レンジ位置（30%）をモメンタムとして−1〜+1に。RSIが75以上・25日線乖離+20%以上は過熱として差し引き、RSI25以下・乖離−20%以下は売られすぎとして足す。最大±${p(M.psy_amp)}</li>
+ <li><b>需給・心理込み</b>＝理論株価×需給係数×心理係数</li>
+ <li><b>市場の織り込み</b>：業種の予想PERの25%点・中央値・75%点にEPSを掛けた「弱気・中立・強気」の価格帯と、今の株価をDCFで説明する成長率（織り込み成長率）。想定成長率との差＝期待ギャップ</li></ul>
+ <h3>RIM 残余利益モデル</h3><ul>
+ <li>理論株価＝BPS＋Σ(ROE−株主資本コスト)×期首BPS÷(1＋株主資本コスト)^t＋継続価値。資本コストを上回って稼ぐ分（残余利益）だけBPSに上乗せ・下回ればBPSから差し引く</li>
+ <li>1〜2年目のROE＝今期予想EPS÷BPS（無ければ実績EPS）。3〜10年目に自社の過去の平均ROE（純利益÷平均自己資本の平均）へ直線で収れん。過去のROEが無い銘柄は業種のROE中央値＋上回る分の半分</li>
+ <li>BPSは「BPS＋EPS−配当」で積み上げ（配当性向は会社予想から）。11年目以降の残余利益は毎年 ${(M.rim_omega??0.6)*100}% ずつ持続して減衰</li>
+ <li>織り込みROE＝今の株価を定常RIM（株価＝BPS×(1＋(ROE−資本コスト)÷(資本コスト−永久成長率))）で説明する長期ROE。銀行・保険など金融にも使えます</li></ul>
+ <h3>四季報の式（東洋経済の理論株価）</h3><ul>
+ <li>理論株価＝直近期BPS＋将来の1株当たり超過利益の現在価値（四季報プロ500「破綻危険度・理論株価の詳細解説」の計算式）</li>
+ <li>超過利益の現在価値＝(今期予想EPS−直近期BPS×株主資本コスト)÷(1＋株主資本コスト)＋(来期予想EPS−今期予想BPS×株主資本コスト)÷(1＋株主資本コスト)²…を<b>n＝${M.toyo_n_max}期</b>まで足し、継続価値は足しません。予想の無い期は直前の予想ROE（EPS÷期首BPS）が続くとして EPS＝ROE×期首BPS、BPSは今期の配当性向で配当を引いて積み上げ</li>
+ <li>株主資本コスト＝10年国債利回り＋β×株式リスクプレミアム（${p(M.toyo_mrp??M.mrp)}）。βは修正ベータ（0.67×ベータ＋0.33、${M.toyo_beta_lo}〜${M.toyo_beta_hi}に制限、無ければ1）。小型株の上乗せは使いません</li>
+ <li><b>n・リスクプレミアム・βの扱いは、四季報の2026/9/2時点の理論株価一覧（約3,600銘柄）に最もよく合うように決めています</b>。PDFの式どおり2期分だけだと、四季報の値よりかなり低く出ます（四季報の値は「BPSに対する上乗せ」が超過ROEの約17倍で、10期分の割引に相当）</li>
+ <li>直近期BPSは<b>決算短信の公式BPS</b>（非支配株主持分・優先株を除く自己資本ベース。Yahooより新しい本決算があればそれ、分割調整済み）。今期予想BPS＝直近期BPS＋今期予想EPS−今期予想配当。来期予想EPSはアナリスト予想（Yahoo）、無ければ今期予想ROEが続くとして延長</li>
+ <li>特殊要因による過大な値を避けるため、四季報と同じく<b>株価の${M.toyo_cap??3}倍が上限</b>（valuation.py の <code>toyo_cap</code>）。四季報の予想（東洋経済の独自予想）とはEPSの出所が違うため、本家の値とは差が出ます</li>
+ <li>10期分で打ち切る（継続価値なし）ため、超過利益が長く続く高ROE・成長企業はDCFなどより低めに出ることがあります</li></ul>
+ <h3>はっしゃん式理論株価</h3><ul>
+ <li>理論株価＝(資産価値＋事業価値)×市場リスク評価率、上限株価＝資産価値＋事業価値×2</li>
+ <li>資産価値＝BPS×割引評価率（自己資本比率 80%以上0.8／67%以上0.75／50%以上0.7／33%以上0.65／10%以上0.6／10%未満0.5）</li>
+ <li>事業価値＝EPS×ROA×150×財務レバレッジ補正。EPS＝利益×0.7÷株数でBPSの60%が上限。利益は会社予想の経常利益（IFRSは税引前利益）、会社予想が無ければ累計利益の年換算（米国基準は営業利益）。BPSと自己資本比率は最新の四半期末。ROA＝EPS÷(BPS÷自己資本比率)で上限30%。補正＝1÷(自己資本比率＋0.33)（1.0〜1.5倍）。赤字なら事業価値0</li>
+ <li>市場リスク：実際のPBRが0.5倍未満なら割引（0.41〜0.49倍×0.8、0.34〜0.40倍×0.67、0.25〜0.33倍×0.5、0.21〜0.25倍×0.34、それ以下はさらに小さく）</li>
+ <li>計算式は理論株価Web（kabubiz.com）の公開資料にもとづく再現です（2026-12-24 に11銘柄で本家の値と照合）。株数や決算の反映時期の違いで差が出ることがあります。金融（銀行など）は自己資本比率が低く出るため資産価値が小さめになります</li></ul>
+ <h3>高成長・高収益企業への配慮</h3><ul><li>DCF：過去の売上CAGRと会社予想がともに15%を超える会社は、当初5年の成長率の上限を15%→30%に</li><li>DDM：配当性向25%未満の会社は使わない（配当で価値を表さない成長企業は極端に低く出るため）</li><li>RIM：業種ROEを上回る分の50%は長く残る（競争優位）として、業種平均まで戻しきらない</li></ul>
+ <h3>7手法の統計（中央値・平均値・最頻値・標準偏差）</h3><ul>
+ <li><b>中央値</b>：7手法の値を並べた真ん中。外れ値に強いので、これを「理論株価」としています</li>
+ <li><b>平均値</b>：7手法の単純平均。1つの手法が極端だと引っぱられます</li>
+ <li><b>最頻値</b>：値が連続なので「±${((M.mode_tol??0.1)*100).toFixed(0)}%以内に最も多くの手法が集まった価格帯」の平均とし、何手法が集まったかも表示。多くの手法が一致する価格の目安です</li>
+ <li><b>標準偏差</b>：手法間のばらつき（標本標準偏差＝ExcelのSTDEV.S）。<b>変動係数</b>＝標準偏差÷平均値で、株価の大きさに関係なく比べられます（20%未満＝見方がそろう、50%以上＝大きく分かれる）</li>
+ </ul>
+ <h3>注意</h3><ul><li>理論株価は前提（特に金利・リスクプレミアム・成長率）で大きく動く目安です。手法ごとの値の幅も合わせて見てください</li>
+ <li>DCFは連結に金融事業を持つ会社（自動車・商社など）で有利子負債が大きく出て低めになりがち。DDMは配当性向の低い成長企業で低めに出ます</li>
+ <li>需給・心理の係数は経験則で、過去データでの検証はこれから（日次の履歴は 理論株価/data/valuation.sqlite に毎日貯まります）</li>
+ <li>前提を変えたいときは <code>理論株価/valuation.py</code> の先頭の <code>P</code> を書き換えてください</li></ul>`;
+}
+
+(function(){const h=location.hash.slice(1);const m=/^stock=(\w+)/.exec(h);
+ if(m&&BY[m[1]]){   // 別画面：この銘柄の詳細だけを出す
+  document.body.classList.add('solo');
+  const a=document.querySelector('header h1 a');if(a){a.href='./valuation.html';a.title='理論株価の一覧へ';}
+  document.title=m[1]+' '+BY[m[1]].n+'｜理論株価';
+  show('stock');detail(m[1]);}
+ else show(['rank','market','guide'].includes(h)?h:'rank');})();
+addEventListener('hashchange',()=>{if(/^#stock=/.test(location.hash)||document.body.classList.contains('solo'))location.reload();});
+</script></body></html>

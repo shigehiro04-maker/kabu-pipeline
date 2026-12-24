@@ -1,6 +1,6 @@
 """理論株価のダッシュボード data/charts/valuation.html と、トップ画面のカード用 valuation_summary.json を作る。
 valuation.py の結果（fundamentals/valuation.csv・理論株価/data/meta.json）を読むだけ。通信なし・数秒。
-見た目は需給分析と共通（需給分析/jukyu_style.css を読み込む）。ページ本体は valuation_page.html。"""
+見た目は需給分析と共通（需給分析/jukyu_style.css を読み込む）。ページ本体は valuation_template.html（両版で同じファイル）。"""
 from __future__ import annotations
 
 import json
@@ -34,7 +34,7 @@ FIELDS = [
     ("cfcf", "計算_DCF_FCF(億円)"), ("cfs", "計算_DCF_FCFの基準"), ("cev", "計算_DCF_事業価値(億円)"), ("cnd", "計算_純有利子負債(億円)"),
     ("csh", "計算_株数(百万株)"), ("cd0", "計算_DDM_配当(円)"), ("cpo", "計算_配当性向(%)"), ("ceb", "計算_EBITDA(億円)"),
     ("cer", "計算_自己資本比率(%)"), ("crt", "計算_割引評価率"),
-    ("che", "計算_はっしゃん_EPS"), ("chr", "計算_はっしゃん_ROA(%)"), ("clv", "計算_レバレッジ補正"), ("ckj", "計算_経常利益(億円)"),
+    ("pm2", "PBR法のPER"), ("hbps", "計算_はっしゃん_BPS"), ("hbe", "計算_はっしゃん_BPSの期末"), ("hks", "計算_はっしゃん_利益の出所"), ("che", "計算_はっしゃん_EPS"), ("chr", "計算_はっしゃん_ROA(%)"), ("clv", "計算_レバレッジ補正"), ("ckj", "計算_経常利益(億円)"),
     ("ctg", "計算_RIM_目標ROE(%)"), ("cex", "計算_除外した手法"), ("epsv", "予想EPS"), ("epss", "予想EPSの出所"), ("hmed", "自社過去PBR(中央値)"), ("anc", "自社PBR基準の株価"),
     ("h", "はっしゃん式"), ("hcap", "はっしゃん式_上限"), ("ha", "はっしゃん式_資産価値"), ("hb", "はっしゃん式_事業価値"), ("hr", "はっしゃん式_リスク評価率"),
     ("mean", "理論株価_平均値"), ("mode", "理論株価_最頻値"), ("mode_n", "最頻値の手法数"), ("sd", "理論株価_標準偏差"), ("cv", "変動係数(%)"),
@@ -72,7 +72,7 @@ def main() -> int:
     if hmf.exists():
         hm = pd.read_csv(hmf, dtype={"コード": str}, low_memory=False)
         d = d.merge(hm[["コード"] + [c for _, c in HM_FIELDS if c in hm.columns]], on="コード", how="left")
-    for _, c in HM_FIELDS:
+    for _, c in FIELDS + HM_FIELDS:
         if c not in d.columns:
             d[c] = None
     FIELDS_ALL = FIELDS + HM_FIELDS
@@ -95,7 +95,8 @@ def main() -> int:
 
     css = (BASE / "需給分析" / "jukyu_style.css").read_text(encoding="utf-8")
     css += (DIR / "valuation_extra.css").read_text(encoding="utf-8")
-    page = (DIR / "valuation_page.html").read_text(encoding="utf-8")
+    page = (DIR / "valuation_template.html").read_text(encoding="utf-8")
+    page = page.replace("/*US*/0", "0", 1)   # 画面のひな形は両版で同じファイル。1＝米国版
     # RIM の長期ROE：自社の過去の平均ROEへ戻る（2026-11-27 から。valuation.py の own_roe）
     page = page.replace("3〜10年目に業種のROE中央値へ直線で収れん（競争で超過利益が薄れる想定）",
                         "3〜10年目に自社の過去の平均ROE（純利益÷平均自己資本の平均）へ直線で収れん。過去のROEが無い銘柄は業種のROE中央値＋上回る分の半分")
