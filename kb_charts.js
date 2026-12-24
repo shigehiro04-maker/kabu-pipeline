@@ -63,7 +63,7 @@ function Combo(host, cfg){
       g.push('<line x1="'+vx+'" x2="'+vx+'" y1="'+mT+'" y2="'+(mT+ih)+'" stroke="'+css("--grid")+'" stroke-width="1" opacity=".6"/>'); }
     var every=Math.max(1,Math.ceil(n/(narrow?5:10)));
     rows.forEach(function(r,i){
-      if(i%every!==0 && i!==n-1) return;
+      if((n-1-i)%every!==0) return;   // 最新の期から数えて間引く（右端の2つが重ならないように）
       g.push('<text x="'+Xc(i).toFixed(1)+'" y="'+(mT+ih+15)+'" text-anchor="middle" font-size="'+fs+'" '+mono+' fill="'+css(r.fc?"--ink-2":"--ink-3")+'">'+cfg.xtick(r)+'</text>');
     });
 
