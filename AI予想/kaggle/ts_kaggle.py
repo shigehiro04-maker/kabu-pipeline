@@ -8,8 +8,24 @@ mode="run"：検証（aip_ts_backtest.py と同じ日付・同じ銘柄の選び
 import os, sys, json, time, glob, subprocess
 CONFIG = json.loads('''__CONFIG__''')
 if not os.environ.get("SKIP_PIP"): subprocess.run([sys.executable, "-m", "pip", "install", "-q", "chronos-forecasting==3.0.0"], check=True)
+NG = int(os.environ.get("KNGPU", "0") or 0)
+if CONFIG["mode"] == "run" and not os.environ.get("CHILD") and NG == 0:
+    import torch as _t; NG = _t.cuda.device_count()
+    if NG > 1:   # GPU ごとに子のプロセスを起動して、日付を分けて計算する（2026-12-24）
+        me = os.path.abspath(__file__) if "__file__" in globals() else sys.argv[0]
+        src = open(me, encoding="utf-8").read() if os.path.exists(me) else None
+        ps = [subprocess.Popen([sys.executable, me], env={**os.environ, "CHILD": str(g), "CUDA_VISIBLE_DEVICES": str(g), "SKIP_PIP": "1", "KNGPU": str(NG)}) for g in range(NG)]
+        rc = [p.wait() for p in ps]; print("子のプロセス", rc, flush=True)
+        import glob as _g, pandas as _pd, json as _j
+        out = os.environ.get("KOUT", "/kaggle/working"); res = {}
+        for f in sorted(_g.glob(f"{out}/bt_ts_*_g0.parquet")):
+            parts = sorted(_g.glob(f.replace("_g0.parquet", "_g*.parquet")))
+            _pd.concat([_pd.read_parquet(x) for x in parts]).to_parquet(f.replace("_g0.parquet", ".parquet")); [os.remove(x) for x in parts]
+        for f in _g.glob(f"{out}/result_g*.json"): res.update(_j.load(open(f))); os.remove(f)
+        _j.dump(res, open(f"{out}/result.json", "w"), indent=1); print("完了（まとめ）", res, flush=True); sys.exit(0 if all(x == 0 for x in rc) else 1)
 import numpy as np, pandas as pd, torch
 from chronos import BaseChronosPipeline
+CHILD = os.environ.get("CHILD")
 
 D = os.environ.get("KDATA") or os.path.dirname(glob.glob("/kaggle/input/**/close_jp.parquet", recursive=True)[0]); OUT = os.environ.get("KOUT", "/kaggle/working")
 DEV = os.environ.get("KDEV", "cuda"); sync = (lambda: torch.cuda.synchronize()) if DEV == "cuda" else (lambda: None)
@@ -74,7 +90,7 @@ def forecast(pipe, X):
     out = []
     for j in range(0, len(X), BATCH):
         with torch.inference_mode():
-            q, _ = pipe.predict_quantiles(X[j:j + BATCH], prediction_length=max(HZ), quantile_levels=QS, batch_size=BATCH * 6, cross_learning=False)
+            q, _ = pipe.predict_quantiles(X[j:j + BATCH], prediction_length=max(HZ), quantile_levels=QS, batch_size=CONFIG.get("inner", BATCH * 6), cross_learning=False)
         q = torch.stack([x[0] if x.dim() == 3 else x for x in q]).float().cpu().numpy()
         out.append(q[:, [h - 1 for h in HZ], :])
     return np.sort(np.concatenate(out), axis=2)
@@ -95,7 +111,9 @@ for spec in CONFIG["variants"]:   # 例 {"model": "amazon/chronos-3-synth-base",
             res[f"{spec['tag']}_{m}"] = dict(per_sec=len(X) / dt, n=len(X), p20=float(np.mean(prob_up(q[:, 2]) > .5)), q90_60=float(np.median(q[:, 3, 9])),
                                              gpu_mem_gb=torch.cuda.max_memory_allocated() / 1e9 if DEV == "cuda" else 0)
             print(spec["tag"], m, f"{len(X) / dt:.1f} 本/秒", res[f"{spec['tag']}_{m}"], flush=True); continue
-        a, b = map(int, CONFIG["shard"].split("/")); ds = ds[a::b]; acc = {h: [] for h in HZ}; t = time.time()
+        a, b = map(int, CONFIG["shard"].split("/")); ds = ds[a::b]
+        if CHILD is not None: ds = ds[int(CHILD)::NG]
+        acc = {h: [] for h in HZ}; t = time.time(); suf = f"_g{CHILD}" if CHILD is not None else ""
         for n, i in enumerate(ds):
             sel = np.nonzero(liq[i] & enough[i])[0]
             if CONFIG.get("frac", 1) < 1:   # 決まった種で銘柄を間引く（全部のモデルで同じ銘柄）
@@ -107,8 +125,8 @@ for spec in CONFIG["variants"]:   # 例 {"model": "amazon/chronos-3-synth-base",
                                                 q10=q[:, k, 1], q50=q[:, k, 5], q90=q[:, k, 9], fwd=lc[i + h, sel] - lc[i, sel])))
             print(spec["tag"], m, n, len(ds), C.index[i].date(), len(sel), f"{time.time() - t:.0f}s", flush=True)
         for h in HZ:
-            r = pd.concat(acc[h]); r[np.isfinite(r["fwd"])].to_parquet(f"{OUT}/bt_ts_{spec['tag']}_{m}_{h}.parquet")
-        res[f"{spec['tag']}_{m}"] = dict(sec=time.time() - t, dates=len(ds))
+            r = pd.concat(acc[h]); r[np.isfinite(r["fwd"])].to_parquet(f"{OUT}/bt_ts_{spec['tag']}_{m}_{h}{suf}.parquet")
+        res[f"{spec['tag']}_{m}{suf}"] = dict(sec=time.time() - t, dates=len(ds), rows=int(sum(len(x) for x in acc[1])))
     del pipe
     if DEV == "cuda": torch.cuda.empty_cache()
-json.dump(res, open(f"{OUT}/result.json", "w"), indent=1); print("完了", res, flush=True)
+json.dump(res, open(f"{OUT}/result{'_g' + CHILD if CHILD is not None else ''}.json", "w"), indent=1); print("完了", res, flush=True)
