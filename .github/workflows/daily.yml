@@ -28,7 +28,7 @@ on:
       runner:
         description: '使う GitHub のサーバー（macos-15 が混んで取り消されたときは Cloudflare の見回りが ubuntu-latest で起動し直す）'
         type: string
-        default: 'macos-15'
+        default: 'ubuntu-latest'
 
 concurrency:
   group: kabu-daily
@@ -64,7 +64,7 @@ jobs:
   daily:
     needs: gate
     if: needs.gate.outputs.skip != '1'
-    runs-on: ${{ inputs.runner || 'macos-15' }}
+    runs-on: ${{ inputs.runner || 'ubuntu-latest' }}
     timeout-minutes: 330
     env:
       TZ: Asia/Tokyo
@@ -206,7 +206,7 @@ jobs:
       - name: 日次更新（run_daily.sh）
         id: run
         continue-on-error: true
-        run: bash run_daily.sh
+        run: python3 cloud/steptime.py "$RUNNER_TEMP/steptime.tsv" bash run_daily.sh   # 処理ごとの時間も記録
 
       - name: AI予想のデータを保存する
         if: always() && steps.restore.outcome == 'success' && env.SAVE_STATE == 'true'
