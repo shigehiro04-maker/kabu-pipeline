@@ -241,7 +241,7 @@ jobs:
           git fetch -q --depth 1 origin status 2>/dev/null || true
           d=$(mktemp -d); cd "$d"; git init -q; git checkout -q -b status
           date '+%F %T' > last_run.txt
-          git add last_run.txt; git commit -q -m "last run $(date '+%F %T')"
+          git add last_run.txt; git -c user.name="kabu-pipeline bot" -c user.email="kabu-pipeline@localhost" commit -q -m "last run $(date '+%F %T')"
           git push -q -f "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" status
 
       - name: 失敗していたら知らせる（メール）

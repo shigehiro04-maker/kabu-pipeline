@@ -405,6 +405,18 @@ def main():
             r["配当利回り(%)"] = rd(div(r["一株配当"], px, 100))
     la = pd.DataFrame(out, columns=la.columns)
 
+    # Yahoo に設備投資の額が無い期は、フリーCF に営業CF がそのまま入っている（約5%）→ 営業CF＋投資CF（2026-12-24）
+    # 金融4業種は投資CF が有価証券の売買なので触らない
+    def fcf_fix(d):
+        o, i = pd.to_numeric(d["営業CF"], errors="coerce"), pd.to_numeric(d["投資CF"], errors="coerce")
+        m = (pd.to_numeric(d["フリーCF"], errors="coerce") == o) & (o != 0) & (i < 0) & ~d["業種"].isin(
+            ["銀行業", "保険業", "証券、商品先物取引業", "その他金融業"])
+        d.loc[m, "フリーCF"] = (o + i)[m]
+        return m
+    for r in by[fcf_fix(by)].to_dict("records"):
+        note(r["コード"], r["銘柄名"], r["決算期"], "フリーCF", r["営業CF"], r["フリーCF"], "営業CF＋投資CF（Yahoo に設備投資なし）")
+    fcf_fix(la)
+
     by.to_csv(F / "fundamentals_by_year.csv", index=False, encoding="utf-8-sig")
     la.to_csv(F / "fundamentals_latest.csv", index=False, encoding="utf-8-sig")
     V.mkdir(exist_ok=True)
