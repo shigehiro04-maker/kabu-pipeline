@@ -6,6 +6,7 @@ set -euo pipefail
 export PATH="/opt/homebrew/bin:/usr/local/bin:$PATH"
 REPO="shigehiro04-maker/kabu-charts"
 SITE="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)/data/charts"
+python3 "$SITE/../../self_host.py"   # グラフの部品はサイト内の vendor/ を読む
 gh auth status >/dev/null 2>&1 || { echo "GitHub にログインしていません:  gh auth login" >&2; exit 1; }
 for f in moneyflow.html moneyflow_dest.html moneyflow_tilt.html moneyflow_rates.html moneyflow_rel.html moneyflow_liq.html moneyflow_regime.html moneyflow_fc.html moneyflow_guide.html moneyflow_summary.json; do
   [ -f "$SITE/$f" ] || { echo "$SITE/$f がありません（先に bash ~/株分析/run_moneyflow.sh）" >&2; exit 1; }
