@@ -29,7 +29,7 @@ find . \( -path ./.venv -o -path ./backup -o -path ./data -o -path ./fundamental
           -o -path ./logs -o -path ./tickers -o -path "./*/data" -o -name __pycache__ -o -name output \
           -o -name secret -o -name _to_delete \) -prune -o \
        -type f \( -name '*.py' -o -name '*.sh' -o -name '*.js' -o -name '*.css' -o -name '*.md' \
-          -o -name '*.command' -o -name '*_template.html' -o -name '*.svg' -o -name 'requirements*.txt' \) \
+          -o -name '*.command' -o -name '*_template.html' -o -name '*.svg' -o -path './icons/*.png' -o -name 'requirements*.txt' \) \
        ! -name '*.pre_*' ! -name '*.disabled' ! -name '*.v1' -print | sed 's|^\./||' | sort > "$LIST"
 g rm -r -q --cached . >/dev/null 2>&1 || true
 tr '\n' '\0' < "$LIST" | xargs -0 git --git-dir="$GD" --work-tree="$DIR" add -f --
