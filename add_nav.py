@@ -29,6 +29,15 @@ def fix_title(h, f):
     return re.sub(r"<title>([^<]*)</title>", lambda m: f"<title>{f(m[1])}</title>", h, count=1)
 
 
+def fix_back(h):
+    """見出しの上に別の行で出ていた「‹ トップ」を、ほかのページと同じく見出しの左の「‹」にする（2026-12-25）。上の小さな英字の行は見出しの下へ"""
+    def f(m):
+        i = ' id="home-link"' if 'id="home-link"' in m[1] else ""      # make_home.py が付け直さないための目印
+        a = f'<a{i} href="{m[2]}" title="トップへ" style="text-decoration:none;color:inherit;margin-right:8px">‹</a>'
+        return f"<h1{m[4]}>{a}{m[5]}</h1>{m[3] or ''}"
+    return re.sub(r'<a\b([^>]*\bhref="([^"]+)"[^>]*)>‹ トップ</a>\s*(<p class="kick">[^<]*</p>)?\s*<h1([^>]*)>(.*?)</h1>', f, h, count=1, flags=re.S)
+
+
 def write(p, s):
     if not p.exists() or p.read_text(encoding="utf-8") != s:
         t = p.with_name(p.name + ".tmp"); t.write_text(s, encoding="utf-8"); t.replace(p)
@@ -69,6 +78,7 @@ def main():
             n += write(p, h)
             continue                             # 転送だけのページ
         tag = f'<!--nav:v1--><script src="./nav.js?v={v}"></script><!--/nav-->'
+        h = fix_back(h)
         k = h.rfind("</body>")
         n += write(p, h[:k] + tag + h[k:] if k >= 0 else h + tag)
     for p in SITE.glob("idx/*.html"):
