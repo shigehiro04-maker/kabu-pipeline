@@ -2,6 +2,8 @@
   python aip_band3_daily.py jp|us run     最新日のデータを Kaggle の非公開データに置き、無料 GPU で計算して結果を data/ai_yosou/band3_raw.parquet に取る（10分前後）
   python aip_band3_daily.py jp|us apply   latest_ts.parquet の下の端・上の端を替える（真ん中・上昇確率・順位はそのまま）
 替えるのは 東証＝3か月、米国＝1か月・3か月の、売買が十分な銘柄だけ。うまくいかない日は何も替えない（今までの幅のまま）。
+急騰・急落の直し（aip_band2.py）がすでに効いている組は替えない：東証の3か月で、今の直しと比べると良くならず（+50〜100%の組の上の端 +44%→+66%、実際 +45%）、
+検証（PREREG_予想の幅3.md）は各年の前の実績だけで作った弱い直しと比べていたため（2026-12-25 の試運転で判明）。
 Kaggle に送るのは株価・出来高・指数・業種だけ（J-Quants の決算は送らない）。鍵は環境変数 KAGGLE_API_TOKEN（GitHub の Secrets）。"""
 import sys, os, json, time, shutil, subprocess, tempfile, uuid
 import numpy as np, pandas as pd
@@ -83,15 +85,19 @@ def apply():
     T = pd.read_parquet(O / "latest_ts.parquet"); asof = pd.Timestamp(T["date"].iloc[0]); X = pd.read_parquet(RAW); n0 = len(X)
     if pd.Timestamp(X["date"].iloc[0]) != asof: raise SystemExit(f"日付が違うので替えません（{X['date'].iloc[0]}・{asof}）")
     X = X.set_index("code").reindex(T["code"]); info = dict(asof=str(asof.date()), h=[], n=n0, w={}); new = {}
+    C = load_panel(m)["close"]; r20 = (np.log(C.iloc[-1]) - np.log(C.iloc[-21])).reindex(T["code"]).values
+    try: J2 = json.load(open(HERE / f"band2_judge_{m}.json")).get("ts", {}).get("ok"); U2 = json.load(open(HERE / f"band2_{m}.json"))
+    except FileNotFoundError: J2, U2 = False, {}
+    G = np.digitize(np.nan_to_num(r20), [np.log(x) for x in (.5, .7, 1.3, 1.5, 2.0)])   # aip_band2.py の EDGES と同じ組
     for h in USE[m]:
+        fixed = np.isin(G, [int(k) for k in U2.get(f"ts_{h}", {})]) if J2 else np.zeros(len(T), bool)
         a, b, c = (X[f"q{k}_{h}"].values.astype(float) for k in (10, 50, 90)); dn, up = b - a, c - b; ok = np.isfinite(dn) & np.isfinite(up) & (dn > 0) & (up > 0) & np.isfinite(T[f"md{h}"].values)
         w0, w1 = float(np.median((T[f"hi{h}"] - T[f"lo{h}"]).values[ok])) if ok.any() else np.nan, float(np.median((dn + up)[ok])) if ok.any() else np.nan
         if ok.sum() < .9 * n0 or n0 < 800 or not .5 < w1 / w0 < 1.5: raise SystemExit(f"{h}日先の幅がおかしいので替えません（{int(ok.sum())}/{n0}、幅の比 {w1 / w0:.2f}）")
-        new[h] = (np.where(ok, T[f"md{h}"] - dn, T[f"lo{h}"]), np.where(ok, T[f"md{h}"] + up, T[f"hi{h}"]), T[f"hi{h}"].values.copy(), ok); info["h"].append(h); info["w"][h] = [round(w0, 4), round(w1, 4)]
-    C = load_panel(m)["close"]; r20 = (np.log(C.iloc[-1]) - np.log(C.iloc[-21])).reindex(T["code"]).values
+        new[h] = (np.where(ok, T[f"md{h}"] - dn, T[f"lo{h}"]), np.where(ok, T[f"md{h}"] + up, T[f"hi{h}"]), T[f"hi{h}"].values.copy(), ok); ok &= ~fixed; new[h] = (np.where(ok, new[h][0], T[f"lo{h}"]), np.where(ok, new[h][1], T[f"hi{h}"]), new[h][2], ok); info["h"].append(h); info["w"][h] = [round(w0, 4), round(w1, 4)]
     for h, (lo, hi, old, ok) in new.items():
         T[f"lo{h}"], T[f"hi{h}"] = lo, hi; s = ok & (r20 > np.log(1.5))
-        print(f"{m} {h}日先 {int(ok.sum())}銘柄の幅を替えた：幅の真ん中の値 {info['w'][h][0]:.3f}→{info['w'][h][1]:.3f}" + (f"、直前20日+50%超 {int(s.sum())}銘柄の上の端 {np.expm1(np.median(old[s])):+.0%}→{np.expm1(np.median(hi[s])):+.0%}" if s.any() else ""))
+        print(f"{m} {h}日先 {int(ok.sum())}銘柄の幅を替えた（急騰・急落の直しが効いている銘柄は今のまま）：幅の真ん中の値 {info['w'][h][0]:.3f}→{info['w'][h][1]:.3f}" + (f"、直前20日+50%超 {int(s.sum())}銘柄の上の端 {np.expm1(np.median(old[s])):+.0%}→{np.expm1(np.median(hi[s])):+.0%}" if s.any() else ""))
         for i in np.nonzero(s)[0][:8]: print("   ", T["code"].iloc[i], f"直前20日{np.expm1(r20[i]):+.0%} 上の端 {np.expm1(old[i]):+.0%}→{np.expm1(hi[i]):+.0%}")
     T.to_parquet(O / "latest_ts.parquet"); json.dump(info, open(LAST, "w"), ensure_ascii=False)
 
