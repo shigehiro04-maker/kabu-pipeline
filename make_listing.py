@@ -205,7 +205,7 @@ def sigdef():
 # 「ほかのページ」に出すリンク
 NAV = [["indices", "主要指数"], ["heatmap", "ヒートマップ"], ["kessan", "決算カレンダー"]] + ([["adr", "ADR"]] if US else []) + [
     ["ai_yosou", "AI予想"], ["sentiment", "センチメント"], ["jukyu", "需給分析"], ["valuation", "理論株価"]] + ([] if US else [
-        ["sector", "セクターローテーション"], ["leadlag", "日米リードラグ"], ["moneyflow", "マネーフロー"], ["usdjpy", "ドル円動向"]])
+        ["sector", "セクターローテーション"], ["moneyflow", "マネーフロー"], ["usdjpy", "ドル円動向"]])
 
 
 def main():

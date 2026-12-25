@@ -11,7 +11,7 @@ const S=US?'us':'jp',path=decodeURIComponent(location.pathname),rel=decodeURICom
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const get=(s,k)=>{try{return JSON.parse(s.getItem(k))}catch(e){return null}},put=(s,k,v)=>{try{v==null?s.removeItem(k):s.setItem(k,JSON.stringify(v))}catch(e){}};
 /* ---- ページの一覧（トップページの「市場全体」「マクロ・為替」と同じ並び） ---- */
-const P=[['indices','主要指数'],['heatmap','ヒートマップ'],['sentiment','センチメント'],['jukyu','需給'],['adr','ADR','us'],['sector','セクターローテーション','jp'],['leadlag','日米リードラグ','jp'],['ai_yosou','AI予想'],['valuation','理論株価'],['kessan','決算カレンダー'],['usdjpy','ドル円動向','jp'],['moneyflow','マネーフロー','jp']];
+const P=[['indices','主要指数'],['heatmap','ヒートマップ'],['sentiment','センチメント'],['jukyu','需給'],['adr','ADR','us'],['sector','セクターローテーション','jp'],['ai_yosou','AI予想'],['valuation','理論株価'],['kessan','決算カレンダー'],['usdjpy','ドル円動向','jp'],['moneyflow','マネーフロー','jp']];
 const has=(p,s)=>!p[2]||p[2]===s,PG=P.filter(p=>has(p,S)),page=rel.replace(/\.html$/,'');
 /* ---- 銘柄のページか ---- */
 const stockOf=r=>{let m=/^(one|gyoseki|jukyu)\/([^/]+)\.html$/.exec(r);if(m&&m[2]!=='index')return{k:m[1],c:m[2]};m=/^([^/]+)\.html$/.exec(r);return m&&/^([0-9][0-9A-Z]{3}|[A-Z][A-Z0-9.\-]*)$/.test(m[1])?{k:'',c:m[1]}:null;};

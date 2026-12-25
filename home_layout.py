@@ -11,7 +11,7 @@ from home_icons import CSS as ICSS, ICONS, icon
 
 SITE = Path(__file__).resolve().parent / "data" / "charts"
 GONE = {"watch", "one/index", "charts", "patterns", "fundamentals", "signals"}
-ORDER = ["indices", "heatmap", "sentiment", "jukyu", "adr", "sector", "leadlag", "ai_yosou", "valuation", "kessan"]
+ORDER = ["indices", "heatmap", "sentiment", "jukyu", "adr", "sector", "ai_yosou", "valuation", "kessan"]
 CSS = '''/* 銘柄一覧・監視リストの入口（home_layout.py） */
 .ls{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:16px}
 .ls a{display:flex;align-items:baseline;gap:4px 16px;min-width:0;padding:18px 24px;background:var(--card);border-radius:14px;color:inherit;text-decoration:none}

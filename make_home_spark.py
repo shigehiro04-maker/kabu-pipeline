@@ -10,8 +10,6 @@
   売買シグナル             signals.html
   主要指数ダッシュボード   indices.html（株価指数/run_indices.sh が作る。要約 indices_summary.json）
   セクターローテーション   sector.html（sector_rotation/sector_rotation.py が作る。要約 sector_summary.json）
-  日米リードラグ予想     GitHub の jp-us-leadlag（~/jp-us-leadlag が毎朝公開）へのリンクカード。
-                         要約 docs/summary.json を、作成時はローカルの clone から、表示時は公開ページから読む
   理論株価                 valuation.html（理論株価/run_valuation.sh が作る。要約 valuation_summary.json）
   需給分析                 jukyu.html（需給分析/run_jukyu.sh が作る。要約 jukyu_summary.json）
   ヒートマップ             heatmap.html（ヒートマップ/make_heatmap.py が作る。要約 heatmap_summary.json）
@@ -98,7 +96,7 @@ SHORT = {
     "スクリーニング": "財務指標で全銘柄を比較", "売買シグナル": "テクニカルとファンダで売買判定",
     "ヒートマップ": "業種×銘柄の騰落を色で一覧", "主要指数": "日米の指数・金利・為替・商品と騰落レシオ",
     "需給": "信用残・空売り・投資部門別の売買", "理論株価": "7手法の理論株価と株価の乖離",
-    "セクターローテーション": "日米の相場局面と主導業種", "日米リードラグ予想": "米国業種ETFから今日の東京の業種を予想",
+    "セクターローテーション": "日米の相場局面と主導業種",
     "ドル円動向": "ドル円の妥当水準と方向感",
 }
 
@@ -591,86 +589,6 @@ def daytrade_card():
 
 
 
-LEADLAG_URL = "https://shigehiro04-maker.github.io/jp-us-leadlag/"
-LEADLAG_LOCAL = Path.home() / "jp-us-leadlag" / "docs" / "summary.json"
-
-LEADLAG_JS = r"""<script>(function(){
-fetch("__URL__summary.json",{cache:"no-store"}).then(function(r){return r.ok?r.json():null}).then(function(S){
-  if(!S||!S.long||!S.long.length)return;
-  var e=function(s){return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;")};
-  var p=(S.perf||{})[S.main]||null, w=e(S.mood.word);
-  var h='<p>前夜の米国業種ETFから、今日の東京の業種の強弱を予想</p>'
-    +'<div class="kv"><span class="k">'+e(S.target.slice(5).replace("-","/"))+' の地合い</span><b class="v'+(S.mood.word.length>9?' s':'')+'">'+w+'</b></div>'
-    +'<div class="ixs"><span>▲ <b>'+S.long.map(e).join("・")+'</b></span><span>▼ <b>'+S.short.map(e).join("・")+'</b></span>'
-    +(p?'<span>'+e(S.main_label)+' 累積 <b>'+(p.cum>=0?"+":"")+(p.cum*100).toFixed(1)+'%</b>（'+p.n+'日）</span>':'')+'</div>';
-  document.getElementById("llbody").innerHTML=h;
-  document.getElementById("llupd").textContent="更新 "+S.created;
-}).catch(function(){});
-})();</script>"""
-
-
-# トップから開く日米リードラグのページ。公開先（jp-us-leadlag、同じ github.io）の最新ページを読み込み、
-# このページ自体の中身として表示する（iframe は iPhone で高さが崩れ、下部が黒くなるため使わない）。
-# 同じサイト内のページなので、ホーム画面に追加したアプリから開いても別ブラウザ（上に URL が出る画面）にならない。
-# 中身は毎朝 7:30 に更新される公開ページそのものなので、このトップの公開（夕方）を待たずに最新が出る。
-LEADLAG_PAGE = r"""<!doctype html><html lang="ja"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>日米リードラグ予想 | 東証 株分析</title>
-<script>(function(){var d=document.documentElement,t;try{t=localStorage.getItem('fdb-theme')}catch(e){}
-if(t==='dark'||t==='light')d.setAttribute('data-theme',t)})();</script>
-<style>body{font-family:-apple-system,BlinkMacSystemFont,"Hiragino Sans",sans-serif;padding:24px 16px;color:#52514e;background:#f6f7fb}
-@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) body{background:#000;color:#8f8e88}}
-:root[data-theme="dark"] body{background:#000;color:#8f8e88}
-a{color:#2a78d6}</style></head><body>
-<p id="msg">読み込み中…</p>
-<script>(function(){
-var SRC="__URL__", HOME=new URL("./index.html", location.href).href;
-var BAR='<div style="max-width:560px;margin:0 auto 6px;padding:4px 4px 0">'
-  +'<a href="'+HOME+'" style="color:var(--muted);text-decoration:none;font-size:14px">‹ トップ</a></div>';
-fetch(SRC+"index.html",{cache:"no-store"}).then(function(r){if(!r.ok)throw 0;return r.text()}).then(function(h){
-  h=h.replace(/<head>/i,'<head><base href="'+SRC+'">').replace(/(<body[^>]*>)/i,'$1'+BAR);
-  document.open();document.write(h);document.close();
-}).catch(function(){
-  document.getElementById("msg").innerHTML='読み込めませんでした。<a href="'+SRC+'">予想ページを直接開く</a> ／ <a href="'+HOME+'">トップへ戻る</a>';
-});
-})();</script>
-</body></html>
-"""
-
-
-def leadlag_card():
-    """日米業種リードラグ予想（jp-us-leadlag）へのカード。
-    中身は作成時点のローカルの要約で埋め、ページを開いたときに公開中の summary.json で差し替える
-    （予想は毎朝 7:30 に更新されるが、このトップの公開は夕方のため）"""
-    S = {}
-    try:
-        S = json.load(open(LEADLAG_LOCAL, encoding="utf-8"))
-    except Exception:
-        pass
-
-    def body(S):
-        desc = '<p>前夜の米国業種ETFから、今日の東京の業種の強弱を予想</p>'
-        if not S.get("long"):
-            return desc
-        perf = S.get("perf", {}).get(S.get("main", "SCS"), {})
-        pf = (f'<span>{S.get("main_label","")} 累積 <b>{perf["cum"]*100:+.1f}%</b>（{perf["n"]}日）</span>'
-              if perf else "")
-        word = S["mood"]["word"]
-        return (desc
-                + f'<div class="kv"><span class="k">{S["target"][5:].replace("-","/")} の地合い</span>'
-                + f'<b class="v{" s" if len(word) > 9 else ""}">{word}</b></div>'
-                + '<div class="ixs">'
-                + f'<span>▲ <b>{"・".join(S["long"])}</b></span>'
-                + f'<span>▼ <b>{"・".join(S["short"])}</b></span>{pf}</div>')
-
-    upd = S.get("created", "-")
-    return ('<a class="card" id="llcard" href="./leadlag.html">'
-            '<div class="t">日米リードラグ予想</div>'
-            f'<div id="llbody">{body(S)}</div>'
-            f'<div class="ft"><span id="llupd">更新 {upd}</span><span>ひらく →</span></div></a>'
-            + LEADLAG_JS.replace("__URL__", LEADLAG_URL))
-
-
 def group(title, note, *cards):
     """見出しつきのタイル群。タイルが1枚も無ければ見出しごと出さない"""
     body = "\n".join(c for c in cards if c)
@@ -1057,7 +975,7 @@ def main():
             .replace("__STOCKCARDS__", kessan_card() + "\n" + stock_cards(rows))
             .replace("__MARKET__", group("市場全体を見る", "指数・業種・需給の地合い",
                                          "" if has_heat else heatmap_card(), "" if has_idx else indices_card(),
-                                         jukyu_card(), valuation_card(), sector_card(), leadlag_card()))
+                                         jukyu_card(), valuation_card(), sector_card()))
             .replace("__MACRO__", group("マクロ・為替", "金利差・為替の方向感", usd)))
     if PREVIEW:
         Path(PREVIEW).parent.mkdir(parents=True, exist_ok=True)
@@ -1065,7 +983,7 @@ def main():
         print(f"見本を作成: {PREVIEW}")
         return
     (SITE / "index.html").write_text(page, encoding="utf-8")
-    (SITE / "leadlag.html").write_text(LEADLAG_PAGE.replace("__URL__", LEADLAG_URL), encoding="utf-8")
+    (SITE / "leadlag.html").unlink(missing_ok=True)   # 日米リードラグ予想は 2026-12-25 に廃止
     # 監視銘柄（タイトル別の一覧表。2026-11-15 から make_watch.py で作る）
     head = TMPL[TMPL.index("<script>(function(){var m="):TMPL.index("</style>") + len("</style>")]
     try:
