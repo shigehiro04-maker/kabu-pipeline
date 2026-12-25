@@ -641,7 +641,7 @@ TEMPLATE = r"""<!doctype html>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="color-scheme" content="light dark">
-<title>ドル円 ダッシュボード</title>
+<title>ドル円動向</title>
 <style>__CSS__</style>
 </head>
 <body>
@@ -650,7 +650,7 @@ TEMPLATE = r"""<!doctype html>
 <header class="top">
   <div>
     <p class="kick">USD / JPY — Rate Differential Model</p>
-    <h1>ドル円 ダッシュボード</h1>
+    <h1>ドル円動向</h1>
     <div class="meta"><span id="uUpd">更新 __UPDATED__</span><span id="uRng">データ __RANGE__</span><span>__SRC__</span></div>
   </div>
   <div class="tools">

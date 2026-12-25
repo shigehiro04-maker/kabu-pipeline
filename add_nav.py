@@ -79,6 +79,7 @@ def main():
             continue                             # 転送だけのページ
         tag = f'<!--nav:v1--><script src="./nav.js?v={v}"></script><!--/nav-->'
         h = fix_back(h)
+        h = h.replace("<h1>ドル円 ダッシュボード</h1>", "<h1>ドル円動向</h1>").replace("‹</a>ドル円 ダッシュボード</h1>", "‹</a>ドル円動向</h1>")   # 公開中の usdjpy.html（毎日の作り直しまでの分）
         k = h.rfind("</body>")
         n += write(p, h[:k] + tag + h[k:] if k >= 0 else h + tag)
     for p in SITE.glob("idx/*.html"):
