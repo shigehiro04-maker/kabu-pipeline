@@ -73,6 +73,18 @@ th{color:var(--muted);font-weight:600;font-size:12px}td.l,th.l{text-align:left}
 .chip{display:inline-block;padding:2px 10px;border-radius:99px;font-size:12px;background:var(--grid);margin:2px 4px 2px 0}
 details.card summary{cursor:pointer;font-weight:600}
 .guide p{margin:6px 0}.guide ol{padding-left:20px}.guide li{margin:4px 0}
+/* 携帯の図を大きく・余白を詰める（2026-12-25） */
+.hero{padding:16px 18px}.ktiles{margin-top:10px;gap:8px}.kt{padding:7px 12px}.skbar{margin-top:10px}.flow{gap:10px!important;margin-top:6px}
+section{margin-top:18px}.card{padding:12px}.sh{margin-bottom:6px}th,td{padding:5px 8px}.lgrid{gap:8px}a.lc{padding:10px 12px}a.lc .go{margin-top:2px}ul.lines{margin-top:8px;padding-top:8px}details.lines summary{margin-top:8px}
+.card.hero{padding:14px 18px}
+@media (max-width:700px){.wrap{padding:0 6px 28px}.card{padding:10px 8px}.card.hero{padding:10px;margin-top:6px}.big{font-size:23px;margin:0}
+.ktiles{gap:6px;margin-top:6px}.kt{padding:5px 8px;border-radius:9px;line-height:1.4}.kl,.kn{font-size:11px;line-height:1.4}.kv{font-size:18px;line-height:1.35}
+.skbar{margin-top:8px;gap:6px}.skbar .seg button{padding:3px 11px}#skInfo{margin-top:2px}.flow{gap:8px!important;margin-top:4px}
+section{margin-top:12px}.tip{margin-top:4px;line-height:1.5}th,td{padding:5px 4px}
+.lgrid{grid-template-columns:1fr 1fr;gap:6px}a.lc{padding:8px 10px;line-height:1.45}a.lc .t{font-size:12.5px}a.lc .v{font-size:16.5px}a.lc .n{font-size:11px}a.lc .go{font-size:11px;margin-top:0}
+.grid2,.grid3,.hmgrid{gap:8px}}
+@media (max-width:700px){.plot{height:370px!important}.plot.tall{height:440px!important}#pPark{height:300px!important}#pDest{height:440px!important}#hcBar{height:330px!important}
+#hcWeek{height:330px!important;min-width:0!important}#pDestWeek{height:430px!important;min-width:0!important}#pPerf,#pTrans{height:380px!important}#pCorr{height:430px!important}#pQuad{height:400px!important}}
 </style></head><body><!--KBBTN-->
 <div class="top"><div class="in"><h1><a id="mfback" href="./index.html" title="トップへ">‹</a><span id="mftitle">マネーフロー</span></h1><nav id="mfnav"></nav></div></div>
 <div class="wrap">
@@ -88,12 +100,12 @@ details.card summary{cursor:pointer;font-weight:600}
    <p class="tip">不動産（REIT）・地域別の株のETF（暗号資産は「いまの流れ」の図に入れました）。上の資金の流れと同じ方法の推定で、実際の資金流入額ではありません。</p></div>
  </div>
  <div class="card" style="margin-top:14px"><div class="hscroll"><div id="pDestWeek" style="height:420px;min-width:620px"></div></div>
-  <p class="tip">週ごとの推定買い（平常比・億ドル）。<b class="up">赤</b>＝いつもの週より買われた、<b class="dn">緑</b>＝売られた。右端は1ヶ月の値上がり率。</p></div>
+  <p class="tip">週ごとの推定買い（平常比・億ドル）。<b class="up">赤</b>＝いつもの週より買われた、<b class="dn">緑</b>＝売られた。右端は1ヶ月の値上がり率。携帯では直近5週だけを表示。</p></div>
 </section>
 
 <section id="tilt" data-v="tilt"><div class="sh"><h2>資金の出入りと偏重</h2><span class="meta">偏重＝勢い（現金比）55%・売買の偏り25%・売買代金の膨らみ20%／合計100%、中立は各17%</span></div>
  <div class="card" style="margin-bottom:14px"><div class="hmgrid"><div class="hscroll"><div id="hcWeek" style="height:300px"></div></div><div><div id="hcBar" style="height:260px"></div></div></div>
- <p class="tip">左：週ごとの推定純買い額（平常比・億ドル）。<b class="up">赤</b>＝いつもの週より買われた、<b class="dn">緑</b>＝売られた。色の濃さは「その資産のいつもの週と比べてどれだけ大きいか」。青の列は1ヶ月先に現金を上回る確率。右：この1ヶ月の合計（平常比）。</p></div>
+ <p class="tip">左：週ごとの推定純買い額（平常比・億ドル）。<b class="up">赤</b>＝いつもの週より買われた、<b class="dn">緑</b>＝売られた。色の濃さは「その資産のいつもの週と比べてどれだけ大きいか」。青の列は1ヶ月先に現金を上回る確率。右：この1ヶ月の合計（平常比）。携帯では直近5週だけを表示。</p></div>
  <div class="grid2"><div class="card"><div id="pTilt" class="plot"></div></div><div class="card"><div id="pTiltHist" class="plot"></div></div></div>
  <div class="card" style="margin-top:14px"><div id="pScore" class="plot"></div></div>
  <div class="grid2" style="margin-top:14px">
@@ -163,7 +175,29 @@ const L=(t,x={})=>Object.assign({title:{text:t,font:{size:13,color:INK}},paper_b
 const cfg={displayModeBar:false,responsive:true,scrollZoom:false,doubleClick:false};
 // 拡大・ドラッグを全グラフで止める（スマホでタップすると拡大して戻せなくなるため）。タップで値は見られる
 const lock=l=>{l=Object.assign({},l,{dragmode:false});['xaxis','yaxis','xaxis2','yaxis2'].forEach(k=>{l[k]=Object.assign({},l[k]||{},{fixedrange:true})});return l};
-['newPlot','react'].forEach(fn=>{const o=Plotly[fn].bind(Plotly);Plotly[fn]=(id,d,l,c)=>o(id,d,lock(l||{}),Object.assign({},cfg,c||{}))});
+// 携帯のグラフを大きく（2026-12-25）：余白をなくし、文字を大きく、入りきらない表は直近の週だけにする
+const MOB=innerWidth<=700,SHORT={'コモディティ':'商品','暗号資産':'暗号','10年金利':'10年','実質金利':'実質','信用スプレッド':'信用'},BR={'ゴルディロックス':'ゴルディ<br>ロックス','コモディティ':'コモ<br>ディティ','暗号資産':'暗号<br>資産'};
+function mob(id,d,l){
+ const k=typeof id==='string'?id:id.id,ax=(n,x)=>l[n]=Object.assign({},l[n]||{},x),t=l.title&&l.title.text||'';
+ l=Object.assign({},l,{font:Object.assign({},l.font,{size:12.5}),margin:{l:4,r:6,t:t?34:8,b:28},title:{text:t.replace(/（直近13週・億ドル）/,'（直近の週・億ドル）'),font:{size:14,color:INK},x:.01,xanchor:'left'},legend:Object.assign({},l.legend,{orientation:'h',x:0,y:-.09,yanchor:'top',font:{size:12.5}})});
+ d=d.map(x=>Object.assign({},x));
+ ax('yaxis',{automargin:true});if(l.yaxis2)ax('yaxis2',{automargin:true});
+ const nm=s=>s.replace(/^不動産：/,'').replace(/^株：(.+)$/,'$1株'),lab=(n,v,f)=>ax(n,{tickmode:'array',tickvals:v,ticktext:v.map(f),tickangle:0,automargin:true});
+ if(k==='hcWeek'||k==='pDestWeek'){const n=5,c=a=>a.slice(-n);
+  d[0].x=c(d[0].x);['z','text','customdata'].forEach(q=>d[0][q]=d[0][q].map(c));d.forEach(x=>x.textfont={size:12.5,color:INK});
+  ax('xaxis',{domain:[0,.79],tickfont:{size:12}});ax('xaxis2',{domain:[.81,1],tickfont:Object.assign({},l.xaxis2.tickfont,{size:12})});lab('yaxis',d[0].y,nm);
+  if(k==='pDestWeek')lab('xaxis2',d[1].x,()=>'1ヶ月')}
+ if(k==='hcBar'||k==='pDest'){const b=d[0];lab('yaxis',b.y,s=>`${nm(s)}<br><b>${b.text[b.y.indexOf(s)]}</b>`);b.textposition='none';b.hoverinfo='skip';l.xaxis=Object.assign({},l.xaxis);delete l.xaxis.range;l.margin.b=8}
+ if(k==='pCorr'){const s=v=>SHORT[v]||v;d[0].text=d[0].z.map(r=>r.map(v=>v==null?'':v.toFixed(1).replace('-0.0','0.0').replace('-','−')));d[0].textfont={size:12.5,color:INK};lab('xaxis',d[0].x,s);lab('yaxis',d[0].y,s);l.xaxis.tickfont={size:11.5}}
+ if(k==='pTrans'||k==='pPerf'){const s=v=>BR[v]||v;lab('xaxis',d[0].x,s);lab('yaxis',d[0].y,s);l.margin.b=40;d[0].textfont={size:k==='pPerf'?12.5:15,color:INK};
+  if(k==='pPerf')d[0].text=d[0].z.map(r=>r.map(v=>v==null?'':sg(v,1)+'%'))}
+ if(k==='pTilt'){const b=d[0];lab('yaxis',b.y,v=>`${v}<br><b>${b.text[b.y.indexOf(v)]}</b>`);b.textposition='none'}
+ if(k==='pFc'){d[0].textposition='inside';d[0].insidetextanchor='start';d[0].insidetextfont={color:'#fff',size:14};d[0].textangle=0;d[0].text=d[0].text.map(x=>`<b>${x}</b>`)}
+ if(k==='pFc')lab('xaxis',d[0].x,v=>BR[v]||v),l.legend.y=-.14;
+ if(k==='pQuad'){d[0].textfont={size:11,color:INK2};l.margin.b=40}
+ return [d,l];
+}
+['newPlot','react'].forEach(fn=>{const o=Plotly[fn].bind(Plotly);Plotly[fn]=(id,d,l,c)=>{if(MOB)[d,l]=mob(id,d,l||{});return o(id,d,lock(l||{}),Object.assign({},cfg,c||{}))}});
 const refit=()=>document.querySelectorAll('.js-plotly-plot').forEach(d=>{try{Plotly.Plots.resize(d)}catch(e){}});
 window.addEventListener('load',()=>setTimeout(refit,50));window.addEventListener('orientationchange',()=>setTimeout(refit,300));
 // ================= ページの切り替え（まとめ＝moneyflow.html／詳しい図＝moneyflow_○○.html） =================
@@ -225,12 +259,12 @@ function drawSankey(){
  if(!F.length){box.innerHTML='<p class="mut" style="padding:40px 0;text-align:center">'+(q.fc?'いまは資産どうしの差が小さく、目立つ移動は予測されていません':'目立った流れはありません')+'</p>';return}
  const ord=[...cls,OUTS],side=k=>ord.filter(c=>F.some(x=>x[k]===c));
  const Ls=side('from'),Rs=side('to'),val=x=>!q.fc&&skS==='root'?Math.sqrt(x.usd):x.usd;
- const slot=nar?42:46,n=Math.max(Ls.length,Rs.length),H=Math.max(nar?300:360,n*slot+70),top=26;
+ const slot=nar?58:46,n=Math.max(Ls.length,Rs.length),H=Math.max(nar?440:350,n*slot+(nar?40:60)),top=nar?22:24;
  // 帯の太さの合計がはみ出さない倍率。ラベルの高さ（slot）は必ず確保する
  const sum=(S,k)=>S.map(c=>F.filter(x=>x[k]===c).reduce((s,x)=>s+val(x),0));
  const need=(S,k,z)=>sum(S,k).reduce((s,v)=>s+Math.max(slot,v*z+12),0);
  let lo=0,hi=1e6;for(let i=0;i<60;i++){const m=(lo+hi)/2;(Math.max(need(Ls,'from',m),need(Rs,'to',m))<=H-top?lo=m:hi=m)}
- const z=lo,w=x=>val(x)*z,gut=nar?104:170,bw=nar?10:14,xl=gut,xr=W-gut;
+ const z=lo,w=x=>val(x)*z,gut=nar?0:170,bw=nar?12:14,xl=gut,xr=W-gut;
  const place=(S,k)=>{const h=sum(S,k).map(v=>v*z),sl=h.map(v=>Math.max(slot,v+12)),free=(H-top-sl.reduce((a,b)=>a+b,0))/S.length;let y=top;const o={};
   S.forEach((c,i)=>{const s=sl[i]+free;o[c]={y:y+(s-h[i])/2,h:h[i],off:0,mid:y+s/2};y+=s});return o};
  const PL=place(Ls,'from'),PR=place(Rs,'to'),col=c=>CC[c]||MUT;
@@ -242,16 +276,16 @@ function drawSankey(){
   g+=`<linearGradient id="skg${i}" gradientUnits="userSpaceOnUse" x1="${x0}" x2="${x1}" y1="0" y2="0"><stop offset="0" stop-color="${col(l.from)}"/><stop offset="1" stop-color="${col(l.to)}"/></linearGradient>`;
   const d=`M${x0},${l.y0}C${xm},${l.y0} ${xm},${l.y1} ${x1},${l.y1}`,t=q.fc?`${l.from} → ${l.to}`:`${l.from} → ${l.to}：${yen(l.usd).replace('+','')}`;
   p+=`<g class="lk" data-i="${i}"><title>${t}</title><path d="${d}" fill="none" stroke="url(#skg${i})" stroke-opacity="${q.fc?.28:.45}" stroke-width="${Math.max(1.5,l.w)}"/><path d="${d}" fill="none" stroke="transparent" stroke-width="${Math.max(14,l.w)}"/></g>`});
- const node=(c,P,left)=>{const o=P[c],x=left?xl:xr-bw,tx=left?xl-8:xr+8,an=left?'end':'start',out=c===OUTS;
+ const node=(c,P,left)=>{const o=P[c],x=left?xl:xr-bw,tx=nar?(left?xl+bw+7:xr-bw-7):left?xl-8:xr+8,an=left!==nar?'end':'start',hl=nar?` stroke="${SURF}" stroke-width="4" stroke-linejoin="round" paint-order="stroke" pointer-events="${c===OUTS?'auto':'none'}"`:'',out=c===OUTS;
   const tot=F.filter(v=>v[left?'from':'to']===c).reduce((s,v)=>s+v.usd,0);
   const sub=q.fc?`確率 ${f(FC[c]['確率']*100,0)}%`:yen(left?-tot:tot);
   const cc=q.fc||out?INK2:left?DN:UP,h=Math.max(3,o.h);
   const s=`<rect x="${x}" y="${o.mid-h/2}" width="${bw}" height="${h}" rx="2" fill="${col(c)}"/>
-  <text x="${tx}" y="${o.mid-3}" text-anchor="${an}" font-size="${nar?12.5:14}" font-weight="700" fill="${INK}">${c}${nar||out?'':`<tspan dx="6" font-size="11" font-weight="500" fill="${MUT}">偏重${f(tn[c],0)}%</tspan>`}</text>
-  <text x="${tx}" y="${o.mid+13}" text-anchor="${an}" font-size="${nar?11.5:13}" font-weight="700" fill="${out?ACC:cc}">${out?yen(tot).replace('+',''):sub}${out&&!nar?'　候補 →':''}</text>`;
+  <text x="${tx}" y="${o.mid-3}"${hl} text-anchor="${an}" font-size="${nar?16:14}" font-weight="700" fill="${INK}">${c}${nar||out?'':`<tspan dx="6" font-size="11" font-weight="500" fill="${MUT}">偏重${f(tn[c],0)}%</tspan>`}</text>
+  <text x="${tx}" y="${o.mid+(nar?16:13)}"${hl} text-anchor="${an}" font-size="${nar?15:13}" font-weight="700" fill="${out?ACC:cc}">${out?yen(tot).replace('+',''):sub}${out&&!nar?'　候補 →':''}</text>`;
   return out?`<a href="./moneyflow_dest.html"><title>行き先の候補を見る</title>${s}</a>`:s};
  box.innerHTML=`<svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="img" aria-label="資金の移動のサンキー図"><defs>${g}</defs>
-  <text x="${xl+bw}" y="13" text-anchor="end" font-size="12" font-weight="700" fill="${MUT}">${q.fc?'弱い見通し':'お金が出た所'}</text><text x="${xr-bw}" y="13" text-anchor="start" font-size="12" font-weight="700" fill="${MUT}">${q.fc?'強い見通し':'入った所'}</text>
+  <text x="${nar?0:xl+bw}" y="13" text-anchor="${nar?'start':'end'}" font-size="12" font-weight="700" fill="${MUT}">${q.fc?'弱い見通し':'お金が出た所'}</text><text x="${nar?W:xr-bw}" y="13" text-anchor="${nar?'end':'start'}" font-size="12" font-weight="700" fill="${MUT}">${q.fc?'強い見通し':'入った所'}</text>
   ${p}${Ls.map(c=>node(c,PL,true)).join('')}${Rs.map(c=>node(c,PR,false)).join('')}</svg>`;
  const pick=i=>{box.classList.toggle('sel',i!=null);box.querySelectorAll('.lk').forEach(e=>e.classList.toggle('on',+e.dataset.i===i));
   if(i==null){info.textContent=hint;return}const l=links[i];
@@ -265,7 +299,7 @@ function initSankey(){
 }
 function heroB(){
  const rk=fr.map(([k,p])=>{const p1=FC[k]['1ヶ月前の確率'];return `<tr><td class="l"><span class="dot" style="background:${CC[k]}"></span>${k}</td>
-  <td style="text-align:left"><span class="pbar" style="width:${p*110}px;background:${CC[k]}"></span><b>${f(p*100,0)}%</b></td>
+  <td style="text-align:left"><span class="pbar" style="width:${p*(innerWidth<560?56:110)}px;background:${CC[k]}"></span><b>${f(p*100,0)}%</b></td>
   <td class="${ud(FC[k]['期待超過リターン%'])}">${sg(FC[k]['期待超過リターン%'],1)}%</td>
   <td class="${ud(p-p1)}">${p1==null?'–':sg((p-p1)*100,0)+'pt'}</td></tr>`}).join('');
  return `<div class="card hero">${head}
