@@ -594,7 +594,32 @@ header .meta{border:0;margin:0;padding-top:0}
 @media (min-width:1280px) and (max-width:1399px){#cbar s{display:none}#cbar button,#cbar a{padding:0 5px}.jc{padding:5px 5px 3px}.jc .jv{font-size:15px}.jc .jv small{font-size:10px;margin-left:1px}}
 /* 4つのメーターの高さをそろえる：判定の札は点数の下の段に固定（折り返す列と折り返さない列でずれないように） */
 @media (min-width:621px){.q>svg:not(.shar){margin-top:auto}.q .ro{margin-bottom:3px}}
-@media (min-width:621px) and (max-width:1599px){.q .ro{flex-direction:column;align-items:flex-start;gap:1px}}/*/tight*/
+@media (min-width:621px) and (max-width:1599px){.q .ro{flex-direction:column;align-items:flex-start;gap:1px}}
+/* 売買シグナルの箱を低く（2026-12-25、PC・iPad）：点数と札を1行に、左の説明も段を減らす。スマホ（〜620px）はそのまま */
+@media (min-width:621px){
+  #sigcard{padding:7px 12px}
+  .big{gap:10px}.big .lab{font-size:18px;padding:3px 11px;border-radius:9px;border-width:1.5px}.big .hd{font-size:13px;line-height:1.35}.big .ds{font-size:11.5px;line-height:1.4}
+  #notes{margin-top:3px;font-size:11.5px;line-height:1.55}#plan{margin-top:3px;font-size:11.5px;gap:1px 10px}
+  .q h4{font-size:12px;line-height:1.25}.q .cap{font-size:10.5px;line-height:1.25}
+  .q .ro{flex-direction:row;flex-wrap:nowrap;align-items:center;gap:6px;margin:1px 0 0}.q .ro b{font-size:20px;line-height:1.15}.q .pill{font-size:10.5px;line-height:1.45;padding:0 7px;border-width:1px}
+  .q>svg:not(.shar){height:16px;margin:auto 0 -1px}.q .qe{font-size:10px;line-height:1.2;margin:0}
+  .q.shp{padding-bottom:0}.q.shp .shrow{margin:1px 0 0;gap:6px}.q.shp svg.shar{width:32px;height:22px}.q.shp .shn{font-size:14.5px;line-height:1.2}.q.shp .shl{font-size:10.5px;line-height:1.3;margin:auto 0 0;align-self:flex-start}
+  .sigfoot .tgl{font-size:10.5px;line-height:1.4;padding:0 7px;flex-direction:row;border-radius:99px}.sigfoot .tgl .tri{order:0}
+}
+/* 説明の札（チップ）は文の続きに置き、段を増やさない */
+@media (min-width:621px){#notes .chips{display:inline;margin:0}#notes .chip{display:inline-block;margin-left:5px;font-size:10.5px;line-height:1.4;padding:0 7px;white-space:nowrap}#plan>*{white-space:nowrap}}
+@media (min-width:1101px){#sigcard .hero{align-items:center;grid-template-columns:fit-content(640px) minmax(0,1fr)}}
+@media (min-width:621px) and (max-width:1699px){.q .ro{gap:4px}.q .ro b{font-size:19px}.q .pill{font-size:10px;padding:0 5px}.q.shp .shn{font-size:13.5px}}
+@media (min-width:1101px) and (max-width:1599px){#sigcard .hero{grid-template-columns:fit-content(490px) minmax(0,1fr);gap:14px}.q{padding:0 10px}#plan{gap:1px 8px}}
+/* iPad 横向き〜小さめのPC：IN・利確・損切りの行は下段に通す */
+@media (min-width:1101px) and (max-width:1380px){#sigcard .hero{grid-template-columns:fit-content(410px) minmax(0,1fr);grid-template-rows:auto 1fr auto;gap:0 10px}.hero>div:first-child{display:contents}.big{grid-area:1/1}#notes{grid-area:2/1;align-self:start}#plan{grid-area:3/1/4/3;margin-top:4px}.quad{grid-area:1/2/3/3}.big .ds{letter-spacing:-.02em}.q{padding:0 6px}.q .ro b{font-size:18px}}
+@media (min-width:1101px) and (max-width:1180px){#sigcard .hero{grid-template-columns:fit-content(360px) minmax(0,1fr)}.q .cap,.q .pill{letter-spacing:-.04em}}
+/* 縦向きタブレット：総合判定と説明を左右に、その下に5項目 */
+@media (min-width:621px) and (max-width:1100px){
+  #sigcard{display:grid;grid-template-columns:minmax(0,1fr)}#sigcard .hero{grid-area:1/1;gap:8px}.sigfoot{grid-area:1/1;align-self:end;justify-self:end;margin:0}.sigdet{grid-area:2/1}
+  .hero>div:first-child{display:grid;grid-template-columns:fit-content(38%) minmax(0,1fr);gap:0 14px;align-items:center}.hero>div:first-child .big{grid-row:1/3}
+  .quad{gap:8px 12px}#plan{gap:1px 7px}
+}/*/tight*/
 </style>
 </head>
 <body>
@@ -620,7 +645,7 @@ header .meta{border:0;margin:0;padding-top:0}
     </div>
     <div class="quad" id="quad"></div>
   </div>
-  <div class="sigfoot"><button class="tgl" id="sig-tgl" aria-expanded="false"><span class="tri">▾</span> 内訳・推移</button></div>
+  <div class="sigfoot"><button class="tgl" id="sig-tgl" aria-expanded="false" title="内訳・推移"><span class="tri">▾</span> 内訳</button></div>
   <div class="sigdet" id="sigdet" hidden>
     <div><h5>テクニカルの内訳</h5><div id="partsT"></div></div>
     <div><h5>ファンダメンタルの内訳</h5><div id="partsF"></div></div>
@@ -1573,7 +1598,7 @@ $('wbox').addEventListener('submit',e=>{e.preventDefault();const K=window.KW,i=e
   const l=K.create(i.value);if(!l){i.focus();return;}K.addCode(l.id,I.code);drawWatch();});
 $('wbox').addEventListener('click',e=>{if(e.target.dataset.w==='close'){$('wbox').hidden=true;drawWatch();}});
 drawWatch();
-toggle($('sig-tgl'),$('sigdet'),'one-sigdet',['内訳・推移','閉じる'],(v,init)=>{if(!init){draw();drawFund();}});
+toggle($('sig-tgl'),$('sigdet'),'one-sigdet',['内訳','閉じる'],(v,init)=>{if(!init){draw();drawFund();}});
 draw();drawFund();
 /* 需給カードは後で描かれるので、3列表示では描き終わってから高さを合わせ直す */
 setTimeout(()=>{if(innerWidth>=1280){draw();drawFund();}},0);
