@@ -75,7 +75,7 @@ addEventListener('popstate',()=>{if(!backing)return;const id=decodeURIComponent(
 D.addEventListener('click',e=>{const a=e.target.closest&&e.target.closest('a[href]');if(!a||e.defaultPrevented||e.button||e.metaKey||e.ctrlKey||e.shiftKey||a.closest('.kn')&&a.id!=='knk')return;
  if(a.id==='knk'||a.id==='home'||a.id==='mfback'||/^‹/.test(a.textContent.trim())&&relOf(a.href)!=null){e.preventDefault();goBack(a.href);}},true);
 if(me&&me.k==='one'){const h=D.getElementById('h-name');if(h){const a=D.createElement('a');a.id='knk';a.className='kn';a.href=BASE+'list.html';a.setAttribute('aria-label','前の画面へ戻る');a.title='前の画面へ戻る';a.innerHTML=I(IC.back);h.parentNode.insertBefore(a,h);a.style.cssText='all:unset;cursor:pointer';}
- D.querySelectorAll('header .tbtn[href]').forEach(a=>{const r=relOf(a.href);if(r==='index.html')a.dataset.kn=1;else if(r==='one/index.html'||r==='list.html'){a.id='kn-ch';a.href=url('',me.c);a.textContent='個別チャート ›';}});}
+ D.querySelectorAll('header .tbtn[href]').forEach(a=>{const r=relOf(a.href);if(r==='index.html')a.dataset.kn=1;else if(r==='one/index.html'||r==='list.html'){a.id='kn-ch';a.href=url('',me.c);a.textContent='チャート';a.style.display='inline-flex';a.style.alignItems='center';const z=a.cloneNode();z.id='kn-zen';z.href=BASE+'list.html#zen='+encodeURIComponent(me.c);z.textContent='全指標';a.after(' ',z);}});}
 D.querySelectorAll('#home,.home,#mfback,h1>a').forEach(a=>{if(a.id==='home'||/^‹/.test(a.textContent.trim())){a.title='前の画面へ戻る';a.setAttribute('aria-label','前の画面へ戻る');if(a.textContent.trim()==='‹ トップ')a.textContent='‹ 戻る';}});
 
 /* ---- 前へ・次へ：どの一覧から来たかを覚える ---- */
