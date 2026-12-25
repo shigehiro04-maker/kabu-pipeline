@@ -117,7 +117,8 @@ for spec in CONFIG["variants"]:   # 例 {"model": "amazon/chronos-3-synth-base",
         for n, i in enumerate(ds):
             sel = np.nonzero(liq[i] & enough[i])[0]
             if CONFIG.get("frac", 1) < 1:   # 決まった種で銘柄を間引く（全部のモデルで同じ銘柄）
-                rs = np.random.RandomState(int(C.index[i].strftime("%Y%m%d"))); sel = np.sort(rs.choice(sel, int(len(sel) * CONFIG["frac"]), replace=False))
+                rs = np.random.RandomState(int(C.index[i].strftime("%Y%m%d"))); pick = np.sort(rs.choice(sel, int(len(sel) * CONFIG["frac"]), replace=False))
+                sel = np.setdiff1d(sel, pick) if CONFIG.get("rest") else pick   # rest＝選ばれなかった残りの銘柄（PREREG_予想の幅3.md）
             q = forecast(pipe, items(dat, i, sel, spec["cov"]))
             for k, h in enumerate(HZ):
                 if i + h >= len(C): continue

@@ -37,4 +37,4 @@ for m in [x for x in ("jp", "us") if glob.glob(f"{D}/ts_{x}_*/")]:
     covok = .75 <= np.mean([R[h]["cov"][1] for h in HORIZONS]) <= .85
     J["band"] = dict(better=int(better), worse=bool(worse), cov=bool(covok), ok=bool(better >= 3 and not worse and covok))
     print("判定", m, J, flush=True); OUT[m] = dict(r=R, judge=J)
-json.dump(OUT, open(out_dir("jp") / "ts_compare.json", "w"), ensure_ascii=False, indent=1)
+json.dump(OUT, open(out_dir("jp") / __import__("os").environ.get("AIP_COMPARE_OUT", "ts_compare.json"), "w"), ensure_ascii=False, indent=1)
