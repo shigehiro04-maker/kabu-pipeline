@@ -148,6 +148,21 @@ def bar_days(yf, sym):
     return out
 
 
+def prev_mid(yf, sym):
+    """24時間動くものの前日の終わりの値。前日の最後の30分の5分足が欠けているときは、当日の最初の足を使う（取得先によって欠けるため。2026-12-25）"""
+    try:
+        h = yf.Ticker(sym).history(period="5d", interval="5m")["Close"].dropna()
+        d0 = h.index[-1].normalize()
+        a, b = h[h.index < d0], h[h.index >= d0]
+        if (d0 - a.index[-1]).total_seconds() <= 1800:
+            return float(a.iloc[-1])
+        if (d0 - a.index[-1]).total_seconds() < 86400 and (b.index[0] - d0).total_seconds() <= 1800:
+            return float(b.iloc[0])
+    except Exception:
+        pass
+    return None
+
+
 def with_pd(yf, k, day, t):
     """pd＝その値の前の取引日。ページは、手元の日足の最後が pd ならその正式な終値を前日比の基準にする（2026-12-25）"""
     p = [d for d in bar_days(yf, KEYS[k]) if d < day]
@@ -277,7 +292,7 @@ def fetch(today, only=None):
                 # 2026-12-25：日足は前日の行が抜けることがあるので、5分足の前の日の最後の値（為替は土日を飛ばす）
                 B = bar_days(yf, sym)
                 D = sorted(d for d in B if sym == "BTC-USD" or datetime.date.fromisoformat(d).weekday() < 5)
-                prev = B[D[-2]] if len(D) >= 2 else float("nan")
+                prev = prev_mid(yf, sym) or (B[D[-2]] if len(D) >= 2 else float("nan"))
             elif not prev > 0:
                 prev = float(fi["previous_close"])
         except Exception as ex:
