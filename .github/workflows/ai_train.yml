@@ -115,10 +115,16 @@ jobs:
           fi
           bash cloud/aip_io.sh restore ${{ matrix.m }}
 
+      - name: Kaggle の道具を入れる（材料つきの値幅。AI予想/aip_band3_daily.py）
+        if: inputs.check
+        continue-on-error: true
+        run: python -m venv ~/.cache/kaggle_venv && ~/.cache/kaggle_venv/bin/pip install -q kaggle
+
       - name: 毎日の予想を試す（check のときだけ）
         if: inputs.check
         env:
           SEC_CONTACT: ${{ secrets.SEC_CONTACT }}
+          KAGGLE_API_TOKEN: ${{ secrets.KAGGLE_API_TOKEN }}
         run: |
           B="$HOME/株分析"; [ "${{ matrix.m }}" = us ] && B="$HOME/米国株分析"
           mkdir -p "$B/data/charts"

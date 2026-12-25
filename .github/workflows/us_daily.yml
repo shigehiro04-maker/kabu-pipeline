@@ -144,6 +144,10 @@ jobs:
           git -C "$HOME/米国株分析" checkout -f -- .
           rmdir "$HOME/米国株分析/logs/run_daily.lock" 2>/dev/null || true
 
+      - name: Kaggle の道具を入れる（材料つきの値幅。AI予想/aip_band3_daily.py）
+        continue-on-error: true
+        run: python -m venv ~/.cache/kaggle_venv && ~/.cache/kaggle_venv/bin/pip install -q kaggle
+
       - name: AI予想のデータを取り出す（学習済みモデル・毎日の予想の記録。リリース ai-yosou）
         continue-on-error: true
         run: bash cloud/aip_io.sh restore us
@@ -189,6 +193,7 @@ jobs:
         continue-on-error: true
         env:
           SEC_CONTACT: ${{ secrets.SEC_CONTACT }}
+          KAGGLE_API_TOKEN: ${{ secrets.KAGGLE_API_TOKEN }}
         run: |
           echo "START_LINE=$(( $(wc -l < "$HOME/米国株分析/logs/run_daily.log" 2>/dev/null || echo 0) + 1 ))" >> "$GITHUB_ENV"
           python3 cloud/steptime.py "$RUNNER_TEMP/steptime.tsv" bash "$HOME/米国株分析/run_daily.sh"   # 処理ごとの時間も記録

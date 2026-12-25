@@ -158,6 +158,10 @@ jobs:
           rm -f logs/cloud_result.env logs/cloud_notify.txt
           rmdir logs/run_daily.lock 2>/dev/null || true
 
+      - name: Kaggle の道具を入れる（材料つきの値幅。AI予想/aip_band3_daily.py）
+        continue-on-error: true
+        run: python -m venv ~/.cache/kaggle_venv && ~/.cache/kaggle_venv/bin/pip install -q kaggle
+
       - name: AI予想のデータを取り出す（学習済みモデル・毎日の予想の記録。リリース ai-yosou）
         continue-on-error: true
         run: bash cloud/aip_io.sh restore jp
@@ -206,6 +210,8 @@ jobs:
       - name: 日次更新（run_daily.sh）
         id: run
         continue-on-error: true
+        env:
+          KAGGLE_API_TOKEN: ${{ secrets.KAGGLE_API_TOKEN }}
         run: python3 cloud/steptime.py "$RUNNER_TEMP/steptime.tsv" bash run_daily.sh   # 処理ごとの時間も記録
 
       - name: AI予想のデータを保存する

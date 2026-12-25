@@ -74,12 +74,13 @@ h3{font-size:14px;margin:24px 0 8px;display:flex;align-items:baseline;gap:6px 10
   <h3>毎月の点検<small id="rv-d"></small></h3><div id="rv"></div></div>
 </div>
 <div class="note"><b>機械学習</b>：株価・出来高から作った33項目<span id="nt-u"></span>で、銘柄どうしの強弱を学習（LightGBM）。<span id="nt-m"></span>上昇確率は、学習に使っていない年の結果に合わせて直しています。
-<b>時系列AI</b>：公開されている学習済みモデル Chronos-3（合成データだけで学習した版）に、株価の並びだけを見せて先を予測させたもの。
+<b>時系列AI</b>：公開されている学習済みモデル Chronos-3（合成データだけで学習した版）に、株価の並びだけを見せて先を予測させたもの。<span id="nt-b3"></span>
 検証はどちらも、その時点までに分かる値だけを使っています。いま上場している銘柄だけで検証しているため、上場廃止になった銘柄は含まれず、成績は実際より少し良く見えている可能性があります。上昇確率は、過去に同じくらいの順位だった組（20組）の実績より高くは出さないので、上位の銘柄は同じ確率で並びます（強弱は順位でご覧ください）。売買の手数料・税金は入れていません。「参考材料」は、決算・需給・アナリスト・ニュースのうち追い風と向かい風の数で、上昇確率とは別に数えています。
 投資判断の材料の一つとしてご覧ください。<span id="built"></span></div>
 </div>
 <script>
 const D=__DATA__,$=id=>document.getElementById(id),HZ=[[1,'翌営業日'],[5,'1週間'],[20,'1か月'],[60,'3か月']],BL='#3b82f6',OR='#e08a00';
+if((D.b3||[]).length)$('nt-b3').textContent=D.b3.map(h=>(HZ.find(x=>x[0]===h)||[])[1]).join('・')+'先の値幅は、株価のほかに市場全体・業種の値動き、売買代金、日中の値幅も見せた、より大きいモデルで作っています（売買が十分な銘柄だけ。過去の検証で幅の誤差が小さくなったため）。';
 const LS=k=>'aip-'+D.m+'-'+k,get=(k,d)=>{try{return localStorage.getItem(LS(k))||d}catch(e){return d}},put=(k,v)=>{try{localStorage.setItem(LS(k),v)}catch(e){}};
 const fmt=(v,d=0)=>v==null||!isFinite(v)?'―':Number(v).toLocaleString('ja-JP',{minimumFractionDigits:d,maximumFractionDigits:d});
 const pc=(v,d=0)=>v==null?'―':fmt(v*100,d)+'%',cl=p=>p==null?'na':p>=.525?'u':p<=.475?'d':'';

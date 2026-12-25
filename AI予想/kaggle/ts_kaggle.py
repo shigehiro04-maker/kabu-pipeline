@@ -7,9 +7,11 @@ mode="run"：検証（aip_ts_backtest.py と同じ日付・同じ銘柄の選び
 重要：cross_learning=False（True だと一緒に渡した系列どうしが参照し合い、未来が漏れる）。"""
 import os, sys, json, time, glob, subprocess
 CONFIG = json.loads('''__CONFIG__''')
+if CONFIG.get("stamp") and not glob.glob(f"/kaggle/input/**/stamp_{CONFIG['stamp']}.txt", recursive=True) and not os.environ.get("KDATA"):   # 毎日の予想：今日のデータか確かめる
+    print("データが今日のものではありません", flush=True); sys.exit(1)
 if not os.environ.get("SKIP_PIP"): subprocess.run([sys.executable, "-m", "pip", "install", "-q", "chronos-forecasting==3.0.0"], check=True)
 NG = int(os.environ.get("KNGPU", "0") or 0)
-if CONFIG["mode"] == "run" and not os.environ.get("CHILD") and NG == 0:
+if CONFIG["mode"] in ("run", "latest") and not os.environ.get("CHILD") and NG == 0:
     import torch as _t; NG = _t.cuda.device_count()
     if NG > 1:   # GPU ごとに子のプロセスを起動して、日付を分けて計算する（2026-12-24）
         me = os.path.abspath(__file__) if "__file__" in globals() else sys.argv[0]
@@ -22,12 +24,13 @@ if CONFIG["mode"] == "run" and not os.environ.get("CHILD") and NG == 0:
             parts = sorted(_g.glob(f.replace("_g0.parquet", "_g*.parquet")))
             _pd.concat([_pd.read_parquet(x) for x in parts]).to_parquet(f.replace("_g0.parquet", ".parquet")); [os.remove(x) for x in parts]
         for f in _g.glob(f"{out}/result_g*.json"): res.update(_j.load(open(f))); os.remove(f)
+        if all(x == 0 for x in rc) and CONFIG.get("stamp"): res["stamp"] = CONFIG["stamp"]
         _j.dump(res, open(f"{out}/result.json", "w"), indent=1); print("完了（まとめ）", res, flush=True); sys.exit(0 if all(x == 0 for x in rc) else 1)
 import numpy as np, pandas as pd, torch
 from chronos import BaseChronosPipeline
 CHILD = os.environ.get("CHILD")
 
-D = os.environ.get("KDATA") or os.path.dirname(glob.glob("/kaggle/input/**/close_jp.parquet", recursive=True)[0]); OUT = os.environ.get("KOUT", "/kaggle/working")
+D = os.environ.get("KDATA") or os.path.dirname(glob.glob("/kaggle/input/**/close_*.parquet", recursive=True)[0]); OUT = os.environ.get("KOUT", "/kaggle/working")
 DEV = os.environ.get("KDEV", "cuda"); sync = (lambda: torch.cuda.synchronize()) if DEV == "cuda" else (lambda: None)
 CTX, BATCH, HZ = 512, CONFIG.get("batch", 64), [1, 5, 20, 60]
 QS = [.05, .1, .2, .3, .4, .5, .6, .7, .8, .9, .95]
@@ -111,6 +114,12 @@ for spec in CONFIG["variants"]:   # 例 {"model": "amazon/chronos-3-synth-base",
             res[f"{spec['tag']}_{m}"] = dict(per_sec=len(X) / dt, n=len(X), p20=float(np.mean(prob_up(q[:, 2]) > .5)), q90_60=float(np.median(q[:, 3, 9])),
                                              gpu_mem_gb=torch.cuda.max_memory_allocated() / 1e9 if DEV == "cuda" else 0)
             print(spec["tag"], m, f"{len(X) / dt:.1f} 本/秒", res[f"{spec['tag']}_{m}"], flush=True); continue
+        if CONFIG["mode"] == "latest":   # 最新日だけ（aip_band3_daily.py。2026-12-25）
+            i = len(C) - 1; sel = np.nonzero(liq[i] & enough[i])[0]; suf = f"_g{CHILD}" if CHILD is not None else ""
+            if CHILD is not None: sel = sel[int(CHILD)::NG]
+            t = time.time(); q = forecast(pipe, items(dat, i, sel, spec["cov"])); r = dict(date=C.index[i], code=C.columns.values[sel])
+            for k, h in enumerate(HZ): r[f"q10_{h}"], r[f"q50_{h}"], r[f"q90_{h}"] = q[:, k, 1], q[:, k, 5], q[:, k, 9]
+            pd.DataFrame(r).to_parquet(f"{OUT}/bt_ts_{spec['tag']}_{m}{suf}.parquet"); res[f"{spec['tag']}_{m}{suf}"] = dict(sec=time.time() - t, rows=len(sel)); print(m, C.index[i].date(), len(sel), f"{time.time() - t:.0f}s", flush=True); continue
         a, b = map(int, CONFIG["shard"].split("/")); ds = ds[a::b]
         if CHILD is not None: ds = ds[int(CHILD)::NG]
         acc = {h: [] for h in HZ}; t = time.time(); suf = f"_g{CHILD}" if CHILD is not None else ""
@@ -130,4 +139,5 @@ for spec in CONFIG["variants"]:   # 例 {"model": "amazon/chronos-3-synth-base",
         res[f"{spec['tag']}_{m}{suf}"] = dict(sec=time.time() - t, dates=len(ds), rows=int(sum(len(x) for x in acc[1])))
     del pipe
     if DEV == "cuda": torch.cuda.empty_cache()
+if CHILD is None and CONFIG.get("stamp"): res["stamp"] = CONFIG["stamp"]
 json.dump(res, open(f"{OUT}/result{'_g' + CHILD if CHILD is not None else ''}.json", "w"), indent=1); print("完了", res, flush=True)

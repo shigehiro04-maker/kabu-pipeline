@@ -30,10 +30,19 @@ if [ "$part" != idx ]; then
     st "$P" -W ignore aip_fetch_ext.py finra
     [ "$(date +%u)" = 1 ] && st "$P" -W ignore aip_fetch_ext.py splits
   fi
+  # 材料つきの時系列AI（Kaggle の無料 GPU、10分前後）を裏で始める。ほかの予想と同時に進め、下で待つ（PREREG_予想の幅3.md。2026-12-25）
+  KP=""; if [ -n "${KAGGLE_API_TOKEN:-}" ]; then "$P" -W ignore aip_band3_daily.py "$m" run > "$LOG.band3" 2>&1 & KP=$!; fi
   st "$P" -W ignore aip_predict.py "$m" --nn && st "$P" -W ignore aip_predict.py "$m"
   [ $TSOK = 1 ] && st "$T" -W ignore aip_ts_backtest.py "$m" --latest
   # 急騰・急落した銘柄の予想の幅を直す（PREREG_予想の幅2.md で合格した市場・方法だけ。2026-12-23）
   [ -f "band2_judge_$m.json" ] && st "$P" -W ignore aip_band2.py "$m" latest
+  # 1か月・3か月先の値幅を材料つきの長さに替える（東証は3か月だけ）。失敗した日は今までの幅のまま
+  if [ -n "$KP" ]; then
+    wait "$KP"; KRC=$?; { echo "## $(date '+%F %T') $m Kaggle（材料つきの幅）"; cat "$LOG.band3"; } >> "$LOG"
+    if [ $KRC -eq 0 ]; then st "$P" -W ignore aip_band3_daily.py "$m" apply
+    else note "材料つきの値幅を作れなかったので、今までの幅のまま：$(grep -v '^\s*$' "$LOG.band3" | tail -2 | tr '\n' ' ' | cut -c1-300)"; fi
+    rm -f "$LOG.band3"
+  fi
 fi
 st "$P" -W ignore aip_index.py ml "$m" --latest
 [ $TSOK = 1 ] && st "$T" -W ignore aip_index.py ts "$m" --latest
