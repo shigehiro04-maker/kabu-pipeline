@@ -295,7 +295,8 @@ def fetch(today, only=None):
             except Exception as ex:
                 print(f"  topix（Yahoo!ファイナンス）取れませんでした: {ex}（ETF 換算を使う）")
                 base = topix_prev(today)
-                if not base:
+                if not base:      # クラウドには TOPIX の日足が無いので、ETF の前日比だけ渡し、ページの正式な終値に掛ける（2026-12-25）
+                    tiles[k] = dict(tile(k, last / prev, 1.0), rel=True, close=round(last / prev, 7))
                     continue
                 last, prev = base * last / prev, base
         tiles[k] = tile(k, last, prev)

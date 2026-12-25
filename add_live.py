@@ -96,6 +96,7 @@ fetch('./live_indices.json?'+Date.now(),{cache:'no-store'}).then(function(r){ret
   var ld=x.d&&x.d.length?x.d[x.d.length-1]:0,same=v.eod||/^(usdjpy|wti|gold|btc)$/.test(x.key);
   if(today<ld||(today===ld&&!same))return;
   // 前日比の基準：ページの日足に前の取引日（v.pd）の正式な終値があればそれを使う
+  if(v.rel){var ri=x.d?x.d.length-1:-1;while(ri>=0&&x.d[ri]>=today)ri--;if(ri<0||!v.pd||x.d[ri]!==dnum(v.pd))return;v=Object.assign({},v,{prev:x.c[ri],close:Math.round(v.close*x.c[ri]*100)/100})}
   if(v.pd&&x.d&&x.kind!=='rate'){var pn=dnum(v.pd),pi=x.d.length-1;while(pi>=0&&x.d[pi]>=today)pi--;if(pi>=0&&x.d[pi]===pn)v=Object.assign({},v,{prev:x.c[pi]})}
   var mm;try{mm=x.d&&x.c?lvMet(x,today,v.close,v.prev):null}catch(e){mm=null}
   if(!mm)mm={close:v.close,chg:v.close-v.prev,chgPct:(v.close/v.prev-1)*100};
