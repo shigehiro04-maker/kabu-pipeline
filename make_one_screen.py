@@ -383,7 +383,7 @@ def main(codes):
         if d is None:
             skip.append(f"{code}:株価なし")
             continue
-        title = html.escape(f"{d['info']['name']}（{code}）")
+        title = html.escape(f"{code} {d['info']['name']}")
         data = json.dumps(d, ensure_ascii=False, separators=(",", ":")).replace("</", "<\\/")
         (OUT / f"{code}.html").write_text(page.replace("__TITLE__", title).replace("__DATA__", data), encoding="utf-8")
         rows.append(one_index.row(code, d["info"]["name"], d["info"]["market"], d["info"]["sector"],

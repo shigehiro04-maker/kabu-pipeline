@@ -317,7 +317,7 @@ function zenMsg(t){const z=$('zen'),a=z.querySelector('a');z.hidden=false;z.quer
 function zenOpen(){const i=ROW[ZEN];if(i==null)return zenMsg('この銘柄は一覧に見つかりません');eng();if(!XR[i])return zenMsg('この銘柄は財務データがないため、全指標を表示できません');
  let t=null;try{t=localStorage.getItem('fdb-dtab');}catch(e){}
  E.open(String(HD[i][0]));const d=E.root.querySelector('#detail'),b=E.root.querySelector('.dtabs [data-t=all]');if(b)b.click();try{t==null?localStorage.removeItem('fdb-dtab'):localStorage.setItem('fdb-dtab',t);}catch(e){}
- document.title=HD[i][1]+' 全指標';$('zen').querySelector('span').textContent='';$('zen').querySelector('a').hidden=true;
+ document.title=HD[i][0]+' '+HD[i][1]+'｜全指標';$('zen').querySelector('span').textContent='';$('zen').querySelector('a').hidden=true;
  E.root.addEventListener('click',e=>{const a=e.target.closest&&e.target.closest('a[href]');if(a&&!e.metaKey&&!e.ctrlKey&&!e.shiftKey&&new URL(a.href).pathname===new URL(`${URL_}one/${encodeURIComponent(ZEN)}.html`,location.href).pathname){e.preventDefault();zenBack();}});
  new MutationObserver(()=>{if(d.hidden)zenBack();}).observe(d,{attributeFilter:['hidden']});}
 if(ZEN)zenMsg('全指標を読み込んでいます…');

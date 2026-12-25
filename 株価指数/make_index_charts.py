@@ -32,7 +32,7 @@ def split_template():
     v = lambda x: hashlib.md5(x.encode()).hexdigest()[:8]
     page = (t[:s0] + f'<link rel="stylesheet" href="assets/chart.css?v={v(css)}">' + t[s1 + 8:k]
             + f'__INTRA__<script src="assets/chart.js?v={v(js)}"></script>' + t[e + 9:])
-    for a, b in (('<title>__CODE__ __NAME__ チャート</title>', '<title>__NAME__ チャート</title>'),
+    for a, b in (('<title>__CODE__ __NAME__｜チャート</title>', '<title>__NAME__｜チャート</title>'),
                  ('href="./list.html" title="一覧へ" aria-label="一覧へ"', 'href="../indices.html" title="主要指数へ" aria-label="主要指数へ"'),
                  ('<b>__CODE__</b> __NAME__', '__NAME__')):
         if a not in page:

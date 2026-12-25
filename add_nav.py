@@ -13,6 +13,21 @@ SITE = Path(sys.argv[1]) if len(sys.argv) > 1 else HERE / "data" / "charts"
 RE_TAG = re.compile(r"<!--nav:v1-->.*?<!--/nav-->", re.S)
 RE_JS = re.compile(r"\n?/\*nav:v1\*/.*?/\*/nav\*/", re.S)
 
+# タブ名：市場のページは「ページ名｜東証（米国株）」、指数は「指数名｜チャート」にそろえる（2026-12-25）。ホームは home_layout.py、銘柄ごとのページは各ひな形
+MARKET = "米国株" if (HERE / "us_fetch_stocks.py").exists() else "東証"
+NAMES = {"usdjpy": "ドル円動向", "analyst": "アナリスト予想"}
+
+
+def tab_name(stem, old):
+    if stem == "index":
+        return old
+    x = NAMES.get(stem) or re.sub(r"へ$", "", re.sub(r"（[^（）]*）$", "", re.split(r"\s*[|｜]\s*", old)[0].strip()))
+    return f"{x}｜{MARKET}"
+
+
+def fix_title(h, f):
+    return re.sub(r"<title>([^<]*)</title>", lambda m: f"<title>{f(m[1])}</title>", h, count=1)
+
 
 def write(p, s):
     if not p.exists() or p.read_text(encoding="utf-8") != s:
@@ -49,12 +64,19 @@ def main():
     for p in sorted(SITE.glob("*.html")):
         if re.fullmatch(r"[0-9][0-9A-Z]{3}|[A-Z][A-Z0-9.\-]*", p.stem):
             continue                             # 個別チャートは共通の chart.js から読む
-        h = RE_TAG.sub("", p.read_text(encoding="utf-8"))
+        h = fix_title(RE_TAG.sub("", p.read_text(encoding="utf-8")), lambda t: tab_name(p.stem, t))
         if len(h) < 1000 and "location.replace(" in h:
+            n += write(p, h)
             continue                             # 転送だけのページ
         tag = f'<!--nav:v1--><script src="./nav.js?v={v}"></script><!--/nav-->'
         k = h.rfind("</body>")
         n += write(p, h[:k] + tag + h[k:] if k >= 0 else h + tag)
+    for p in SITE.glob("idx/*.html"):
+        n += write(p, fix_title(p.read_text(encoding="utf-8"), lambda t: re.sub(r"\s+チャート$", "｜チャート", t)))
+    for d, t in (("one", "銘柄一覧"), ("gyoseki", "業績一覧")):
+        p = SITE / d / "index.html"
+        if p.exists():
+            n += write(p, fix_title(p.read_text(encoding="utf-8"), lambda _: f"{t}｜{MARKET}"))
     for f, up in (("assets/chart.js", "../"), ("idx/assets/chart.js", "../../"), ("one/assets/one.js", "../../"), ("gyoseki/assets/app.js", "../../")):
         p = SITE / f
         if p.exists():

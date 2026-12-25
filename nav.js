@@ -93,7 +93,7 @@ const step=d=>{const x=ORD&&ORD.o.it[ORD.i+d];if(x)location.replace(url(me.k,x[0
 
 /* ---- 最近見た銘柄 ---- */
 const RK='kbRecent_'+S;
-if(me){const n=(D.getElementById('h-name')||{}).textContent||D.title.replace(/（.*$/,'').replace(me.c,'').replace(/(チャート|\|).*$/,'').trim();put(localStorage,RK,[[me.c,n.trim()],...(get(localStorage,RK)||[]).filter(x=>x[0]!==me.c)].slice(0,12));}
+if(me){const n=(D.getElementById('h-name')||{}).textContent||D.title.replace(/｜.*$/,'').replace(/（.*$/,'').replace(me.c,'').replace(/(チャート|\|).*$/,'').trim();put(localStorage,RK,[[me.c,n.trim()],...(get(localStorage,RK)||[]).filter(x=>x[0]!==me.c)].slice(0,12));}
 
 /* ---- 下（左）の固定メニュー ---- */
 const bar=D.createElement('nav');bar.id='knb';bar.className='kn';bar.setAttribute('aria-label','サイトのメニュー');

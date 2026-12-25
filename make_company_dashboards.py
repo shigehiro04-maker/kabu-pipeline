@@ -1165,7 +1165,7 @@ def company_html(c):
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>%(name)s（%(code)s）業績ダッシュボード</title>
+<title>%(code)s %(name)s｜業績</title>
 <link rel="stylesheet" href="assets/style.css">
 </head>
 <body>
