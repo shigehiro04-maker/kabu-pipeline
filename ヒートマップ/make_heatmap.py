@@ -316,6 +316,9 @@ h1{font-size:20px;margin:0}h1 a{text-decoration:none;color:inherit;margin-right:
 #panel .g{display:grid;grid-template-columns:repeat(3,1fr);gap:4px 12px;margin:8px 0 10px}
 #panel .g div{display:flex;justify-content:space-between}#panel .g span{color:var(--mut)}
 #panel .go{display:flex;gap:8px}#panel .go a{flex:1;text-align:center;text-decoration:none;border:1px solid var(--line);border-radius:9px;padding:8px;color:var(--fg)}
+#panel{max-height:70vh;overflow:auto}#panel .x{min-width:44px;min-height:40px;margin:-6px -8px -6px 0}#panel .go a{min-height:46px;box-sizing:border-box;display:flex;align-items:center;justify-content:center;font-size:14px}
+/* 共通メニュー（nav.js）に重ねない：スマホ・iPad は下のメニューの上、PC は左のメニューの右 */
+@media (max-width:1279px){html.kn-on #panel{bottom:calc(var(--kn-h,0px) + var(--kn-b,0px))}}@media (min-width:1280px){html.kn-on #panel{left:64px}}
 #panel .go a:first-child{background:var(--acc);border-color:var(--acc);color:#fff}
 h2{font-size:15px;margin:26px 0 8px}
 .rank{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:2px 24px}
@@ -554,7 +557,7 @@ $("map").addEventListener("click",e=>{const h=e.target.closest(".sh");if(h){st.s
  p.innerHTML=`<div class="hd"><h3>${esc(s[0])} ${esc(s[1])} <small style="color:var(--mut);font-weight:400;font-size:12px">${MKN[s[2]]}・${esc(D.sectors[s[3]])}</small></h3><button class="x" id="px">×</button></div>`+
   `<div class="g">${PER.map(q=>`<div><span>${q[1]}</span><b class="${s[q[2]]>0?'u':s[q[2]]<0?'d':''}">${fmt(s[q[2]])}</b></div>`).join("")}`+
   `<div><span>終値</span><b>${s[14].toLocaleString()}</b></div><div><span>時価総額</span><b>${oku(s[5])}</b></div><div><span>売買代金</span><b>${oku(s[6])}</b></div></div>`+
-  `<div class="go"><a href="./one/${esc(s[0])}.html">分析ダッシュボード</a><a href="./${esc(s[0])}.html">チャート</a></div>`;
+  `<div class="go"><a href="./one/${esc(s[0])}.html">分析</a><a href="./${esc(s[0])}.html">チャート</a><a href="./list.html#detail=${encodeURIComponent(s[0])}">全指標</a></div>`;
  p.style.display="block";$("px").onclick=()=>p.style.display="none";});
 $("rank").addEventListener("click",e=>{const r=e.target.closest(".rk");if(!r)return;st.sec=+r.dataset.sec;render();window.scrollTo({top:$("tabs").offsetTop-8,behavior:"smooth"});});
 

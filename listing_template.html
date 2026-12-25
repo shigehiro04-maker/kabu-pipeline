@@ -313,15 +313,18 @@ try{const v=JSON.parse(localStorage.getItem(KEY)||'null');if(v&&v.x&&v.o&&(TABS.
 {const h=location.hash;if(h==='#all=1'||h==='#list=1'){const o=KW.own().sort((a,b)=>b.c.length-a.c.length)[0];if(h==='#all=1'){if(KW.own().some(l=>'w:'+l.id===st.l)){st.l='';if(st.o[0]==='add')st.o=['mc',-1];}}else{st={t:'base',l:o?'w:'+o.id:'',m:'',s:'',g:[],p:'',r:'',x:{},o:['mc',-1],c:[]};if(!o)setTimeout(()=>ask(null),50);}save();try{history.replaceState(null,'',location.pathname+location.search);}catch(e){}}}
 const needX=location.hash.length>1||st.r||st.p||st.t==='sec'||st.t==='cond'||st.x.s||st.x.b||st.x.l||st.c.some(c=>c[0].startsWith('x:'))||st.o[0].startsWith('x:');
 new MutationObserver(()=>{$('xhost').dataset.theme=dark()?'dark':'light';}).observe(document.documentElement,{attributeFilter:['data-theme']});
+let DT=null;/* #detail=コード：ほかのページ（ヒートマップ）から「全指標」を直接開く。閉じると元のページへ戻る */
 function ready(){document.body.classList.remove('ld');
 {const fix=()=>{const k=[...st.c.map(c=>c[0]),st.o[0]];if(k.some(x=>x.startsWith('x:')&&eng().ix[RAW(x)]==null)||st.r&&!rank())st={t:'base',l:st.l,m:'',s:'',g:[],p:'',r:'',x:{},o:['mc',-1],c:[]};};fix();}
-{const h=new URLSearchParams(location.hash.slice(1)),g=/^(\d)-(\d)$/.exec(h.get('shape')||''),z=()=>st={t:'base',l:'',m:'',s:'',g:[],p:'',r:'',x:{},o:['mc',-1],c:[]},w=h.get('open');if(g){z();st.g=[+g[1]*5+ +g[2]];st.t='tec';}
+{const h=new URLSearchParams(location.hash.slice(1)),g=/^(\d)-(\d)$/.exec(h.get('shape')||''),z=()=>st={t:'base',l:'',m:'',s:'',g:[],p:'',r:'',x:{},o:['mc',-1],c:[]},w=h.get('open');DT=h.get('detail');if(g){z();st.g=[+g[1]*5+ +g[2]];st.t='tec';}
  if(TABS.some(t=>t[0]===h.get('tab'))||h.get('tab')==='sec'){z();st.t=h.get('tab');}
  if(h.get('list')){z();const l=KW.own().sort((a,b)=>b.c.length-a.c.length)[0];if(l)st.l='w:'+l.id;else setTimeout(()=>ask(null),50);}
  if(h.get('rank')){z();eng();if(ranks().some(r=>r.id===h.get('rank')))$('fr').onchange({target:{value:h.get('rank')}});}
  if(w){z();if(w==='shape')$('shb').onclick();else if(w==='cond')$('add').onclick();}
  if(h.size){save();try{history.replaceState(null,'',location.pathname+location.search);}catch(e){}}}
-draw();fillX();draw();back();fcount();}
+draw();fillX();draw();back();fcount();
+if(DT&&ROW[DT]!=null){openP(ROW[DT]);$('sp').querySelector('[data-p=d]').click();const d=E.root.getElementById('detail');
+ if(!d.hidden&&/\/heatmap\.html/.test(document.referrer)&&history.length>1){const o=new MutationObserver(()=>{if(d.hidden){o.disconnect();history.back();}});o.observe(d,{attributeFilter:['hidden']});}}}
 /* 絞り込みの開閉と、掛かっている数 */
 function fcount(){const n=[st.m,st.s,st.p,st.r].filter(Boolean).length+(st.g.length?1:0)+st.c.length+['s','b','l','p'].filter(k=>st.x[k]).length;$('fltn').hidden=!n;$('fltn').textContent=n;}
 $('flt').onclick=()=>{const o=document.body.classList.toggle('fo');$('flt').setAttribute('aria-expanded',o);if(!o){for(const[p,b]of[['gp','shb'],['pan','add']])if(!$(p).hidden)$(b).click();}};
