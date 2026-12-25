@@ -88,23 +88,27 @@ fetch('./live_indices.json?'+Date.now(),{cache:'no-store'}).then(function(r){ret
  if(typeof DATA==='undefined'||typeof renderCards!=='function')return;
  var gday=String(L.day||L.ny||'').slice(0,10);
  var dnum=function(s){return Math.round(Date.UTC(+s.slice(0,4),+s.slice(5,7)-1,+s.slice(8,10))/86400000)};
- var t=L.at.slice(11),n=0,nf=0;
+ var t=L.at.slice(11),n=0,nf=0,ne=0;
  DATA.forEach(function(x){var v=L.tiles[LVK[x.key]||x.key];if(!v||x.missing||x.monthly||!x.m||!(v.prev>0))return;
   var vday=String(v.day||gday).slice(0,10);if(!/^\d{4}-\d\d-\d\d$/.test(vday))return;
   var today=dnum(vday);
-  if(x.d&&x.d.length&&!(today>x.d[x.d.length-1]))return;   // ページの日足のほうが新しい（同じ日）なら終値のまま
+  // ページの日足のほうが新しいなら終値のまま。確定した終値（v.eod）と24時間動くものは、同じ日でも新しい値にする（2026-12-25）
+  var ld=x.d&&x.d.length?x.d[x.d.length-1]:0,same=v.eod||/^(usdjpy|wti|gold|btc)$/.test(x.key);
+  if(today<ld||(today===ld&&!same))return;
+  // 前日比の基準：ページの日足に前の取引日（v.pd）の正式な終値があればそれを使う
+  if(v.pd&&x.d&&x.kind!=='rate'){var pn=dnum(v.pd),pi=x.d.length-1;while(pi>=0&&x.d[pi]>=today)pi--;if(pi>=0&&x.d[pi]===pn)v=Object.assign({},v,{prev:x.c[pi]})}
   var mm;try{mm=x.d&&x.c?lvMet(x,today,v.close,v.prev):null}catch(e){mm=null}
   if(!mm)mm={close:v.close,chg:v.close-v.prev,chgPct:(v.close/v.prev-1)*100};
-  x.m=Object.assign({},x.m,mm,{stale:false,lday:vday,date:'<span class="lvdot"></span>'+t+(v.fut?' 時点・先物':' 時点')});
+  x.m=Object.assign({},x.m,mm,{stale:false,lday:vday,sday:v.sd||vday,date:v.eod?vday:'<span class="lvdot"></span>'+t+(v.fut?' 時点・先物':' 時点')});
   if(LVB[x.key]&&x.m.band){var z=LVB[x.key].find(function(r){return v.close<r[0]});if(z){x.m.band=z[1];x.m.bandStatus=z[2]}}
-  n++;if(v.fut)nf++});
- if(!n)return;renderCards();
+  if(v.eod)ne++;else n++;if(v.fut)nf++});
+ if(!n&&!ne)return;renderCards();
  if(typeof renderTable==='function'){renderTable();   // 表の日付欄は先頭を切り取って出すので、目印の欄だけ描き直す
   document.querySelectorAll('#perf td').forEach(function(td){if(td.textContent.indexOf('lvdot')>=0)td.innerHTML='<span class="lvdot"></span>'+t+' 時点'})}
- var ext=nf?'取引時間外の日経平均・ダウ・S&P500・NASDAQ100は、先物（日経平均は CME の日経平均先物）の値動きを終値に当てはめた換算値です。TOPIX・日経平均VI・NASDAQ総合・SOX・ラッセル2000・VIX・米10年金利は取引時間外は終値のままです。':'';
+ if(!n)return;
  var d=L.at.slice(5,10).replace('-','/').replace(/^0/,'');
- var nt=document.getElementById('lvn');if(nt)nt.innerHTML='<span class="lvdot"></span>印の指数は <b>'+d+' '+t+'</b> 時点の値（__SESSION__）。'
-  +ext+'カードと「騰落率・テクニカル」の表をこの値で計算し直しています。終値は次の日次更新で確定します。下の大きなグラフは前日までの終値です。'}).catch(function(){});
+ var nt=document.getElementById('lvn');if(nt)nt.innerHTML='<span class="lvdot"></span><b>'+d+' '+t+'</b> 時点の値（__SESSION__）。'
+  +(nf?'「先物」は取引時間外の先物の動きから換算した値。':'')+'日付のある指数はその日の終値。点線は前日の終値。'}).catch(function(){});
 """.replace("__LVK__", json.dumps(LVK)).replace("__SESSION__", SESSION)
 
 

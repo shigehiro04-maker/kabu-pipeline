@@ -251,7 +251,7 @@ def _spark_tiles(M):
         if x and len(x.get("v", [])) >= 3:
             v = list(x["v"])
             r = close / v[-1] if v[-1] else 1
-            v = [a * r for a in v] if abs(r - 1) > 0.02 else v[:-1] + [close]   # TOPIX は ETF の形を終値に合わせる
+            v = [a * r for a in v] if t["k"] == "topix" and abs(r - 1) > 0.02 else v[:-1] + [close]   # TOPIX は ETF の形を終値に合わせる
             W, H, R, T, B = 220, 50, 5, 4, 4
             hi, lo = max(v), min(v)
             y1, y0 = max(hi, prev), min(lo, prev)

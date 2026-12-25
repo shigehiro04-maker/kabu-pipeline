@@ -119,12 +119,97 @@ def fut_tile(base, close, fsym, fprev, cut):
             "fut": True, "fsym": fsym, "fprev": round(fprev, 4), "cut": cut.isoformat()}
 
 
+def tile(k, last, prev):
+    rate, diff = k == "us10y", last - prev
+    chg = diff if rate or k in ("vix", "nikkei_vi", "usdjpy") else diff / prev * 100
+    return {"close": round(last, 4), "prev": round(prev, 4), "chg": round(chg, 4),
+            "dir": 1 if diff > 0 else -1 if diff < 0 else 0,
+            "nd": 0 if k == "btc" else 2, "suf": "%" if rate else "",
+            "csuf": "pt" if rate else "" if k in ("vix", "nikkei_vi") else "円" if k == "usdjpy" else "%"}
+
+
+def last_bar(yf, sym):
+    """いちばん新しい5分足の時刻（取れなければ None）"""
+    try:
+        h = yf.Ticker(sym).history(period="5d", interval="5m")["Close"].dropna()
+        return h.index[-1].to_pydatetime() if len(h) else None
+    except Exception:
+        return None
+
+
+def bar_days(yf, sym):
+    """5分足から 日付→その日の最後の値。Yahoo の日足は前日の行が抜けることがあるため（2026-12-25 に 12/24 が抜けていた）"""
+    out = {}
+    try:
+        for t, v in yf.Ticker(sym).history(period="5d", interval="5m")["Close"].dropna().items():
+            out[t.date().isoformat()] = float(v)
+    except Exception:
+        pass
+    return out
+
+
+def with_pd(yf, k, day, t):
+    """pd＝その値の前の取引日。ページは、手元の日足の最後が pd ならその正式な終値を前日比の基準にする（2026-12-25）"""
+    p = [d for d in bar_days(yf, KEYS[k]) if d < day]
+    return dict(t, day=day, **({"pd": max(p)} if p else {}))
+
+
+def halted(yf, sym, minutes=60):
+    """休場・短縮取引で止まっているか（5分足が60分より古い。2026-12-25）。確かめられないときは動いているとみなす"""
+    t = last_bar(yf, sym)
+    return t is not None and (datetime.datetime.now(NYT) - t).total_seconds() > minutes * 60
+
+
+def fetch_eod(keys, limit):
+    """動いていない指数の確定した終値（"eod": true。limit＝終値が確定している最後の日。2026-12-25）
+    これまでは何も出さず、ページを作った時点の値のまま取り残されていた"""
+    import yfinance as yf
+    out = {}
+    for k in keys:
+        try:
+            if k == "topix":
+                # TOPIX は日付つきの日足が Yahoo に無い。大引け後、当日の取引があった日だけ現在値ページの値を使う
+                now = datetime.datetime.now(JST)
+                if limit != now.date() or not jp_trading_today(limit.isoformat()):
+                    continue
+                sys.path.insert(0, str(BASE / "株価指数"))
+                import topix_yjp
+                q = topix_yjp.quote()
+                out[k] = dict(tile(k, q["price"], round(q["price"] - q["chg"], 2)), day=limit.isoformat(), eod=True)
+                continue
+            c = yf.Ticker(KEYS[k]).history(period="10d", interval="1d")["Close"].dropna()
+            c = c[[d.date() <= limit for d in c.index]]
+            if len(c) >= 2 and c.iloc[-1] > 0 and c.iloc[-2] > 0:
+                day, B = c.index[-1].date().isoformat(), bar_days(yf, KEYS[k])
+                if any(day < d <= limit.isoformat() for d in B):
+                    print(f"  {k} は最新の日足がまだ無いので出しません")
+                    continue
+                p = max([d for d in B if d < day], default=None)
+                prev = float(c.iloc[-2])
+                if p and c.index[-2].date().isoformat() < p:      # 前日の行が抜けているときは5分足の最後の値
+                    prev = B[p]
+                out[k] = dict(tile(k, float(c.iloc[-1]), prev), day=day, eod=True, **({"pd": p} if p else {}))
+        except Exception as ex:
+            print(f"  {k} の終値は取れませんでした: {ex}")
+    return out
+
+
+def us_trading_today(ny):
+    """米国の休場日の判定：S&P500 の5分足に今日の分があるか（寄り付き直後の数分は先物換算のまま）"""
+    import yfinance as yf
+    t = last_bar(yf, "^GSPC")
+    return t is None or t.astimezone(NYT).date() == ny.date()
+
+
 def fetch_us_ext():
     """米国の時間外：ダウ・S&P500・NASDAQ100 は先物の前日比で終値から換算"""
     import yfinance as yf
     tiles, cut = {}, fut_cut(ext=True)
     for k, fsym in EXT_FUT.items():
         try:
+            if halted(yf, fsym):
+                print(f"  {k}（{fsym}）先物は休みのようです（終値を出す）")
+                continue
             base = float(yf.Ticker(KEYS[k]).fast_info["last_price"])      # 指数の直近の終値（時間外は動かない）
             flast = float(yf.Ticker(fsym).fast_info["last_price"])
             fprev = fut_prev(yf, fsym, cut)
@@ -145,6 +230,9 @@ def fetch_nk_ext():
         f = yf.Ticker(NK_FUT).history(period="5d", interval="5m")["Close"].dropna()
         cut = datetime.datetime.combine(bday, datetime.time(15, 30), JST)
         fb = f[f.index <= cut]
+        if len(f) and (datetime.datetime.now(JST) - f.index[-1].to_pydatetime()).total_seconds() > 3600:
+            print(f"  nikkei225（{NK_FUT}）先物は休みのようです（終値を出す）")
+            return {}
         if not len(fb) or not len(f) or f.index[-1] <= cut:
             print(f"  nikkei225（{NK_FUT}）大引け後の先物の値がありません")
             return {}
@@ -186,8 +274,10 @@ def fetch(today, only=None):
                 prev = fut_prev(yf, sym)
             elif sym in DAILY_PREV:
                 # 先物・為替・暗号資産は Yahoo の前日終値が1日古いことがあるので、日足の1本前（いまの足の前）の終値
-                c = yf.Ticker(sym).history(period="5d", interval="1d")["Close"].dropna()
-                prev = float(c.iloc[-2]) if len(c) >= 2 else float("nan")
+                # 2026-12-25：日足は前日の行が抜けることがあるので、5分足の前の日の最後の値（為替は土日を飛ばす）
+                B = bar_days(yf, sym)
+                D = sorted(d for d in B if sym == "BTC-USD" or datetime.date.fromisoformat(d).weekday() < 5)
+                prev = B[D[-2]] if len(D) >= 2 else float("nan")
             elif not prev > 0:
                 prev = float(fi["previous_close"])
         except Exception as ex:
@@ -208,13 +298,7 @@ def fetch(today, only=None):
                 if not base:
                     continue
                 last, prev = base * last / prev, base
-        rate = k == "us10y"
-        diff = last - prev
-        chg = diff if rate or k in ("vix", "nikkei_vi", "usdjpy") else diff / prev * 100
-        tiles[k] = {"close": round(last, 4), "prev": round(prev, 4), "chg": round(chg, 4),
-                    "dir": 1 if diff > 0 else -1 if diff < 0 else 0,
-                    "nd": 0 if k == "btc" else 2, "suf": "%" if rate else "",
-                    "csuf": "pt" if rate else "" if k in ("vix", "nikkei_vi") else "円" if k == "usdjpy" else "%"}
+        tiles[k] = tile(k, last, prev)
     return tiles
 
 
@@ -253,6 +337,9 @@ def main():
         print(f"{jst:%m/%d %H:%M} 東証は休場のようです（日本の指数は先物換算か終値のまま）")
         jp_on = False
     us_on = us_session(ny)
+    if us_on and not force and not us_trading_today(ny):
+        print(f"{jst:%m/%d %H:%M} 米国は休場か寄り付き前のようです（先物換算か終値）")
+        us_on = False
     us_ext = not us_on and in_extended(ny)
     if not force and not (jp_on or us_on or us_ext):
         return
@@ -260,8 +347,9 @@ def main():
     # 日本の指数
     jday = jst.strftime("%Y-%m-%d")
     if jp_on or force:
+        import yfinance as yf
         for k, v in fetch(jday, only=tuple(JPK)).items():
-            tiles[k] = dict(v, day=jday)
+            tiles[k] = with_pd(yf, k, jday, v)
         notes.append("東証")
     elif us_on or us_ext:
         for k, v in fetch_nk_ext().items():
@@ -270,8 +358,9 @@ def main():
     # 米国の指数・金利・VIX
     if us_on or (force and not us_ext):
         uday = ny.strftime("%Y-%m-%d")
+        import yfinance as yf
         for k, v in fetch(uday, only=tuple(USK)).items():
-            tiles[k] = dict(v, day=uday)
+            tiles[k] = with_pd(yf, k, uday, v)
         notes.append("米国")
     elif us_ext:
         uday = trade_day(ny)
@@ -280,13 +369,26 @@ def main():
         notes.append("米国先物")
     # ドル円・原油・金・ビットコイン（属する日は、東証版は日本の日付、米国版は米国の取引日）
     hday = (ny.strftime("%Y-%m-%d") if us_on else trade_day(ny)) if US else jday
-    for k, v in fetch(hday, only=tuple(H24)).items():
-        tiles[k] = dict(v, day=hday)
+    # sd＝日中グラフの区切りでの日付（原油・金＝米東部18:00から翌日、ビットコインと米国版のドル円＝世界標準時）
+    import yfinance as yf
+    udate = datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%d")
+    fdate = (ny + datetime.timedelta(hours=6)).strftime("%Y-%m-%d")
+    stop = [k for k in ("wti", "gold") if halted(yf, H24[k])]
+    for k, v in fetch(hday, only=tuple(k for k in H24 if k not in stop)).items():
+        tiles[k] = dict(v, day=hday, sd=fdate if k in ("wti", "gold") else udate if k == "btc" or US else jday)
+    # 動いていない指数は、確定した終値を出す（2026-12-25）
+    one = datetime.timedelta(days=1)
+    ulim = ny.date() if ny.hour * 60 + ny.minute > 16 * 60 + 20 else ny.date() - one
+    jlim = jst.date() if jst.hour * 60 + jst.minute > 15 * 60 + 40 else jst.date() - one
+    flim = ny.date() if ny.hour >= 17 or stop and ny.hour >= 14 else ny.date() - one
+    for ks, lim in ((JPK, jlim), (USK, ulim), (stop, flim)):
+        for k, v in fetch_eod([k for k in ks if k not in tiles], lim).items():
+            tiles[k] = v
     if len(tiles) < 4:
         print(f"{jst:%m/%d %H:%M} 取れた指数が少ないので送りません（{len(tiles)}件）")
         return
     own = (jp_on or force) if not US else us_on
-    data = {"at": jst.strftime("%Y-%m-%d %H:%M"), "day": max(v["day"] for v in tiles.values()),
+    data = {"at": jst.strftime("%Y-%m-%d %H:%M"), "day": max([v["day"] for v in tiles.values() if not v.get("eod")] or [jday]),
             "ny": ny.strftime("%Y-%m-%d %H:%M"), "market": "us" if US else "jp", "open": bool(own),
             "session": "regular" if own else "extended", "jp": "regular" if jp_on else "fut",
             "us": "regular" if us_on else "extended" if us_ext else "closed", "tiles": tiles}
@@ -295,7 +397,7 @@ def main():
     OUT.write_text(text, encoding="utf-8")
     ok = True if nopush else push(text)
     print(f"{jst:%m/%d %H:%M}（米東部 {ny:%H:%M}・{'/'.join(notes)}）{len(tiles)}指数 " + ("作成のみ" if nopush else "公開" if ok else "公開失敗")
-          + "  " + " ".join(f"{k}={v['close']}{'*' if v.get('fut') else ''}@{v['day'][5:]}" for k, v in tiles.items()))
+          + "  " + " ".join(f"{k}={v['close']}{'*' if v.get('fut') else '終' if v.get('eod') else ''}@{v['day'][5:]}" for k, v in tiles.items()))
 
 
 if __name__ == "__main__":

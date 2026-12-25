@@ -451,13 +451,13 @@ th{font-weight:800;letter-spacing:.04em;border-bottom:2px solid var(--ink)}
 .mt svg .ln2{fill:none;stroke:var(--s1);stroke-width:1.4;stroke-linejoin:round}
 .mt .tm{display:flex;justify-content:space-between;padding-right:3%;font-size:9.5px;color:var(--muted);margin-top:1px}
 .mt .nos{height:52px;display:flex;align-items:center;justify-content:center;font-size:10.5px;color:var(--muted)}
-.mt .hl{display:flex;gap:0 10px;flex-wrap:wrap;font-size:9.5px;line-height:1.3;color:var(--muted);font-weight:600}
+.mt .hl{display:flex;gap:0 10px;white-space:nowrap;font-size:9.5px;line-height:1.3;color:var(--muted);font-weight:600}
 .mt .hl b{color:var(--ink2);font-weight:700;margin-left:1px}
-.mt .dd{font-size:9.5px;color:var(--muted);font-weight:600;margin-top:1px}
+.mt .dd{font-size:9.5px;color:var(--muted);font-weight:600;margin-top:1px;white-space:nowrap}.mt .nm{min-height:18px;align-items:center}
 .mt .stale{font-size:9.5px}
 @media (max-width:900px){.grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media (max-width:700px){.grid{gap:4px}.card.mt{padding:5px 6px 5px;border-radius:9px;gap:0}.mt .nm{font-size:10.5px}.mt .nm small{font-size:9px}
- .mt .nm .badge{display:none}.mt .bv{font-size:14.5px}.mt .bv i{font-size:10px}.mt .ch{font-size:9.5px;gap:0 4px}.mt .ch .pc.x{padding:0 3px;border-radius:4px}
+ .mt .nm .badge{display:none}.mt .nm{min-height:0;letter-spacing:-.02em}.mt .bv{font-size:14.5px}.mt .bv i{font-size:10px}.mt .ch{font-size:9.5px;gap:0 4px}.mt .ch .pc.x{padding:0 3px;border-radius:4px}
  .mt svg{margin-top:2px}.mt .tm{display:none}.mt .nos{height:30px;font-size:9px}.mt .hl{font-size:8px;gap:0 5px;line-height:1.25}.mt .dd{font-size:8px}}
 /* AI予想（2026-12-21） */
 #aiSec table{min-width:0;width:100%}#aiSec table td{white-space:nowrap}@media (max-width:640px){#aiSec th,#aiSec td{padding-left:2px;padding-right:2px}#aiSec td small{font-size:9.5px;letter-spacing:-.02em}}#aiSec td small{display:block;font-weight:400;font-size:10.5px;color:var(--muted)}#aiSec .seg{margin:0 0 8px}
@@ -591,8 +591,8 @@ function renderCards() {
       const arw = pc > 0 ? "▲" : pc < 0 ? "▼" : "";
       const big = !rate && pc != null && Math.abs(pc) >= 5 ? " x" : "";
       const live = String(m.date || "").includes("lvdot");
-      const iday = live ? (m.lday || "") : String(m.date || "").slice(0, 10);
-      const dl = live ? "" : `<small>${+iday.slice(5,7)}/${+iday.slice(8,10)}</small>`;
+      const iday = live ? (m.sday || m.lday || "") : String(m.date || "").slice(0, 10);
+      const st = live ? m.date : x.monthly ? "月末値" : `${+iday.slice(5,7)}/${+iday.slice(8,10)} 終値`;   // いちばん下の行：いまの値の時刻か終値の日付（全カード共通）
       const badge = m.band ? `<span class="badge"><span class="dot ${m.bandStatus}"></span>${m.band}</span>`
         : x.proxy ? `<span class="badge" title="TOPIX連動ETF（1306.T）から換算した推定値">ETF換算</span>` : "";
       let chs;
@@ -601,50 +601,68 @@ function renderCards() {
       else chs = `<span class="pc${big}">${arw}${nf(Math.abs(m.chgPct), 2)}%</span><em>${sgn(m.chg, dec(x))}</em>`;
       if (x.ch) b.title = `${x.name}のチャートを開く`; else b.setAttribute("aria-pressed", x.key === state.key);
       b.innerHTML = `
-        <div class="nm"><span class="n">${x.name}</span>${dl}${badge}</div>
+        <div class="nm"><span class="n">${x.name}</span>${badge}</div>
         <div class="bv">${nf(m.close, dec(x))}${rate ? "<i>%</i>" : ""}</div>
         <div class="ch ${c}">${chs}</div>
         ${tileGraph(x, iday, live)}
-        ${live ? `<div class="dd">${m.date}</div>` : ""}${m.stale ? '<div class="dd stale">更新停止?</div>' : ""}`;
+        <div class="dd">${st}${m.stale ? "・更新停止?" : ""}</div>`;
       b.onclick = () => { if (x.ch) { location.href = `./idx/${x.key}.html`; return; } state.key = x.key; save(); renderCards(); renderMain(); b.focus(); document.getElementById("main").scrollIntoView({behavior:"smooth", block:"center"}); };
       g.appendChild(b);
     }
   }
 }
-// 日中の動き：前日終値の点線より上は上げの色、下は下げの色で塗る（make_home.py の _spark_tiles と同じ描き方）。
-// その日の5分足が無いとき（取引中・データ未取得）は直近3か月の終値の線で代える
+// 日中の動き：どの指数も同じ形（2026-12-25 に統一）。前日終値の点線より上は上げの色、下は下げの色で塗る。
+// 取引中は横幅＝取引時間の全体で、いまの所まで描く（it.p＝進み具合）。その日の5分足が無いときは、いちばん新しい日の日中の動きを出す
 function tileGraph(x, iday, live) {
-  const m = x.m, prev = m.close - (m.chg || 0), d = dec(x);
-  const it = (INTRA[x.key] || {})[iday];
-  const W = 220, H = 50, R = 5, T = 4, B = 4;
-  if (it && it.v && it.v.length >= 3 && !x.monthly) {
-    let v = it.v.slice();
-    const r = v[v.length-1] ? m.close / v[v.length-1] : 1;
-    v = Math.abs(r - 1) > 0.02 ? v.map(a => a * r) : v.slice(0, -1).concat([m.close]);   // TOPIX は ETF の形を終値に合わせる
-    const hi = Math.max(...v), lo = Math.min(...v);
-    let y1 = Math.max(hi, prev), y0 = Math.min(lo, prev);
-    const pad = (y1 - y0) * 0.06 || Math.abs(prev) * 0.001 || 1; y1 += pad; y0 -= pad;
-    const Y = a => T + (y1 - a) / (y1 - y0) * (H - T - B), X = i => i / (v.length - 1) * (W - R);
-    const pts = v.map((a, i) => `${X(i).toFixed(1)},${Y(a).toFixed(1)}`).join(" ");
-    const yp = Y(prev).toFixed(1), k = x.key;
-    const area = `M0,${yp} L${pts.replaceAll(" ", " L")} L${X(v.length-1).toFixed(1)},${yp} Z`;
-    return `<svg viewBox="0 0 ${W} ${H}" aria-hidden="true"><defs>`
-      + `<clipPath id="ia_${k}"><rect width="${W}" height="${yp}"/></clipPath><clipPath id="ib_${k}"><rect y="${yp}" width="${W}" height="${H}"/></clipPath></defs>`
-      + `<path d="${area}" class="fu" clip-path="url(#ia_${k})"/><path d="${area}" class="fd" clip-path="url(#ib_${k})"/>`
-      + `<line x1="0" x2="${W-R}" y1="${yp}" y2="${yp}" class="pv"/><polyline points="${pts}" class="ln"/>`
-      + `<circle cx="${X(v.length-1).toFixed(1)}" cy="${Y(v[v.length-1]).toFixed(1)}" r="2.2" class="dt"/></svg>`
-      + `<div class="tm"><span>${it.t0 || ""}</span><span>${it.t1 || ""}</span></div>`
-      + `<div class="hl"><span>H:<b>${nf(hi, d)}</b></span><span>L:<b>${nf(lo, d)}</b></span></div>`;
+  const m = x.m, d = dec(x), W = 220, H = 50, R = 5, T = 4, B = 4;
+  const hd = v => v >= 10000 ? 0 : d;   // 高値・安値は1行に収める（1万以上は小数なし）
+  const hl = (hi, lo) => `<div class="hl"><span>H:<b>${nf(hi, hd(hi))}</b></span><span>L:<b>${nf(lo, hd(hi))}</b></span></div>`;
+  if (!x.monthly) {
+    const S = INTRA[x.key] || {};
+    let day = iday, it = S[iday], prev = m.close - (m.chg || 0), v = null, p = 1, last = m.close;
+    if (live) {
+      v = it && it.v ? it.v.slice() : []; p = it ? (it.p || 1) : 0.03;
+    } else {
+      if (!it || !it.v || it.v.length < 3) {
+        day = Object.keys(S).filter(k => k <= iday && S[k].v && S[k].v.length >= 3).sort().pop(); it = S[day];
+        if (it) {
+          const n = Math.round(Date.UTC(+day.slice(0,4), +day.slice(5,7)-1, +day.slice(8,10)) / DAY), i = lowerBound(x.d, n);
+          last = x.d[i] === n ? x.c[i] : null; prev = i > 0 ? x.c[i-1] : it.v[0];
+        }
+      }
+      if (it) v = it.v.slice();
+    }
+    if (v) {
+      if (last != null) {
+        const r = v.length && v[v.length-1] ? last / v[v.length-1] : 1;
+        const pd = Object.keys(S).filter(k => k < day && S[k].v && S[k].v.length).sort().pop(), pv = pd && S[pd].v[S[pd].v.length-1];
+        if (live && p < 1 && x.key === "topix" && pv) v = v.map(a => a * prev / pv).concat([last]);   // 取引中の TOPIX：ETF の前日からの動きを当てはめる
+        else v = x.key === "topix" && Math.abs(r - 1) > 0.02 ? v.map(a => a * r) : v.slice(0, live && p < 1 ? v.length : -1).concat([last]);   // TOPIX は ETF の形を終値に合わせる
+      }
+      if (v.length < 2) v = [prev, last];
+      const hi = Math.max(...v), lo = Math.min(...v);
+      let y1 = Math.max(hi, prev), y0 = Math.min(lo, prev);
+      const pad = (y1 - y0) * 0.06 || Math.abs(prev) * 0.001 || 1; y1 += pad; y0 -= pad;
+      const Y = a => T + (y1 - a) / (y1 - y0) * (H - T - B), X = i => i / (v.length - 1) * (W - R) * Math.max(p, 0.03);
+      const pts = v.map((a, i) => `${X(i).toFixed(1)},${Y(a).toFixed(1)}`).join(" ");
+      const yp = Y(prev).toFixed(1), k = x.key, e = v.length - 1;
+      const area = `M0,${yp} L${pts.replaceAll(" ", " L")} L${X(e).toFixed(1)},${yp} Z`;
+      const dl = day !== iday && day ? `${+day.slice(5,7)}/${+day.slice(8,10)} ` : "";
+      return `<svg viewBox="0 0 ${W} ${H}" aria-hidden="true"><defs>`
+        + `<clipPath id="ia_${k}"><rect width="${W}" height="${yp}"/></clipPath><clipPath id="ib_${k}"><rect y="${yp}" width="${W}" height="${H}"/></clipPath></defs>`
+        + `<path d="${area}" class="fu" clip-path="url(#ia_${k})"/><path d="${area}" class="fd" clip-path="url(#ib_${k})"/>`
+        + `<line x1="0" x2="${W-R}" y1="${yp}" y2="${yp}" class="pv"/><polyline points="${pts}" class="ln"/>`
+        + `<circle cx="${X(e).toFixed(1)}" cy="${Y(v[e]).toFixed(1)}" r="2.2" class="dt"/></svg>`
+        + `<div class="tm"><span>${dl}${it && it.t0 || "&nbsp;"}</span><span>${it && (it.te || it.t1) || ""}</span></div>` + hl(hi, lo);
+    }
   }
-  // 5分足が無い：直近3か月（月末値だけの指数は2年）の終値の線
-  const end = x.d[x.d.length-1], i0 = lowerBound(x.d, end - (x.monthly ? 730 : 91));
-  const c = x.c.slice(i0);
-  if (c.length < 2) return `<div class="nos">${live ? "取引中" : "日中の動きなし"}</div>`;
+  // 日中の動きがまったく無い：直近3か月（月末値だけの指数は2年）の終値の線
+  const end = x.d[x.d.length-1], i0 = lowerBound(x.d, end - (x.monthly ? 730 : 91)), c = x.c.slice(i0);
+  if (c.length < 2) return `<div class="nos">日中の動きなし</div>`;
   const lo = Math.min(...c), hi = Math.max(...c), rr = hi - lo || 1;
   const pts = c.map((a, i) => `${(i/(c.length-1)*(W-R)).toFixed(1)},${(T + (hi - a)/rr*(H-T-B)).toFixed(1)}`).join(" ");
   return `<svg viewBox="0 0 ${W} ${H}" aria-hidden="true"><polyline points="${pts}" class="ln2"/></svg>`
-    + `<div class="tm"><span>${x.monthly ? "2年" : "3か月"}</span><span>${live ? "前日まで" : ""}</span></div>`
-    + `<div class="hl"><span>H:<b>${nf(hi, d)}</b></span><span>L:<b>${nf(lo, d)}</b></span></div>`;
+    + `<div class="tm"><span>${x.monthly ? "2年" : "3か月"}</span><span></span></div>` + hl(hi, lo);
 }
 function spark(svg, x) {
   const end = x.d[x.d.length-1], i0 = lowerBound(x.d, end - (x.monthly ? 730 : 91));
