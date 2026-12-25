@@ -744,8 +744,11 @@ function calcChart(P){
   mk(cross(ma25,ma75),'ma','ゴールデンクロス(25×75)','デッドクロス(25×75)');
   mk(cross(macd,msig),'macd','MACD上抜け','MACD下抜け');
   mk(cross(rsi,30),'rsi','RSI 30上抜け','',only(1));mk(cross(rsi,70),'rsi','','RSI 70下抜け',only(-1));
-  const rci=nul(),RW=9,den=RW*RW*RW-RW;for(let i=RW-1;i<n;i++){const w=[];for(let j=0;j<RW;j++)w.push({t:j+1,c:Cl[i-j]});
-    [...w].sort((a,b)=>b.c-a.c).forEach((o,k)=>o.p=k+1);let d=0;w.forEach(o=>d+=(o.t-o.p)**2);rci[i]=(1-6*d/den)*100;}
+  const RC=W=>{const q=nul();for(let i=W-1;i<n;i++){const w=[];for(let j=0;j<W;j++)w.push({t:j+1,c:Cl[i-j]});const z=[...w].sort((a,b)=>b.c-a.c);
+    for(let a=0;a<W;){let b=a;while(b+1<W&&z[b+1].c===z[a].c)b++;for(let k=a;k<=b;k++)z[k].p=(a+b)/2+1;a=b+1;}let d=0;w.forEach(o=>d+=(o.t-o.p)**2);q[i]=(1-6*d/(W*W*W-W))*100;}return q;},rci=RC(9);
+  /* RCI 9・26・52 が3本とも上向き／下向きに変わった足（同じ向きが続く間は最初の1回だけ） */
+  {const A=[rci,RC(26),RC(52)];let q=0;for(let i=1;i<n;i++){if(A.some(a=>a[i]==null||a[i-1]==null))continue;const v=A.every(a=>a[i]-a[i-1]>1e-9)?1:A.every(a=>a[i-1]-a[i]>1e-9)?-1:0;
+    if(v&&v!==q){q=v;if(i>=st)marks.push([i-st,v,'rci3',v>0?'RCI3本上向き':'RCI3本下向き']);}}}
   mk(cross(rci,-80),'rci','RCI −80上抜け','',only(1));mk(cross(rci,80),'rci','','RCI +80下抜け',only(-1));
   mk(cross(Cl,bbl),'bb','−2σを上抜け','',only(1));mk(cross(Cl,bbu),'bb','','+2σを下抜け',only(-1));
   const sK=nul();for(let i=13;i<n;i++){let hh=-Infinity,ll=Infinity;for(let j=i-13;j<=i;j++){hh=Math.max(hh,H[j]);ll=Math.min(ll,L[j]);}sK[i]=hh===ll?50:(Cl[i]-ll)/(hh-ll)*100;}
@@ -760,6 +763,10 @@ function calcChart(P){
   const pdm=nul(),mdm=nul(),tr=nul();for(let i=1;i<n;i++){const u=H[i]-H[i-1],d=L[i-1]-L[i];pdm[i]=u>d&&u>0?u:0;mdm[i]=d>u&&d>0?d:0;tr[i]=Math.max(H[i],Cl[i-1])-Math.min(L[i],Cl[i-1]);}
   const str=rma(tr,14),pdi=rma(pdm,14).map((v,i)=>v==null||!str[i]?null:v/str[i]*100),mdi=rma(mdm,14).map((v,i)=>v==null||!str[i]?null:v/str[i]*100);
   mk(cross(pdi,mdi),'dmi','+DI上抜け','−DI上抜け');
+  /* ATR の手じまいライン（VVS と同じ：期間21・3倍・終値で判定）の転換 */
+  {const tr1=tr.slice();tr1[0]=H[0]-L[0];const A=rma(tr1,21);let up=true,q=null,ex=null;for(let i=0;i<n;i++){if(A[i]==null)continue;const c=Cl[i],w=A[i]*3,u0=up;if(q==null){q=c-w;ex=c;continue;}
+    if(up){ex=Math.max(ex,c);q=Math.max(q,ex-w);if(c<q){up=false;ex=c;q=c+w;}}else{ex=Math.min(ex,c);q=Math.min(q,ex+w);if(c>q){up=true;ex=c;q=c-w;}}
+    if(up!==u0&&i>=st)marks.push([i-st,up?1:-1,'atr',up?'ATR上昇転換':'ATR下降転換']);}}
   const m=n-st,ext=a=>{const o=[];for(let k=0;k<m+26;k++){const j=st+k-26;o.push(j>=0&&j<n?a[j]:null);}return o;};
   return {d:cut(P.d),o:cut(P.o),h:cut(H),l:cut(L),c:cut(Cl),v:cut(P.v),ma25:cut(ma25),ma75:cut(ma75),ma200:cut(ma200),bbu:cut(bbu),bbl:cut(bbl),
     rsi:cut(rsi),macd:cut(macd),msig:cut(msig),mhist:cut(mhist),tk:cut(tk),kj:cut(kj),ia:ext(sa),ib:ext(sb),marks};}
@@ -1188,6 +1195,9 @@ const IND={
  hl:{g:'tr',name:'HLバンド',d:'前の足からさかのぼった期間の高値（Hバンド）・安値（Lバンド）と、その中心線',
   p:[['n','期間',20,2,200]],it:[['h','Hバンド',1,'--z0'],['l','Lバンド',1,'--z4'],['m','ミドル',0,'--mut']],
   f:p=>{const n=P0(p.n),h=TA.hh(TA.H,n,1),l=TA.ll(TA.L,n,1);return {lines:[{k:'h',name:'H'+n,a:h,w:.9},{k:'l',name:'L'+n,a:l,w:.9},{k:'m',name:'ミドル',a:TA.map(i=>h[i]==null?null:(h[i]+l[i])/2),w:.8,dash:'3 3'}]};}},
+ zz:{g:'tr',name:'ZigZag',d:'前後（深さ÷2）本ずつの中でいちばん高い・安い足を山・谷とし、偏差%以上離れた山と谷を結ぶ線（偏差は5分足0.1倍・15分足0.2倍・1時間足0.4倍に縮める）。点線はまだ決まっていない部分で、値動きによって形が変わる',
+  p:[['n','深さ',12,4,60],['d','偏差%',5,.5,30,.5]],it:[['z','',1,'#E60012']],
+  f:p=>{const r=zigLine(B.P.h,B.P.l,P0(p.n),p.d*(ZZD[{5:'i',15:'q',60:'o'}[CS.tf]]||1)),q=r.P[r.P.length-1];return {lines:[{k:'z',name:'ZigZag',lgname:'ZigZag'+(q?' 直近の'+(q[2]?'山 ':'谷 ')+fq(q[1]):''),a:r.a,w:1.1},{k:'z',name:'ZigZag',nolg:1,a:r.b,w:.95,dash:'4 4'}]};}},
  vvs:{g:'tr',name:'VVS（ボラティリティ・ストップ）',d:'終値とATRから引く手じまいライン。下降中は価格の上に赤、上昇中は下に青で表示（ATR倍率は独自設定）',
   p:[['n','期間',21,2,100],['m','ATR倍率',3,.5,6,.5]],it:[['up','VVSアップ',1,'--z4'],['dn','VVSダウン',1,'--z0']],
   f:p=>{const n=P0(p.n),atr=TA.rma(TA.tr,n),up=TA.nul(),dn=TA.nul();let bull=true,st=null,ex=null;
@@ -1244,11 +1254,11 @@ const IND={
   f:p=>{const a=TA.ema(TA.Cl,P0(p.f)),b=TA.ema(TA.Cl,P0(p.s)),m=TA.map(i=>a[i]==null||b[i]==null?null:a[i]-b[i]),sg=TA.ema(m,P0(p.g)),h=TA.map(i=>m[i]==null||sg[i]==null?null:m[i]-sg[i]);
    return {lines:[{k:'m',name:'MACD',a:m,w:1.1},{k:'sg',name:'シグナル',a:sg}],hist:{k:'h',a:h},refs:[0]};}},
  rci:{g:'os',name:'RCI',d:'日付と終値の順位の相関（−100〜+100%）。+80%以上で高値圏、−80%以下で安値圏',
-  p:[['n1','1本目',9,3,100],['n2','2本目',26,3,100]],it:[['r1','',1,'--acc','n1'],['r2','',1,'--ma25','n2']],
+  p:[['n1','短期',9,3,100],['n2','中期',26,3,100],['n3','長期',52,3,200]],it:[['r1','',1,'#C0567E','n1'],['r2','',1,'--acc','n2'],['r3','',1,'#D98324','n3']],
   f:p=>{const R=k=>TA.map(i=>{if(i<k-1)return null;const w=TA.Cl.slice(i-k+1,i+1),ord=w.map((v,j)=>[v,j]).sort((x,y)=>y[0]-x[0]);const rk=new Array(k);
     for(let a=0;a<k;){let b=a;while(b+1<k&&ord[b+1][0]===ord[a][0])b++;const r=(a+b)/2+1;for(let c=a;c<=b;c++)rk[ord[c][1]]=r;a=b+1;}
     let d=0;for(let j=0;j<k;j++){const dr=k-j;d+=(dr-rk[j])**2;}return (1-6*d/(k*(k*k-1)))*100;});
-   return {lines:[{k:'r1',name:'RCI'+P0(p.n1),a:R(P0(p.n1))},{k:'r2',name:'RCI'+P0(p.n2),a:R(P0(p.n2))}],lo:-100,hi:100,band:[-80,80],refs:[-80,0,80]};}},
+   return {lines:[{k:'r1',name:'RCI'+P0(p.n1),a:R(P0(p.n1))},{k:'r2',name:'RCI'+P0(p.n2),a:R(P0(p.n2))},{k:'r3',name:'RCI'+P0(p.n3),a:R(P0(p.n3))}],lo:-100,hi:100,band:[-80,80],refs:[-80,0,80]};}},
  dmi:{g:'os',name:'DMI・ADX',d:'+DI（上昇の強さ）・−DI（下落の強さ）・ADX（トレンドの強さ）。ADX上昇中に+DIが−DIを上抜けで買い',
   p:[['n','期間',14,2,100]],it:[['pd','+DI',1,'--z4'],['md','−DI',1,'--z0'],['adx','ADX',1,'--fg2']],
   f:p=>{const n=P0(p.n),pdm=TA.map(i=>{if(!i)return null;const u=TA.H[i]-TA.H[i-1],d=TA.L[i-1]-TA.L[i];return u>d&&u>0?u:0;}),mdm=TA.map(i=>{if(!i)return null;const u=TA.H[i]-TA.H[i-1],d=TA.L[i-1]-TA.L[i];return d>u&&d>0?d:0;});
@@ -1313,6 +1323,19 @@ function aroonUD(n){const U=TA.nul(),D=TA.nul();for(let i=n;i<TA.n;i++){let ih=i
 function vrs(n){return [TA.sum(TA.map(i=>i&&TA.Cl[i]>TA.Cl[i-1]?TA.V[i]:0),n),TA.sum(TA.map(i=>i&&TA.Cl[i]<TA.Cl[i-1]?TA.V[i]:0),n),TA.sum(TA.map(i=>i&&TA.Cl[i]===TA.Cl[i-1]?TA.V[i]:0),n)];}
 const IKEYS={tr:Object.keys(IND).filter(k=>IND[k].g==='tr'),os:Object.keys(IND).filter(k=>IND[k].g==='os')};
 const IDEF={on:{ichi:1,vol:1,rsi:1,macd:1},os:['vol','rsi','macd'],tab:'tr',it:{},p:{}};
+/* ZigZag（深さ N・偏差 t%）：前後 N/2 本ずつの中でいちばん高い（安い）足を山・谷とし、直前の谷・山から t% 以上離れたものだけを線で結ぶ。
+   a＝決まった線、b＝まだ動く線（最後の山・谷から先。点線で出す）、P＝山・谷 [足, 値, 1＝山] */
+const zigLine=(h,l,N,t)=>{const n=h.length,k=Math.max(2,Math.floor(N/2)),P=[],r=1+t/100,far=(x,y)=>Math.abs(x/y-1)*100>=t;
+  const add=(i,v,u)=>{const q=P[P.length-1];if(q&&q[2]===u){if(u?v>q[1]:v<q[1])P[P.length-1]=[i,v,u];}else if(!q||far(v,q[1]))P.push([i,v,u]);};
+  for(let i=k;i<n-k;i++){let a=1,b=1;for(let j=1;j<=k&&(a||b);j++){if(h[i-j]>h[i]||h[i+j]>=h[i])a=0;if(l[i-j]<l[i]||l[i+j]<=l[i])b=0;}if(a)add(i,h[i],1);if(b)add(i,l[i],0);}
+  const Q=[];let m=P.length;if(m){let q=P[m-1],c=null;Q.push(q);
+    for(let i=q[0]+1;i<n;i++){const u=q[2],near=u?h[i]:l[i],opp=u?l[i]:h[i];
+      if((u?near>q[1]:near<q[1])&&!(c&&far(c[1],q[1]))){q=[i,near,u];Q[Q.length-1]=q;c=null;continue;}
+      if(!c||(u?opp<c[1]:opp>c[1]))c=[i,opp,1-u];else if(u?near>=c[1]*r:near<=c[1]/r){Q.push(c);q=c;c=[i,near,u];}}
+    if(c)Q.push(c);if(Q[0]!==P[m-1]){m--;if(m)Q.unshift(P[m-1]);}}
+  const seg=(R,M)=>{const o=new Array(n).fill(null);for(let j=1;j<M;j++){const [x,y]=R[j-1],[u,v]=R[j];for(let i=x;i<=u;i++)o[i]=y+(v-y)*(i-x)/(u-x);}return o;};
+  return {a:seg(P,m),b:seg(Q,Q.length),P,Q};};
+const ZZD={i:.1,q:.2,o:.4};   // 5分・15分・1時間足は値動きが小さいので、偏差をこの割合に縮める
 const IKEY='one-ind-v1';
 let S=(()=>{let s=null;try{s=JSON.parse(localStorage.getItem(IKEY)||'null');}catch(e){}if(!s||typeof s!=='object')s=JSON.parse(JSON.stringify(IDEF));
   ['on','it','p'].forEach(k=>{if(!s[k]||typeof s[k]!=='object')s[k]={};});if(!Array.isArray(s.os))s.os=[];if(!s.tab)s.tab='tr';
@@ -1359,9 +1382,14 @@ function indToggle(k,on){S.on[k]=on;if(IND[k].g==='os'){S.os=S.os.filter(x=>x!==
 let N=126,DET=false;
 /* ---------- 売買サインの設定 ---------- */
 const SGBUY='#E03131',SGSELL='#1971C2';   // ローソク足の赤・緑と見分けやすい色（チャート一覧の個別チャートと同じ）
+/* 売買サインの置き場所：札の幅に入る足の高値・安値から gap だけ離し、先に置いた札と重なるときはさらに離す（4段まで）
+   L＝[{x,y:足の高値か安値の位置,u:1＝下（買い）,w,h}]、edge(x0,x1,u)＝その幅の足の端、y0〜y1＝置いてよい範囲、sp＝段の間 → それぞれに t（札の上端）を入れる */
+function placeSig(L,edge,gap,y0,y1,sp){const P=[];for(const s of L){const a=s.x-s.w/2-1,b=s.x+s.w/2+1;let t=s.u?edge(a,b,1)+gap:edge(a,b,0)-gap-s.h;
+  for(let k=0;k<4;k++){const q=P.find(r=>r.a<b&&r.b>a&&r.t<t+s.h+sp&&r.t+r.h+sp>t);if(!q)break;t=s.u?q.t+q.h+sp:q.t-s.h-sp;}
+  s.t=Math.max(y0,Math.min(y1-s.h,t));P.push({a,b,t:s.t,h:s.h});}return L;}
 const SGKEY='kabuChartInd',SGKD='oneSigKinds';
 const SGLIST=[['ma5','移動平均クロス(5×25)'],['ma','移動平均クロス(25×75)',1],['macd','MACDクロス'],['rsi','RSI 30／70',1],['rci','RCI ±80'],
-  ['bb','ボリンジャー±2σ',1],['stoch','ストキャスティクス'],['psar','パラボリック転換'],['ichi','一目 転換線×基準線'],['dmi','DMIクロス']];
+  ['bb','ボリンジャー±2σ',1],['stoch','ストキャスティクス'],['psar','パラボリック転換'],['ichi','一目 転換線×基準線'],['dmi','DMIクロス'],['rci3','RCI 3本の向き'],['atr','ATRストップの転換']];
 const SGDEF=SGLIST.filter(x=>x[2]).map(x=>x[0]);
 let SGST='label',SGVL=false,SGKIND=new Set(SGDEF);
 try{const o=JSON.parse(localStorage.getItem(SGKEY)||'null');if(o&&typeof o==='object'){if(o.st==='tri'||o.st==='label')SGST=o.st;SGVL=!!o.vl;}}catch(e){}
@@ -1459,7 +1487,7 @@ function draw(){
   let lo=Infinity,hi=-Infinity;for(let i=i0;i<=i1;i++){lo=Math.min(lo,K.l[i]);hi=Math.max(hi,K.h[i]);}if(!isFinite(lo)){lo=PX_.l[n-1];hi=PX_.h[n-1];}
   const plo=lo,phi=hi,span=(phi-plo)||phi*.1||1,inc=v=>{if(v!=null&&isFinite(v)&&v>0&&v>=plo-span*.6&&v<=phi+span*.6){lo=Math.min(lo,v);hi=Math.max(hi,v);}},ie=sh=>sh>0?Math.min(n-1+sh,Math.ceil(V.b)):i1;
   TRS.forEach(({k,r})=>{(r.lines||[]).forEach(l=>{if(!vis(k,l))return;const g=rv(l.a,l.shift);for(let i=i0;i<=ie(l.shift);i++)inc(g(i));});(r.dots||[]).forEach(l=>{if(vis(k,l))for(let i=i0;i<=i1;i++)inc(l.a[i]);});(r.hl||[]).forEach(l=>{if(vis(k,l))inc(l.v);});});
-  if(hi<=lo)hi=lo*1.01+.01;const T=CS.log?Math.log:v=>v,U=CS.log?Math.exp:v=>v,top=36+(hasSG?32:0),bt=8+(hasSG?16:0);let za=T(lo),zb=T(hi);{const m=(za+zb)/2,h=(zb-za)/2*YS;za=m-h;zb=m+h;}
+  if(hi<=lo)hi=lo*1.01+.01;const T=CS.log?Math.log:v=>v,U=CS.log?Math.exp:v=>v,top=36+(hasSG?50:0),bt=8+(hasSG?28:0);let za=T(lo),zb=T(hi);{const m=(za+zb)/2,h=(zb-za)/2*YS;za=m-h;zb=m+h;}
   const Y=v=>top+(zb-T(v))/(zb-za)*(pH-top-bt),IY=y=>U(zb-(y-top)/(pH-top-bt)*(zb-za));
   const tk=xTicks(cw,narrow).filter(t=>t.i>=i0&&t.i<=i1);tk.forEach(t=>{vl(X(t.i),0,pH,G);if(nO)vl(X(t.i),pH+DB,body,G);});
   {const a=Math.max(IY(pH),0),b=IY(0),r=(b-a)/Math.max(3,pH/46),m=10**Math.floor(Math.log10(r)),st=([1,2,2.5,5,10].find(x=>x*m>=r)||10)*m;let ly=1e9;c.font=F_(500);c.textAlign='left';
@@ -1471,7 +1499,7 @@ function draw(){
   /* 価格帯別出来高（画面に出ている足で計算） */
   let vp=null;if(cb('cb-vp')&&s1-s0>=2){const rg=[];let a=Infinity,b=-Infinity;for(let i=s0;i<=s1;i++){rg.push(i);a=Math.min(a,PX_.l[i]);b=Math.max(b,PX_.h[i]);}vp=volProfile(rg,a,b,40,PX_);}
   if(vp){const mw=PW*(narrow?.26:.22);for(let k=0;k<vp.nb;k++){if(vp.vol[k]<=0)continue;const y=Y(vp.lo+(k+1)*vp.w),y2=Y(vp.lo+k*vp.w),w=vp.vol[k]/vp.max*mw;c.fillStyle=k===vp.poc?VPCOL.poc:k>=vp.vaLo&&k<=vp.vaHi?VPCOL.va:VPCOL.out;c.fillRect(PW-w,y+.5,w,Math.max(1,y2-y-1));}c.setLineDash([6,3]);hl(Y(vp.pocP),0,PW,VPCOL.line);c.setLineDash([]);}
-  const LG=[],hv=HOV?HOV.i:n-1,add=(co,nm,v)=>LG.push([co,nm,v]),trLines=()=>TRS.forEach(({k,r})=>(r.lines||[]).forEach(l=>{if(!vis(k,l))return;const co=l.col?col_(l.col):icol(k,l.k),g=rv(l.a,l.shift);line(g,i0,ie(l.shift),co,l.w,l.dash);if(!l.nolg)add(co,l.lgname||l.name,l.lgname&&k==='mma'?'':fq(g(hv)));}));
+  const LG=[],hv=HOV?HOV.i:n-1,add=(co,nm,v)=>LG.push([co,nm,v]),trLines=()=>TRS.forEach(({k,r})=>(r.lines||[]).forEach(l=>{if(!vis(k,l))return;const co=l.col?col_(l.col):icol(k,l.k),g=rv(l.a,l.shift);line(g,i0,ie(l.shift),co,l.w,l.dash);if(!l.nolg)add(co,l.lgname||l.name,l.lgname&&(k==='mma'||k==='zz')?'':fq(g(hv)));}));
   const bw=Math.max(1,Math.min(cw*.7,26)),R_=(x,y,w,h)=>c.fillRect(Math.round(x),y,Math.max(1,Math.round(w)),h);
   if(!HA&&(CS.ct==='l'||CS.ct==='a')){const g=i=>PX_.c[i];if(CS.ct==='a'){c.beginPath();for(let i=i0;i<=i1;i++)i===i0?c.moveTo(X(i),Y(g(i))):c.lineTo(X(i),Y(g(i)));c.lineTo(X(i1),pH);c.lineTo(X(i0),pH);al(.16,()=>{c.fillStyle=AC;c.fill();});}trLines();line(g,i0,i1,AC,1.8);}
   else{trLines();for(let i=i0;i<=i1;i++){const o=K.o[i],q=K.c[i],x=X(i);c.fillStyle=q>=o?UP:DN;R_(x-.5,Y(K.h[i]),CS.ct==='b'&&cw>5?1.6:1,Math.max(1,Y(K.l[i])-Y(K.h[i])));
@@ -1486,11 +1514,15 @@ function draw(){
     const q=[];L.forEach(([v,nm,co,d])=>{if(v==null||v<=0)return;const y=Y(v);if(y<2||y>pH-2)return;c.setLineDash(d);hl(y,0,PW,co);c.setLineDash([]);q.push([y,nm+' '+fq(v),co]);});q.sort((a,b)=>a[0]-b[0]);for(let i=1;i<q.length;i++)if(q[i][0]-q[i-1][0]<14)q[i][0]=q[i-1][0]+14;
     c.font=F_(600,10);c.textAlign='left';q.forEach(([y,t,co])=>{const w=c.measureText(t).width+8;c.fillStyle=CARD;const x=PW-w-4;rr(x,y-7,w,14,3);c.fill();c.strokeStyle=co;c.lineWidth=.8;c.stroke();c.fillStyle=co;c.fillText(t,x+4,y+.5);});}
   /* 売買サインの札 */
-  {const halo=()=>{c.lineWidth=2;c.strokeStyle=CARD;c.stroke();},tri=(x,y,u,z,h,co)=>{const d=u?1:-1;c.beginPath();c.moveTo(x,y);c.lineTo(x+z,y+d*h);c.lineTo(x-z,y+d*h);c.closePath();halo();c.fillStyle=co;c.fill();},ks=Object.keys(SG).map(Number);
+  {const halo=()=>{c.lineWidth=2;c.strokeStyle=CARD;c.stroke();},ks=Object.keys(SG).map(Number).sort((a,b)=>a-b);
     if(SGVL){c.setLineDash([4,3]);al(.45,()=>ks.forEach(i=>vl(X(i),0,pH,SG[i].b.length?SGBUY:SGSELL)));c.setLineDash([]);}
-    if(SGST==='tri'){const z=Math.max(8,Math.min(14,cw*.9));ks.forEach(i=>{SG[i].b.forEach((_,j)=>tri(X(i),Y(PX_.l[i])+4+j*(z+3),1,z*.6,z,SGBUY));SG[i].s.forEach((_,j)=>tri(X(i),Y(PX_.h[i])-4-j*(z+3),0,z*.6,z,SGSELL));});}
-    else{const h=narrow?14:15;c.font=F_(700,narrow?10:10.5);c.textAlign='center';const bd=(x,y,u,co,s)=>{const w=Math.max(h,c.measureText(s).width+7),yb=u?y+5:y-5-h,q=Math.min(PW-w/2-1,Math.max(w/2+1,x));tri(x,y,u,5,5.5,co);rr(q-w/2,yb,w,h,4);halo();c.fillStyle=co;c.fill();c.fillStyle='#fff';c.fillText(s,q,yb+h/2+.5);},g=a=>a.length>1&&cw>=16?a.length:'';
-      ks.forEach(i=>{const e=SG[i];if(e.b.length)bd(X(i),Math.min(pH-h-6,Y(PX_.l[i])+3),1,SGBUY,'買'+g(e.b));if(e.s.length)bd(X(i),Math.max(h+6,Y(PX_.h[i])-3),0,SGSELL,'売'+g(e.s));});}}
+    const cn=k=>ks.filter(i=>i>=s0&&i<=s1&&SG[i][k].length).length,zt=SGST==='tri'||Math.max(cn('b'),cn('s'))*(narrow?18:19)>PW*.75,th=Math.max(8,Math.min(14,cw*.9)),h=zt?th:narrow?14:15,L=[];c.font=F_(700,narrow?10:10.5);c.textAlign='center';
+    const push=(i,a,u)=>{const m=a.length;if(!m)return;const s=(u?'買':'売')+(m>1?m:'');L.push({x:X(i),y:Y(u?PX_.l[i]:PX_.h[i]),u,s,w:zt?th*1.2:Math.max(h,c.measureText(s).width+7),h});};
+    ks.forEach(i=>{push(i,SG[i].b,1);push(i,SG[i].s,0);});
+    placeSig(L,(a,b,u)=>{let r=u?-1e9:1e9;for(let i=Math.max(i0,Math.floor(V.a+a/cw));i<=Math.min(i1,Math.floor(V.a+b/cw));i++)r=u?Math.max(r,Y(PX_.l[i])):Math.min(r,Y(PX_.h[i]));return r;},narrow?12:14,52,pH-2,zt?2:6);
+    L.forEach(s=>{const q=Math.min(PW-s.w/2-1,Math.max(s.w/2+1,s.x));
+      if(zt){const p=s.u?s.t:s.t+h,d=s.u?1:-1;c.beginPath();c.moveTo(s.x,p);c.lineTo(s.x+h*.6,p+d*h);c.lineTo(s.x-h*.6,p+d*h);c.closePath();}else rr(q-s.w/2,s.t,s.w,h,4);
+      halo();c.fillStyle=s.u?SGBUY:SGSELL;c.fill();if(!zt){const e=s.u?s.t+1:s.t+h-1,d=s.u?-1:1;c.beginPath();c.moveTo(s.x-4,e);c.lineTo(s.x+4,e);c.lineTo(s.x,e+d*6);c.closePath();c.fill();c.fillStyle='#fff';c.fillText(s.s,q,s.t+h/2+.5);}});}
   const lc=PX_.c[n-1],lk=lc>=(PX_.c[n-2]||lc)?UP:DN;c.setLineDash([2,3]);hl(Y(lc),0,PW,lk);c.setLineDash([]);
   /* 引いた線 */
   for(const d of TMP?DRW.concat(TMP):DRW){const y1=Y(d.p1),ln=(a,b,x,y)=>{c.beginPath();c.moveTo(a,b);c.lineTo(x,y);c.stroke();};c.strokeStyle=c.fillStyle=AC;c.lineWidth=1.6;c.font=F_(600);

@@ -281,7 +281,7 @@ function bbOn(agg,bbAgg,W){ // 各足に「その日付以前で最新のBB」�
 function rciA(c,W){ const n=c.length,o=NUL(n),den=W*W*W-W;   // 日付順位と価格順位のスピアマン順位相関
   for(let i=W-1;i<n;i++){
     const win=[]; for(let j=0;j<W;j++) win.push({tr:j+1, c:c[i-j]});   // tr=1が直近
-    const sorted=[...win].sort((a,b)=>b.c-a.c); sorted.forEach((x,k)=>x.pr=k+1); // pr=1が最高値
+    const sorted=[...win].sort((a,b)=>b.c-a.c); for(let a=0;a<W;){let b=a;while(b+1<W&&sorted[b+1].c===sorted[a].c)b++;for(let k=a;k<=b;k++)sorted[k].pr=(a+b)/2+1;a=b+1;} // pr=1が最高値、同じ値は平均の順位
     let sd=0; for(const x of win){const d=x.tr-x.pr; sd+=d*d;}
     o[i]=(1-6*sd/den)*100; } return o; }
 function rsiA(c,W){ const g=c.map((v,i)=>i?Math.max(0,v-c[i-1]):null), l=c.map((v,i)=>i?Math.max(0,c[i-1]-v):null);
@@ -302,6 +302,19 @@ function psarA(f,step,mx){ const n=f.c.length, s=NUL(n), d=NUL(n), h=f.h, l=f.l;
 const EMAW=[5,25,75], WMAW=[5,25,75], ENVP={d:[2.5,5],w:[5,10],m:[10,20],y:[20,40],i:[0.5,1],q:[0.75,1.5],o:[1,2]};
 const EMACOL=["#D9822B","#2B8A9E","#9C4F96"], WMACOL=["#B8962E","#4E79A7","#B07AA1"];
 const ICH={tk:"#E05A47",kj:"#3366CC",ck:"#8E5BA6",sa:"#E8A33D",sb:"#2E8B57"};
+/* ZigZag（深さ N・偏差 t%）：前後 N/2 本ずつの中でいちばん高い（安い）足を山・谷とし、直前の谷・山から t% 以上離れたものだけを線で結ぶ。
+   a＝決まった線、b＝まだ動く線（最後の山・谷から先。点線で出す）、P＝山・谷 [足, 値, 1＝山] */
+const zigLine=(h,l,N,t)=>{const n=h.length,k=Math.max(2,Math.floor(N/2)),P=[],r=1+t/100,far=(x,y)=>Math.abs(x/y-1)*100>=t;
+  const add=(i,v,u)=>{const q=P[P.length-1];if(q&&q[2]===u){if(u?v>q[1]:v<q[1])P[P.length-1]=[i,v,u];}else if(!q||far(v,q[1]))P.push([i,v,u]);};
+  for(let i=k;i<n-k;i++){let a=1,b=1;for(let j=1;j<=k&&(a||b);j++){if(h[i-j]>h[i]||h[i+j]>=h[i])a=0;if(l[i-j]<l[i]||l[i+j]<=l[i])b=0;}if(a)add(i,h[i],1);if(b)add(i,l[i],0);}
+  const Q=[];let m=P.length;if(m){let q=P[m-1],c=null;Q.push(q);
+    for(let i=q[0]+1;i<n;i++){const u=q[2],near=u?h[i]:l[i],opp=u?l[i]:h[i];
+      if((u?near>q[1]:near<q[1])&&!(c&&far(c[1],q[1]))){q=[i,near,u];Q[Q.length-1]=q;c=null;continue;}
+      if(!c||(u?opp<c[1]:opp>c[1]))c=[i,opp,1-u];else if(u?near>=c[1]*r:near<=c[1]/r){Q.push(c);q=c;c=[i,near,u];}}
+    if(c)Q.push(c);if(Q[0]!==P[m-1]){m--;if(m)Q.unshift(P[m-1]);}}
+  const seg=(R,M)=>{const o=new Array(n).fill(null);for(let j=1;j<M;j++){const [x,y]=R[j-1],[u,v]=R[j];for(let i=x;i<=u;i++)o[i]=y+(v-y)*(i-x)/(u-x);}return o;};
+  return {a:seg(P,m),b:seg(Q,Q.length),P,Q};};
+const ZZD={i:.1,q:.2,o:.4};   // 5分・15分・1時間足は値動きが小さいので、偏差をこの割合に縮める
 const TRD=[
  {k:"sma", name:"単純移動平均線", sf:"SMA", prm:P=>P.mas.join("・")+UNIT[P.agg], def:1},
  {k:"ema", name:"指数移動平均線", sf:"EMA", prm:P=>EMAW.join("・")+UNIT[P.agg]},
@@ -310,6 +323,7 @@ const TRD=[
  {k:"ichi",name:"一目均衡表", sf:"一目", prm:()=>"9・26・52"},
  {k:"psar",name:"パラボリック", sf:"SAR", prm:()=>"0.02〜0.2"},
  {k:"env", name:"エンベロープ", sf:"ENV", prm:P=>"25"+UNIT[P.agg]+" ±"+ENVP[P.agg].join("・")+"%"},
+ {k:"zz",  name:"ZigZag", sf:"ZigZag", prm:P=>"深さ12・偏差"+5*(ZZD[P.agg]||1)+"%"},
  {k:"hl",  name:"HLバンド", sf:"HL", prm:P=>"20"+UNIT[P.agg]},
  {k:"reg", name:"回帰トレンド", sf:"回帰", prm:()=>"表示期間 ±1・2σ"},
  {k:"pivot",name:"ピボット", sf:"PIV", prm:()=>"前の足の高安終"},
@@ -319,7 +333,7 @@ const TRD=[
 
 /* ---------- オシレーター系（チャートの下に並べる） ----------
    lines:[キー, 見出し(%uは足の単位), 色]  fix:縦軸の固定範囲  lv:目安の水平線  hot/cool:買われすぎ/売られすぎの帯 */
-const RSICOL="#1F7A8C", RCICOL={s:"#C0567E", l:"#4E5D94"};
+const RSICOL="#1F7A8C", RCICOL={s:"#C0567E", l:"#4E5D94", x:"#D98324"};
 const OSC=[
  {k:"vol", name:"出来高／売買代金", sf:"出来高", prm:()=>"＋25本平均", def:1, h:[34,70]},
  {k:"macd",name:"MACD", sf:"MACD", prm:()=>"12・26・9", h:[52,90],
@@ -327,9 +341,9 @@ const OSC=[
   lines:[["m","MACD(12,26)","#2F6DB5"],["s","シグナル(9)","#E8A33D"]], hist:"hs", zero:1, lv:[0]},
  {k:"rsi", name:"RSI", sf:"RSI", prm:()=>"14", def:1, h:[46,84],
   calc:f=>({r:rsiA(f.c,14)}), lines:[["r","RSI(14%u)",RSICOL]], fix:[0,100], lv:[70,50,30], hot:[70,100], cool:[0,30]},
- {k:"rci", name:"RCI", sf:"RCI", prm:()=>"9・26", def:1, h:[54,96],
-  calc:f=>({l:rciA(f.c,26), s:rciA(f.c,9)}),
-  lines:[["s","RCI(9%u)",RCICOL.s],["l","RCI(26%u)",RCICOL.l]], fix:[-100,100], lv:[80,0,-80], hot:[80,100], cool:[-100,-80]},
+ {k:"rci", name:"RCI", sf:"RCI", prm:()=>"9・26・52", def:1, h:[54,96],
+  calc:f=>({x:rciA(f.c,52), l:rciA(f.c,26), s:rciA(f.c,9)}),
+  lines:[["s","RCI(9%u)",RCICOL.s],["l","RCI(26%u)",RCICOL.l],["x","RCI(52%u)",RCICOL.x]], fix:[-100,100], lv:[80,0,-80], hot:[80,100], cool:[-100,-80]},
  {k:"stoch",name:"ストキャスティクス", sf:"ストキャス", prm:()=>"%K14・%D3", h:[46,84],
   calc:f=>{const hh=hhA(f.h,14), ll=llA(f.l,14), k=f.c.map((c,i)=>hh[i]==null?null:(hh[i]===ll[i]?50:(c-ll[i])/(hh[i]-ll[i])*100));
            return {k, d:smaA(k,3)};},
@@ -403,6 +417,9 @@ const oscData=(agg,k,P)=>{ const def=OSCK[k]; return calc(agg,"osc_"+k+(def.per?
 
 /* ---------- 売買サイン（条件を満たした足に ▲買い／▼売り の三角印） ---------- */
 const nn=(...v)=>v.every(x=>x!=null);
+/* ATR の手じまいライン（分析ダッシュボードの VVS と同じ：期間21・3倍・終値で判定）。上昇中 true／下降中 false */
+const atrStop=(f,n,m)=>{const a=rmaA(f.tr,n),d=NUL(f.c.length);let up=true,st=null,ex=null;for(let i=0;i<d.length;i++){if(a[i]==null)continue;const c=f.c[i],w=a[i]*m;
+  if(st==null){st=c-w;ex=c;}else if(up){ex=Math.max(ex,c);st=Math.max(st,ex-w);if(c<st){up=false;ex=c;st=c+w;}}else{ex=Math.min(ex,c);st=Math.min(st,ex+w);if(c>st){up=true;ex=c;st=c-w;}}d[i]=up;}return d;};
 const crossUp=(a,b,i)=>i>0&&nn(a[i],b[i],a[i-1],b[i-1])&&a[i-1]<=b[i-1]&&a[i]>b[i];
 const crossDn=(a,b,i)=>crossUp(b,a,i);
 const lvUp=(a,v,i)=>i>0&&nn(a[i],a[i-1])&&a[i-1]<=v&&a[i]>v;     // 水準 v を下から上へ
@@ -446,6 +463,13 @@ const SGD=[
  {k:"dmi", name:"DMIのクロス", sf:"DMI", prm:()=>"+DI×−DI",
   bl:()=>"+DI上抜け", sl:()=>"−DI上抜け", desc:()=>"+DIが−DIを上抜けで▲、下抜けで▼",
   calc:(f,agg,P)=>{ const o=oscData(agg,"dmi",P); return events(f.c.length,i=>crossUp(o.p,o.m,i),i=>crossDn(o.p,o.m,i)); }},
+ {k:"rci3", name:"RCI 3本の向き", sf:"RCI3本", prm:()=>"9・26・52",
+  bl:()=>"RCI3本上向き", sl:()=>"RCI3本下向き", desc:()=>"RCI(9・26・52)が3本とも前の足より上がった足で▲、3本とも下がった足で▼（同じ向きが続く間は最初の1回だけ）",
+  calc:(f,agg,P)=>{ const o=oscData(agg,"rci",P),L=[o.s,o.l,o.x],n=f.c.length,e={b:new Array(n).fill(0),s:new Array(n).fill(0)};let q=0;
+    for(let i=1;i<n;i++){ if(!L.every(a=>nn(a[i],a[i-1])))continue; const v=L.every(a=>a[i]-a[i-1]>1e-9)?1:L.every(a=>a[i-1]-a[i]>1e-9)?-1:0; if(v&&v!==q){e[v>0?"b":"s"][i]=1;q=v;} } return e; }},
+ {k:"atr", name:"ATRストップの転換", sf:"ATR", prm:()=>"21×3倍",
+  bl:()=>"ATR上昇転換", sl:()=>"ATR下降転換", desc:()=>"値動きの大きさ（ATR 21本平均の3倍）だけ離した手じまいラインを、終値が上に抜けて上昇に転じた足で▲、下に割って下降に転じた足で▼（分析ダッシュボードの VVS と同じ線）",
+  calc:f=>{ const d=atrStop(f,21,3); return events(f.c.length,i=>d[i]===true&&d[i-1]===false,i=>d[i]===false&&d[i-1]===true); }},
 ];
 
 const VPCOL={va:"rgba(100,116,139,.30)", out:"rgba(100,116,139,.14)", poc:"rgba(232,163,61,.62)", pocLine:"#E8A33D"};
@@ -475,6 +499,7 @@ const NOTE={
  ichi:u=>"転換線＝9"+u+"の高安の中値、基準線＝26"+u+"の中値、先行スパン1＝(転換線＋基準線)÷2、先行スパン2＝52"+u+"の中値で、どちらも当日を含め26本先に描画（右端の薄い部分が未来の雲）。遅行スパン＝終値を26本前に描画。雲の上は強気、下は弱気の目安。",
  psar:()=>"加速因子0.02（最大0.2）のパラボリックSAR。点が足の下（赤）は上昇局面、上（緑）は下降局面。足が点を抜けたところが転換の目安。",
  env:(u,P)=>"25"+u+"移動平均から上下に一定率（±"+ENVP[P.agg].join("・")+"%）離した線。移動平均からの離れ具合で行き過ぎを見ます（足の種類ごとに幅を変えています）。",
+ zz:(u,P)=>"深さ12・偏差"+5*(ZZD[P.agg]||1)+"%。前後6本ずつの中でいちばん高い（安い）足を山・谷とし、5%以上（5分足0.5%・15分足1%・1時間足2%）離れた山と谷を赤い線で結びます。最後の点線はまだ決まっていない部分で、値動きによって形が変わります。",
  hl:u=>"前の足から遡って20"+u+"の最高値（H）・最安値（L）とその中値。Hの上抜け／Lの下抜けはブレイクアウトの目安。",
  reg:()=>"表示中の終値に最小二乗法で引いた直線（FIT）と、そこからの残差の±1σ・±2σ。",
  pivot:()=>"前の足の高値・安値・終値から計算。P＝(高＋安＋終)÷3、R1＝2P−安、S1＝2P−高、R2＝P＋(高−安)、S2＝P−(高−安)。凡例は最新の足から求めた次の足の値。",
@@ -483,7 +508,7 @@ const NOTE={
  vol:(u,P)=>(VM==="a"?"棒は各"+FOOT[P.agg]+"足の売買代金（日々の終値×出来高を足ごとに合計した概算）":"棒は各"+FOOT[P.agg]+"足の出来高")+"（陽線は赤、陰線は緑）、線は25本の平均。見出し右のボタンで出来高と売買代金を切り替えられます。",
  macd:()=>"12と26の指数移動平均の差（MACD）と、その9本指数移動平均（シグナル）。棒はその差。MACDがシグナルや0を上抜け（下抜け）で買い（売り）の目安。",
  rsi:u=>"14"+u+"、Wilder方式。70以上は買われすぎ、30以下は売られすぎの目安。",
- rci:u=>"9"+u+"・26"+u+"の日付と価格の順位相関。+80以上は高値圏、−80以下は安値圏の目安。",
+ rci:u=>"短期9"+u+"・中期26"+u+"・長期52"+u+"の、日付と価格の順位相関。+80以上は高値圏、−80以下は安値圏の目安。",
  stoch:()=>"%K＝(終値−14本の最安値)÷(14本の高安の幅)、%D＝%Kの3本平均。70以上は高値圏、30以下は安値圏。",
  sstoch:()=>"%D（%Kの3本平均）と、その3本平均の%SD。ストキャスティクスよりなめらかでダマシが少ない。",
  dmi:()=>"+DI（上昇の強さ）、−DI（下落の強さ）、ADX（トレンドの強さ）。いずれも14本のWilder平滑。+DIが−DIを上抜けで買いの目安、ADXが上昇中はトレンドが強い。",
@@ -501,7 +526,7 @@ const NOTE={
 };
 
 
-return {F,calc,rsiA,TRD,OSC,SGD,NOTE,UNIT,FOOT,EMAW,WMAW,ENVP,MACOL,EMACOL,WMACOL,ICH,VPCOL,SGBUY,SGSELL,smaA,emaA,wmaA,hhA,llA,psarA,bbOn,ichiData,oscData,volProfile,NUL,zip};
+return {F,calc,zigLine,ZZD,rsiA,TRD,OSC,SGD,NOTE,UNIT,FOOT,EMAW,WMAW,ENVP,MACOL,EMACOL,WMACOL,ICH,VPCOL,SGBUY,SGSELL,smaA,emaA,wmaA,hhA,llA,psarA,bbOn,ichiData,oscData,volProfile,NUL,zip};
 }
 
 const isM0=()=>H.classList.contains("m");
@@ -571,6 +596,7 @@ function build(){
   if(on("ichi"))T.ichi=K.ichiData(k);
   if(on("psar"))T.psar=K.psarA(f,.02,.2);
   if(on("env")){const m=K.smaA(c,25),g=s=>K.ENVP[k].map(p=>m.map(v=>v==null?null:v*(1+s*p/100)));T.env={u:g(1),l:g(-1)};}
+  if(on("zz"))T.zz=K.zigLine(f.h,f.l,12,5*(K.ZZD[k]||1));
   if(on("hl")){const a=K.hhA(f.h,20,1),b=K.llA(f.l,20,1);T.hl={H:a,L:b,M:K.zip(a,b,(x,y)=>(x+y)/2)};}
   if(on("pivot")){const o={p:[null],r1:[null],r2:[null],s1:[null],s2:[null]};
     for(let i=1;i<=n;i++){const a=f.h[i-1],b=f.l[i-1],p=(a+b+c[i-1])/3,x={p,r1:2*p-b,s1:2*p-a,r2:p+a-b,s2:p-a+b};if(i<n)for(const j in x)o[j].push(x[j]);else o.next=x;}T.pivot=o;}
@@ -602,6 +628,11 @@ function ticks(cw){
   on.key=key;return marks=on;}
 const nice=(sp,n)=>{const r=sp/n,m=10**Math.floor(Math.log10(r));return([1,2,2.5,5,10].find(x=>x*m>=r)||10)*m;};
 
+/* 売買サインの置き場所：札の幅に入る足の高値・安値から gap だけ離し、先に置いた札と重なるときはさらに離す（4段まで）
+   L＝[{x,y:足の高値か安値の位置,u:1＝下（買い）,w,h}]、edge(x0,x1,u)＝その幅の足の端、y0〜y1＝置いてよい範囲、sp＝段の間 → それぞれに t（札の上端）を入れる */
+function placeSig(L,edge,gap,y0,y1,sp){const P=[];for(const s of L){const a=s.x-s.w/2-1,b=s.x+s.w/2+1;let t=s.u?edge(a,b,1)+gap:edge(a,b,0)-gap-s.h;
+  for(let k=0;k<4;k++){const q=P.find(r=>r.a<b&&r.b>a&&r.t<t+s.h+sp&&r.t+r.h+sp>t);if(!q)break;t=s.u?q.t+q.h+sp:q.t-s.h-sp;}
+  s.t=Math.max(y0,Math.min(y1-s.h,t));P.push({a,b,t:s.t,h:s.h});}return L;}
 function draw(){
   const box=$("cw"),m=isM(),TB=m?22:26,np=panes.length,DB=np?(m?17:20):0,av=box.clientHeight-TB-DB;if(!box.clientWidth||av<60||!bars.length)return;
   // 指標が多いときは1段の高さを保ち、入りきらない分はチャート欄の中で縦に送る
@@ -624,7 +655,7 @@ function draw(){
     if(T_.env)T_.env.u.concat(T_.env.l).forEach(A=>take(A));if(T_.hl){take(T_.hl.H);take(T_.hl.L);}if(T_.pivot){take(T_.pivot.r1);take(T_.pivot.s1);}}
   if(!isFinite(lo)){lo=bars[bars.length-1].low;hi=bars[bars.length-1].high;}if(hi<=lo)hi=lo*1.01+.01;
   if(S.log&&lo<=0)lo=hi/20;   // 原油先物のマイナスの日など
-  const T=S.log?v=>Math.log(Math.max(v,1e-9)):v=>v,U=S.log?Math.exp:v=>v,VL=SEL.os.has("vol")&&!NV,top=(m?46:78)+(SG?26:0),bt=(VL?mh*.19:mh*.05)+(SG?14:0);
+  const T=S.log?v=>Math.log(Math.max(v,1e-9)):v=>v,U=S.log?Math.exp:v=>v,VL=SEL.os.has("vol")&&!NV,top=(m?46:78)+(SG?m?36:42:0),bt=(VL?mh*.19:mh*.05)+(SG?m?26:32:0);
   let a=T(lo),z=T(hi);const mid=(a+z)/2,h2=(z-a)/2*ys;a=mid-h2;z=mid+h2;
   const Y=v=>top+(z-T(v))/(z-a)*(mh-top-bt),IY=y=>U(z-(y-top)/(mh-top-bt)*(z-a));
   const hl=(y,x0,x1,col)=>{c.strokeStyle=col;c.lineWidth=1;c.beginPath();c.moveTo(x0,Math.round(y)+.5);c.lineTo(x1,Math.round(y)+.5);c.stroke();};
@@ -668,13 +699,18 @@ function draw(){
   };
   const post=()=>{   // ローソク足の上に重ねるもの
     if(T_.psar){const o=T_.psar,q=Math.max(1.3,Math.min(2.6,cw*.18));for(let i=i0;i<=i1;i++)if(o.s[i]!=null){c.beginPath();c.arc(X(i),Y(o.s[i]),q,0,7);c.fillStyle=o.d[i]?C.up:C.dn;c.fill();}lg(o.d[hi_]?C.up:C.dn,"SAR"+(o.d[hi_]?"（上昇）":"（下降）"),at_(o.s));}
+    if(T_.zz){const z=T_.zz,q=z.P[z.P.length-1];ln2(z.a,"#E60012",1.3);ln2(z.b,"#E60012",1.1,[4,4]);if(q)lg("#E60012","ZigZag 直近の"+(q[2]?"山":"谷"),fP(q[1]));}
     if(!SG)return;const B=K.SGBUY,E=K.SGSELL,halo=()=>{c.lineWidth=2;c.strokeStyle=C.pn;c.stroke();};
     if(SGVL){c.setLineDash([4,3]);c.globalAlpha=.45;for(let i=i0;i<=i1;i++)if(SG[i])vl(X(i),0,mh,SG[i].b.length?B:E);c.globalAlpha=1;c.setLineDash([]);}
-    const tri=(x,y,u,z,h,col)=>{const d=u?1:-1;c.beginPath();c.moveTo(x,y);c.lineTo(x+z,y+d*h);c.lineTo(x-z,y+d*h);c.closePath();halo();c.fillStyle=col;c.fill();};
-    if(SGST==="tri"){const z=Math.max(8,Math.min(14,cw*.9));for(let i=i0;i<=i1;i++){const e=SG[i],b=bars[i];if(!e)continue;e.b.forEach((_,j)=>tri(X(i),Y(b.low)+4+j*(z+3),1,z*.6,z,B));e.s.forEach((_,j)=>tri(X(i),Y(b.high)-4-j*(z+3),0,z*.6,z,E));}}
-    else{const h=m?14:16;c.font="700 "+(m?10:11)+"px "+ff;c.textAlign="center";
-      const bd=(x,y,u,col,s)=>{const w=Math.max(h,c.measureText(s).width+7),yb=u?y+5:y-5-h;tri(x,y,u,5,5.5,col);const q=Math.min(PW-w/2-1,Math.max(w/2+1,x));c.beginPath();c.roundRect?c.roundRect(q-w/2,yb,w,h,4):c.rect(q-w/2,yb,w,h);halo();c.fillStyle=col;c.fill();c.fillStyle="#fff";c.fillText(s,q,yb+h/2+.5);};
-      for(let i=i0;i<=i1;i++){const e=SG[i],b=bars[i];if(!e)continue;const g=a=>a.length>1&&cw>=16?a.length:"";if(e.b.length)bd(X(i),Math.min(mh-h-6,Y(b.low)+3),1,B,"買"+g(e.b));if(e.s.length)bd(X(i),Math.max(h+6,Y(b.high)-3),0,E,"売"+g(e.s));}}
+    let nb_=0,ns_=0;for(let i=s0;i<=s1;i++)if(SG[i]){nb_+=!!SG[i].b.length;ns_+=!!SG[i].s.length;}
+    /* 札が多くて混み合うときは、小さい三角に切り替える */
+    const zt=SGST==="tri"||Math.max(nb_,ns_)*(m?18:20)>PW*.75,th=Math.max(8,Math.min(14,cw*.9)),h=zt?th:m?14:16,L=[];c.font="700 "+(m?10:11)+"px "+ff;c.textAlign="center";
+    const push=(i,a,u)=>{const n=a.length;if(!n)return;const s=(u?"買":"売")+(n>1?n:"");L.push({x:X(i),y:Y(u?bars[i].low:bars[i].high),u,s,w:zt?th*1.2:Math.max(h,c.measureText(s).width+7),h});};
+    for(let i=i0;i<=i1;i++)if(SG[i]){push(i,SG[i].b,1);push(i,SG[i].s,0);}
+    placeSig(L,(a,b,u)=>{let r=u?-1e9:1e9;for(let i=Math.max(i0,Math.floor(V.a+a/cw));i<=Math.min(i1,Math.floor(V.a+b/cw));i++)r=u?Math.max(r,Y(bars[i].low)):Math.min(r,Y(bars[i].high));return r;},m?13:17,m?58:86,VL?mh*.83:mh-3,zt?2:6);
+    for(const s of L){const q=Math.min(PW-s.w/2-1,Math.max(s.w/2+1,s.x));c.beginPath();
+      if(zt){const p=s.u?s.t:s.t+h,d=s.u?1:-1;c.moveTo(s.x,p);c.lineTo(s.x+h*.6,p+d*h);c.lineTo(s.x-h*.6,p+d*h);c.closePath();}else c.roundRect?c.roundRect(q-s.w/2,s.t,s.w,h,4):c.rect(q-s.w/2,s.t,s.w,h);
+      halo();c.fillStyle=s.u?B:E;c.fill();if(!zt){const e=s.u?s.t+1:s.t+h-1,d=s.u?-1:1;c.beginPath();c.moveTo(s.x-4,e);c.lineTo(s.x+4,e);c.lineTo(s.x,e+d*6);c.closePath();c.fill();c.fillStyle="#fff";c.fillText(s.s,q,s.t+h/2+.5);}}
   };
   if(S.ct==="l"||S.ct==="a"){const A=bars.map(b=>b.close);
     if(S.ct==="a"){path(A,v=>Y(v));c.lineTo(X(i1),mh);c.lineTo(X(i0),mh);const g=c.createLinearGradient(0,top,0,mh);g.addColorStop(0,rgba(C.ac,.35));g.addColorStop(1,rgba(C.ac,.02));c.fillStyle=g;c.fill();}
