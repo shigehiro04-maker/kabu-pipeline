@@ -81,6 +81,10 @@ def payload(r, demo):
         "usd21_raw": (raw21 / 1e8).to_dict(),
         "usd21_prev": (n21_prev / 1e8).to_dict(),
         "flows": [{**x, "usd": x["usd"] / 1e8} for x in A.allocate(n21)],
+        # サンキー図用：期間ごとの流れ（暗号資産を1クラスに）
+        "sankey": {k: {"net": (A.net_flow(df, n) / 1e8).to_dict(),
+                       "flows": [{**x, "usd": x["usd"] / 1e8} for x in A.allocate(A.net_flow(df, n))]}
+                   for k, n in (("w1", 5), ("m1", 21), ("m3", 63))},
         "flow_mat": (mat / 1e8).values.tolist(), "flow_axis": ax,
         "dest": r["dest"],
         "week": {"x": [f"{d.month}/{d.day}" for d in wk.index],

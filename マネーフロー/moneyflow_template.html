@@ -3,6 +3,12 @@
 <!--PLOTLY-->
 <style>
 /*TOKENS*/
+/* 暗号資産を1クラスに・サンキー図 */
+.flow{grid-template-columns:1fr!important;gap:18px}
+.skbar{display:flex;gap:6px 12px;flex-wrap:wrap;align-items:center;margin-top:16px}.skbar .seg{margin:0}.skbar .seg button{min-height:32px}
+#sk{position:relative}#sk svg{overflow:visible}
+#sk .lk{transition:opacity .15s;cursor:pointer}#sk.sel .lk{opacity:.18}#sk.sel .lk.on{opacity:1}
+#skInfo{min-height:22px;font-size:13px;color:var(--ink2);margin-top:4px}#skInfo b{color:var(--ink)}
 *{box-sizing:border-box}html{scroll-behavior:smooth;scroll-padding-top:64px}
 body{margin:0;overflow-x:hidden;background:var(--page);color:var(--ink);font:14px/1.6 system-ui,-apple-system,"Hiragino Sans","Hiragino Kaku Gothic ProN","Segoe UI",sans-serif}
 .wrap{max-width:1180px;margin:0 auto;padding:0 16px 56px}
@@ -79,13 +85,13 @@ details.card summary{cursor:pointer;font-weight:600}
   <div class="card"><div style="font-weight:700">現金として置かれたお金（実際の残高）</div><div class="ktiles" id="parkTiles" style="grid-template-columns:1fr 1fr"></div><div id="pPark" class="plot" style="height:240px"></div>
    <p class="tip">米国の個人向けMMFと銀行預金の残高（FRB公表・週次、数週間遅れ）。4週間の増減が「平常の4週」より大きければ、売ったお金が現金として置かれている可能性。</p></div>
   <div class="card"><div style="font-weight:700">ETFで買われた先（推定・平常比・1ヶ月）</div><div id="pDest" class="plot" style="height:360px"></div>
-   <p class="tip">不動産（REIT）・ビットコイン・地域別の株のETF。上の資金の流れと同じ方法の推定で、実際の資金流入額ではありません。</p></div>
+   <p class="tip">不動産（REIT）・地域別の株のETF（暗号資産は「いまの流れ」の図に入れました）。上の資金の流れと同じ方法の推定で、実際の資金流入額ではありません。</p></div>
  </div>
  <div class="card" style="margin-top:14px"><div class="hscroll"><div id="pDestWeek" style="height:420px;min-width:620px"></div></div>
   <p class="tip">週ごとの推定買い（平常比・億ドル）。<b class="up">赤</b>＝いつもの週より買われた、<b class="dn">緑</b>＝売られた。右端は1ヶ月の値上がり率。</p></div>
 </section>
 
-<section id="tilt" data-v="tilt"><div class="sh"><h2>資金の出入りと偏重</h2><span class="meta">偏重＝勢い（現金比）55%・売買の偏り25%・売買代金の膨らみ20%／合計100%、中立は各20%</span></div>
+<section id="tilt" data-v="tilt"><div class="sh"><h2>資金の出入りと偏重</h2><span class="meta">偏重＝勢い（現金比）55%・売買の偏り25%・売買代金の膨らみ20%／合計100%、中立は各17%</span></div>
  <div class="card" style="margin-bottom:14px"><div class="hmgrid"><div class="hscroll"><div id="hcWeek" style="height:300px"></div></div><div><div id="hcBar" style="height:260px"></div></div></div>
  <p class="tip">左：週ごとの推定純買い額（平常比・億ドル）。<b class="up">赤</b>＝いつもの週より買われた、<b class="dn">緑</b>＝売られた。色の濃さは「その資産のいつもの週と比べてどれだけ大きいか」。青の列は1ヶ月先に現金を上回る確率。右：この1ヶ月の合計（平常比）。</p></div>
  <div class="grid2"><div class="card"><div id="pTilt" class="plot"></div></div><div class="card"><div id="pTiltHist" class="plot"></div></div></div>
@@ -119,13 +125,14 @@ details.card summary{cursor:pointer;font-weight:600}
 <section id="guide" class="guide" data-v="guide"><div class="sh"><h2>見方とチェックリスト</h2></div>
  <div class="grid2">
  <details class="card" open><summary>お金の流れの基本</summary>
-  <p>お金は「期待リターン÷リスク」が高い方へ、現金 → 債券 → 株 → コモディティの間を動きます。</p>
+  <p>お金は「期待リターン÷リスク」が高い方へ、現金 → 債券 → 株 → コモディティ → 暗号資産の間を動きます。</p>
   <p><b>金利↑</b> 現金の利回り↑、債券価格↓。グロース株や利息を生まない金に逆風。</p>
   <p><b>金利↓</b> 債券に買い。株（特にグロース）・金にも追い風。現金から資金が出ていく。</p>
   <p><b>インフレ↑</b> コモディティ・金・物価連動債に資金。株と債券が同時に下がりやすい。</p>
   <p><b>信用スプレッド拡大</b> 株・ハイイールド債から現金・国債へ逃避。</p>
   <p><b>ドル高</b> 世界の資金が米ドル現金へ。コモディティ・新興国株に逆風。</p>
-  <p><b>流動性↑</b> FRBの資金供給、TGA・リバースレポから市場へ資金が戻るとリスク資産全体に追い風。</p></details>
+  <p><b>流動性↑</b> FRBの資金供給、TGA・リバースレポから市場へ資金が戻るとリスク資産全体に追い風。</p>
+  <p><b>暗号資産</b> 値動きが最も大きいリスク資産。流動性が増える時に買われやすく、株が急落する時は一緒に売られやすい。</p></details>
  <details class="card" open><summary>毎週のチェックリスト</summary><ol>
   <li>偏重で、1ヶ月前（◆）から一番伸びた・縮んだ資産はどれか</li>
   <li>米10年金利と実質金利は上がっているか</li>
@@ -143,7 +150,7 @@ details.card summary{cursor:pointer;font-weight:600}
 const D = /*DATA*/null;
 const V = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
 const INK=V('--ink'),INK2=V('--ink2'),MUT=V('--muted'),GRID=V('--grid'),SURF=V('--surface'),UP=V('--up'),DN=V('--dn'),ACC=V('--accent');
-const CC={'現金':V('--c7'),'株式':V('--c1'),'債券':V('--c2'),'コモディティ':V('--c3'),'金':V('--c5')};
+const CC={'現金':V('--c7'),'株式':V('--c1'),'債券':V('--c2'),'コモディティ':V('--c3'),'金':V('--c5'),'暗号資産':V('--c6')};
 const cls=D.classes,tn=D.tilt_now,t1=D.tilt_1m,t3=D.tilt_3m,FC=D.fc;
 const f=(v,d=1)=>v==null?'–':Number(v).toFixed(d);
 const sg=(v,d=1)=>v==null?'–':(v>0?'+':v<0?'−':'')+Math.abs(Number(v)).toFixed(d);
@@ -172,7 +179,7 @@ document.querySelectorAll('section[data-v]').forEach(x=>{if(x.dataset.v!==VIEW)x
 const shown=el=>{const sec=el&&el.closest('section');return el&&(!sec||sec.style.display!=='none')};
 ['newPlot','react'].forEach(fn=>{const o=Plotly[fn];Plotly[fn]=(id,d,l,c)=>{const el=typeof id==='string'?document.getElementById(id):id;return shown(el)?o(id,d,l,c):Promise.resolve()}});
 
-const PRISK=['株式','債券','コモディティ','金'];
+const PRISK=cls.filter(c=>c!=='現金'),NEU=100/cls.length;
 const yen=v=>{const a=Math.abs(v);return (v>0?'+':v<0?'−':'')+(a>=10000?(a/10000).toFixed(1)+'兆':a>=100?Math.round(a).toLocaleString():a.toFixed(a>=10?0:1))+'億ドル'};
 
 if(D.demo)document.getElementById('demo').innerHTML='<div class="demo">⚠ 合成データの見本です（数字に意味はありません）</div>';
@@ -189,7 +196,7 @@ const tile=(lab,val,col,note)=>`<div class="kt"><div class="kl">${lab}</div><div
 const head=`<div class="k">いまの資金の流れ — ${jd}時点</div>
  <div class="big" style="--hl:${CC[TOP]}">資金は<em>${TOP}</em>に偏っています</div>
  <div class="ktiles">
- ${tile('いま 資金が偏っている先',TOP,CC[TOP],`偏重 ${f(tn[TOP])}%（中立は20%）`)}
+ ${tile('いま 資金が偏っている先',TOP,CC[TOP],`偏重 ${f(tn[TOP])}%（中立は${f(NEU,0)}%）`)}
  ${tile('この1ヶ月 資金が最も抜けた先',outC,CC[outC],`推定 ${yen(D.usd21[outC])}（平常比）`)}
  ${tile('いまの局面',D.regime_now,INK,`来月も続く確率 ${f(stay*100,0)}%`)}
  ${tile('1ヶ月先 有利になりやすい先',fr[0][0],CC[fr[0][0]],`現金を上回る確率 ${f(fr[0][1]*100,0)}%`)}
@@ -197,50 +204,76 @@ const head=`<div class="k">いまの資金の流れ — ${jd}時点</div>
 
 function fcFlows(){
  const fd={};PRISK.forEach(k=>fd[k]=FC[k]['確率']);fd['現金']=FC['現金']['確率'];
- const mean=Object.values(fd).reduce((s,v)=>s+v,0)/5;Object.keys(fd).forEach(k=>fd[k]-=mean);
+ const mean=Object.values(fd).reduce((s,v)=>s+v,0)/cls.length;Object.keys(fd).forEach(k=>fd[k]-=mean);
  const fs=Object.keys(fd).filter(k=>fd[k]<-0.04),ft=Object.keys(fd).filter(k=>fd[k]>0.04),ftot=ft.reduce((s,k)=>s+fd[k],0)||1;
  let ff=[];fs.forEach(a=>ft.forEach(b=>ff.push([a,b,-fd[a]*fd[b]/ftot])));return ff.sort((a,b)=>b[2]-a[2]).slice(0,3);
 }
+// ================= サンキー図：左＝お金が出た所、右＝入った所 =================
+const OUTS='市場の外';
+let skP='m1',skS='root';
+function skData(){
+ if(skP==='fc')return {fc:1,flows:fcFlows().map(([a,b,v])=>({from:a,to:b,usd:v}))};
+ const s=D.sankey[skP];return {net:s.net,flows:s.flows.filter(x=>x.usd>0)};
+}
+function drawSankey(){
+ const box=document.getElementById('sk'),W=Math.max(300,box.clientWidth),nar=W<560,q=skData(),F=q.flows;
+ const info=document.getElementById('skInfo');box.classList.remove('sel');
+ const hint=q.fc?'過去のデータから見た「確率の低い資産 → 高い資産」の向き。金額の予測ではありません':'帯を押すと金額が出ます';
+ info.textContent=hint;
+ document.getElementById('skScale').style.display=q.fc?'none':'';
+ document.getElementById('skNote').textContent=q.fc?'帯の太さ＝確率の差の大きさ':skS==='root'?'帯の太さ＝金額の平方根（小さな流れも見えるように圧縮。金額は数字で確認）':'帯の太さ＝金額に比例（1億ドル前後の流れは線になります）';
+ if(!F.length){box.innerHTML='<p class="mut" style="padding:40px 0;text-align:center">'+(q.fc?'いまは資産どうしの差が小さく、目立つ移動は予測されていません':'目立った流れはありません')+'</p>';return}
+ const ord=[...cls,OUTS],side=k=>ord.filter(c=>F.some(x=>x[k]===c));
+ const Ls=side('from'),Rs=side('to'),val=x=>!q.fc&&skS==='root'?Math.sqrt(x.usd):x.usd;
+ const slot=nar?42:46,n=Math.max(Ls.length,Rs.length),H=Math.max(nar?300:360,n*slot+70),top=26;
+ // 帯の太さの合計がはみ出さない倍率。ラベルの高さ（slot）は必ず確保する
+ const sum=(S,k)=>S.map(c=>F.filter(x=>x[k]===c).reduce((s,x)=>s+val(x),0));
+ const need=(S,k,z)=>sum(S,k).reduce((s,v)=>s+Math.max(slot,v*z+12),0);
+ let lo=0,hi=1e6;for(let i=0;i<60;i++){const m=(lo+hi)/2;(Math.max(need(Ls,'from',m),need(Rs,'to',m))<=H-top?lo=m:hi=m)}
+ const z=lo,w=x=>val(x)*z,gut=nar?104:170,bw=nar?10:14,xl=gut,xr=W-gut;
+ const place=(S,k)=>{const h=sum(S,k).map(v=>v*z),sl=h.map(v=>Math.max(slot,v+12)),free=(H-top-sl.reduce((a,b)=>a+b,0))/S.length;let y=top;const o={};
+  S.forEach((c,i)=>{const s=sl[i]+free;o[c]={y:y+(s-h[i])/2,h:h[i],off:0,mid:y+s/2};y+=s});return o};
+ const PL=place(Ls,'from'),PR=place(Rs,'to'),col=c=>CC[c]||MUT;
+ const links=[];Ls.forEach(a=>Rs.forEach(b=>{const x=F.find(q=>q.from===a&&q.to===b);if(x)links.push({...x,w:w(x)})}));
+ links.forEach(l=>{l.y0=PL[l.from].y+PL[l.from].off+l.w/2;PL[l.from].off+=l.w});
+ Rs.forEach(b=>Ls.forEach(a=>{const l=links.find(q=>q.from===a&&q.to===b);if(l){l.y1=PR[b].y+PR[b].off+l.w/2;PR[b].off+=l.w}}));
+ let g='',p='';const x0=xl+bw,x1=xr-bw,xm=(x0+x1)/2;
+ links.map((l,i)=>[l,i]).sort((a,b)=>b[0].w-a[0].w).forEach(([l,i])=>{
+  g+=`<linearGradient id="skg${i}" gradientUnits="userSpaceOnUse" x1="${x0}" x2="${x1}" y1="0" y2="0"><stop offset="0" stop-color="${col(l.from)}"/><stop offset="1" stop-color="${col(l.to)}"/></linearGradient>`;
+  const d=`M${x0},${l.y0}C${xm},${l.y0} ${xm},${l.y1} ${x1},${l.y1}`,t=q.fc?`${l.from} → ${l.to}`:`${l.from} → ${l.to}：${yen(l.usd).replace('+','')}`;
+  p+=`<g class="lk" data-i="${i}"><title>${t}</title><path d="${d}" fill="none" stroke="url(#skg${i})" stroke-opacity="${q.fc?.28:.45}" stroke-width="${Math.max(1.5,l.w)}"/><path d="${d}" fill="none" stroke="transparent" stroke-width="${Math.max(14,l.w)}"/></g>`});
+ const node=(c,P,left)=>{const o=P[c],x=left?xl:xr-bw,tx=left?xl-8:xr+8,an=left?'end':'start',out=c===OUTS;
+  const tot=F.filter(v=>v[left?'from':'to']===c).reduce((s,v)=>s+v.usd,0);
+  const sub=q.fc?`確率 ${f(FC[c]['確率']*100,0)}%`:yen(left?-tot:tot);
+  const cc=q.fc||out?INK2:left?DN:UP,h=Math.max(3,o.h);
+  const s=`<rect x="${x}" y="${o.mid-h/2}" width="${bw}" height="${h}" rx="2" fill="${col(c)}"/>
+  <text x="${tx}" y="${o.mid-3}" text-anchor="${an}" font-size="${nar?12.5:14}" font-weight="700" fill="${INK}">${c}${nar||out?'':`<tspan dx="6" font-size="11" font-weight="500" fill="${MUT}">偏重${f(tn[c],0)}%</tspan>`}</text>
+  <text x="${tx}" y="${o.mid+13}" text-anchor="${an}" font-size="${nar?11.5:13}" font-weight="700" fill="${out?ACC:cc}">${out?yen(tot).replace('+',''):sub}${out&&!nar?'　候補 →':''}</text>`;
+  return out?`<a href="./moneyflow_dest.html"><title>行き先の候補を見る</title>${s}</a>`:s};
+ box.innerHTML=`<svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="img" aria-label="資金の移動のサンキー図"><defs>${g}</defs>
+  <text x="${xl+bw}" y="13" text-anchor="end" font-size="12" font-weight="700" fill="${MUT}">${q.fc?'弱い見通し':'お金が出た所'}</text><text x="${xr-bw}" y="13" text-anchor="start" font-size="12" font-weight="700" fill="${MUT}">${q.fc?'強い見通し':'入った所'}</text>
+  ${p}${Ls.map(c=>node(c,PL,true)).join('')}${Rs.map(c=>node(c,PR,false)).join('')}</svg>`;
+ const pick=i=>{box.classList.toggle('sel',i!=null);box.querySelectorAll('.lk').forEach(e=>e.classList.toggle('on',+e.dataset.i===i));
+  if(i==null){info.textContent=hint;return}const l=links[i];
+  info.innerHTML=q.fc?`<b>${l.from} → ${l.to}</b>　期待超過リターンの差 ${sg((FC[l.to]['期待超過リターン%']||0)-(FC[l.from]['期待超過リターン%']||0),1)}%`:`<b>${l.from} → ${l.to}</b>　${yen(l.usd).replace('+','')}（推定・平常比）`};
+ box.querySelectorAll('.lk').forEach(e=>{const i=+e.dataset.i;e.onclick=()=>pick(i);e.onmouseenter=()=>{if(matchMedia('(hover:hover)').matches)pick(i)};e.onmouseleave=()=>{if(matchMedia('(hover:hover)').matches)pick(null)}});
+}
+function initSankey(){
+ const seg=(id,fn)=>document.querySelectorAll('#'+id+' button').forEach(b=>b.onclick=()=>{document.querySelectorAll('#'+id+' button').forEach(x=>x.classList.toggle('on',x===b));fn(b.dataset.k);drawSankey()});
+ seg('skPer',k=>skP=k);seg('skScale',k=>skS=k);drawSankey();
+ let w=document.getElementById('sk').clientWidth;new ResizeObserver(()=>{const n=document.getElementById('sk').clientWidth;if(n!==w){w=n;drawSankey()}}).observe(document.getElementById('sk'));
+}
 function heroB(){
- const W=680,H=420,pos={'現金':[92,190],'債券':[285,82],'金':[285,298],'株式':[570,82],'コモディティ':[570,298],'市場の外':[430,392]};
- const R=c=>c==='市場の外'?22:Math.min(62,22+Math.sqrt(tn[c])*7.5);
- const U=D.usd21,flows=D.flows.filter(x=>x.usd>0).slice(0,5),fmax=Math.max(...flows.map(x=>x.usd),1);
- const hasOut=flows.some(x=>x.from==='市場の外'||x.to==='市場の外');
- const ff=fcFlows();
- const geo=(a,b,bend)=>{const[x1,y1]=pos[a],[x2,y2]=pos[b],dx=x2-x1,dy=y2-y1,len=Math.hypot(dx,dy),ux=dx/len,uy=dy/len;
-  const sx=x1+ux*(R(a)+4),sy=y1+uy*(R(a)+4),ex=x2-ux*(R(b)+12),ey=y2-uy*(R(b)+12),mx=(sx+ex)/2-uy*bend,my=(sy+ey)/2+ux*bend;
-  return {d:`M${sx},${sy} Q${mx},${my} ${ex},${ey}`,lx:.25*sx+.5*mx+.25*ex,ly:.25*sy+.5*my+.25*ey}};
- const placed=cls.map(c=>[pos[c][0],pos[c][1],R(c)*2-10]).concat([[430,392,124]]);
- const pill=(x,y,t,col,bg)=>{const w=t.length*7.2+14;let k=0;while(placed.some(([px,py,pw])=>Math.abs(px-x)<(pw+w)/2+4&&Math.abs(py-y)<(pw>60&&placed.indexOf(placed.find(q=>q[0]===px&&q[1]===py))<5?pw/2+12:22))&&k<8){y+=(k%2?-1:1)*22*(k+1);k++}placed.push([x,y,w]);return `<rect x="${x-w/2}" y="${y-10}" width="${w}" height="20" rx="10" fill="${bg}" stroke="${col}" stroke-width="1"/><text x="${x}" y="${y+4}" text-anchor="middle" font-size="11.5" font-weight="700" fill="${col}">${t}</text>`};
- let svg=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="資金の移動図"><defs>
-  <marker id="ah" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="11" markerHeight="11" markerUnits="userSpaceOnUse" orient="auto"><path d="M0,0L10,5L0,10z" fill="${MUT}"/></marker>
-  <marker id="ahf" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="11" markerHeight="11" markerUnits="userSpaceOnUse" orient="auto"><path d="M0,0L10,5L0,10z" fill="${ACC}"/></marker></defs>
-  <text x="92" y="22" text-anchor="middle" font-size="11" fill="${MUT}">← 守り</text><text x="${W-80}" y="22" text-anchor="middle" font-size="11" fill="${MUT}">攻め →</text>`;
- let labels='';
- flows.forEach(x=>{const g=geo(x.from,x.to,20);svg+=`<path d="${g.d}" fill="none" stroke="${MUT}" stroke-opacity=".75" stroke-width="${1.8+7*x.usd/fmax}" marker-end="url(#ah)"/>`;
-  labels+=pill(g.lx,g.ly,yen(x.usd).replace('+',''),INK,SURF)});
- ff.forEach(([a,b])=>{const g=geo(a,b,38);const e=(FC[b]['期待超過リターン%']||0)-(FC[a]['期待超過リターン%']||0);
-  svg+=`<path d="${g.d}" fill="none" stroke="${ACC}" stroke-width="2.2" stroke-dasharray="6 5" marker-end="url(#ahf)"/>`;
-  labels+=pill(g.lx,g.ly,`予測 期待差${sg(e,1)}%`,ACC,SURF)});
- cls.forEach(c=>{const[x,y]=pos[c],r=R(c),u=U[c];
-  svg+=`<circle cx="${x}" cy="${y}" r="${r}" fill="${alpha(CC[c],.16)}" stroke="${CC[c]}" stroke-width="${c===TOP?3.5:1.6}"/>
-  <text x="${x}" y="${y-14}" text-anchor="middle" font-size="12" font-weight="700" fill="${INK2}">${c}</text>
-  <text x="${x}" y="${y+6}" text-anchor="middle" font-size="18" font-weight="800" fill="${INK}">${f(tn[c])}%</text>
-  <text x="${x}" y="${y+23}" text-anchor="middle" font-size="11" font-weight="700" fill="${u>0?UP:u<0?DN:MUT}">${yen(u)}</text>`});
- // 金額ラベルは矢印の上に重ねる
- if(hasOut){const[x,y]=pos['市場の外'];svg+=`<a href="./moneyflow_dest.html"><rect x="${x-62}" y="${y-18}" width="124" height="36" rx="18" fill="none" stroke="${MUT}" stroke-dasharray="4 4"/>
-  <text x="${x}" y="${y-1}" text-anchor="middle" font-size="11.5" font-weight="700" fill="${INK2}">市場の外</text><text x="${x}" y="${y+13}" text-anchor="middle" font-size="10" fill="${ACC}">行き先の候補を見る →</text></a>`;}
- svg+=labels+'</svg>';
  const rk=fr.map(([k,p])=>{const p1=FC[k]['1ヶ月前の確率'];return `<tr><td class="l"><span class="dot" style="background:${CC[k]}"></span>${k}</td>
   <td style="text-align:left"><span class="pbar" style="width:${p*110}px;background:${CC[k]}"></span><b>${f(p*100,0)}%</b></td>
   <td class="${ud(FC[k]['期待超過リターン%'])}">${sg(FC[k]['期待超過リターン%'],1)}%</td>
   <td class="${ud(p-p1)}">${p1==null?'–':sg((p-p1)*100,0)+'pt'}</td></tr>`}).join('');
- return `<div class="card hero">${head}<div class="flow"><div>${svg}
-  <div class="legend"><span><svg width="26" height="8"><line x1="0" y1="4" x2="26" y2="4" stroke="${MUT}" stroke-width="4"/></svg>この1ヶ月の資金移動（推定・億ドル）</span>
-  <span><svg width="26" height="8"><line x1="0" y1="4" x2="26" y2="4" stroke="${ACC}" stroke-width="2" stroke-dasharray="5 4"/></svg>今後1ヶ月の移動予測</span>
-  <span>円：上＝偏重%、下＝推定の買い（平常比）</span></div></div>
+ return `<div class="card hero">${head}
+ <div class="skbar"><div class="seg" id="skPer"><button data-k="w1">1週間</button><button class="on" data-k="m1">1ヶ月</button><button data-k="m3">3ヶ月</button><button data-k="fc">1ヶ月先の予測</button></div>
+  <div class="seg" id="skScale"><button class="on" data-k="root">見やすく</button><button data-k="lin">実額に比例</button></div></div>
+ <div class="flow"><div><div id="sk"></div><div id="skInfo" aria-live="polite"></div><div class="tip" id="skNote" style="margin-top:2px"></div></div>
   <div><div class="k mut">1ヶ月先の見通し</div><div style="overflow-x:auto"><table style="margin-top:6px"><tr><th class="l">資産</th><th class="l">現金を上回る確率</th><th>期待超過</th><th>1ヶ月前比</th></tr>${rk}</table></div>
-  <p class="tip">金額＝ETFの売買代金×引け位置から推定した純買い額の「過去1年の平常の1ヶ月」との差。受け手（出し手）の資産が足りない分は「市場の外」＝ETF全体からの売り越し（外からの買い越し）。点線＝確率の低い資産から高い資産への移動予測（期待差＝期待超過リターンの差）。</p></div></div>${lines}</div>`;
+  <p class="tip">金額＝ETFの売買代金×引け位置から推定した純買い額の、過去1年の平常との差（実際の資金流入額ではありません）。どこからどこへは、出た額と入った額を比例で割り振った推定。受け手（出し手）が足りない分は「市場の外」。暗号資産はビットコイン・イーサリアムのETF 3本（IBIT・FBTC・ETHA）で、取引所での現物の売買は含みません。</p></div></div>${lines}</div>`;
 }
 function drawHeroC(){
  const Wk=D.week,fmt=v=>v==null?'':(Math.abs(v)>=1000?(v/10000).toFixed(1)+'兆':Math.round(v).toLocaleString());
@@ -256,9 +289,10 @@ function drawHeroC(){
  const u=cls.map(c=>D.usd21[c]);
  Plotly.newPlot('hcBar',[{type:'bar',orientation:'h',y:cls,x:u,marker:{color:u.map(v=>v>0?UP:DN)},
   text:u.map(v=>yen(v)),textposition:u.map(v=>Math.abs(v)>Math.max(...u.map(Math.abs))*.35?'inside':'outside'),insidetextanchor:'middle',insidetextfont:{color:'#fff',size:11},outsidetextfont:{color:INK,size:11},cliponaxis:false,hovertemplate:'%{y}：%{text}<extra></extra>'}],
-  L('この1ヶ月の合計（平常比）',{margin:{l:84,r:70,t:34,b:30},yaxis:{autorange:'reversed'},xaxis:{gridcolor:GRID,zerolinecolor:MUT,showticklabels:false},hovermode:false}),cfg);
+  L('この1ヶ月の合計（平常比）',{margin:{l:84,r:70,t:34,b:30},yaxis:{autorange:'reversed'},xaxis:{gridcolor:GRID,zerolinecolor:MUT,showticklabels:false,range:(()=>{const a=Math.min(0,...u),b=Math.max(0,...u),s=b-a||1;return [a<0?a-s*.32:0,b>0?b+s*.12:0]})()},hovermode:false}),cfg);
 }
 document.getElementById('hero').innerHTML=heroB();
+if(VIEW==='main')initSankey();
 drawHeroC();
 
 // ================= 行き先の候補 =================
@@ -292,7 +326,7 @@ Plotly.newPlot('pTilt',[
  {type:'scatter',mode:'markers',y:cls,x:cls.map(c=>t1[c]),marker:{symbol:'diamond',size:10,color:INK},name:'1ヶ月前'},
  {type:'scatter',mode:'markers',y:cls,x:cls.map(c=>t3[c]),marker:{symbol:'circle-open',size:9,color:MUT,line:{width:2}},name:'3ヶ月前'}],
  L('いまの偏重（%）',{margin:{l:90,r:14,t:34,b:34},xaxis:{gridcolor:GRID,range:[0,mx]},yaxis:{autorange:'reversed'},hovermode:'closest',
- shapes:[{type:'line',x0:20,x1:20,y0:-.5,y1:cls.length-.5,line:{color:MUT,dash:'dot'}}]}),cfg);
+ shapes:[{type:'line',x0:NEU,x1:NEU,y0:-.5,y1:cls.length-.5,line:{color:MUT,dash:'dot'}}]}),cfg);
 Plotly.newPlot('pTiltHist',cls.map(c=>({x:D.tilt_hist[c].x,y:D.tilt_hist[c].y,name:c,stackgroup:'a',line:{width:.5,color:CC[c]},fillcolor:alpha(CC[c],.75)})),
  L('偏重の推移（3年・週次）',{yaxis:{gridcolor:GRID,range:[0,100],ticksuffix:'%'}}),cfg);
 Plotly.newPlot('pScore',cls.map(c=>({x:D.score_hist[c].x,y:D.score_hist[c].y,name:c,line:{color:CC[c],width:1.8}})),
@@ -373,7 +407,7 @@ document.getElementById('drivers').innerHTML=Object.entries(D.imp).map(([k,a])=>
  const sb=D.corr_now.z[D.corr_now.cols.indexOf('株式')][D.corr_now.cols.indexOf('債券')];
  const lq=D.liq['純流動性'].y,l13=lq.length>13?(lq[lq.length-1]-lq[lq.length-14])*10000:null;
  const DS=D.dest||{rows:[],parked:[]},best=DS.rows.slice().sort((a,b)=>b.usd21-a.usd21)[0],dep=DS.parked.find(p=>p.id==='DPSACBW027SBOG');
- const PR=['株式','債券','コモディティ','金'],acc=PR.map(k=>FC[k]['的中率']).filter(v=>v!=null),am=acc.reduce((a,b)=>a+b,0)/Math.max(1,acc.length);
+ const PR=PRISK,acc=PR.map(k=>FC[k]['的中率']).filter(v=>v!=null),am=acc.reduce((a,b)=>a+b,0)/Math.max(1,acc.length);
  const sbTxt=sb>0.2?'同じ方向（分散が効きにくい）':sb<-0.2?'逆方向（債券が株のクッション）':'連動は弱め';
  const C10=rt.DGS10||{},HY=rt.BAMLH0A0HYM2||{};
  const card=(k,t,v,col,n)=>`<a class="lc" href="./moneyflow_${k}.html"><span class="t">${t}</span><span class="v" style="color:${col}">${v}</span><span class="n">${n}</span><span class="go">詳しく →</span></a>`;

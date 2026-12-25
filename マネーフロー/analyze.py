@@ -13,6 +13,7 @@ warnings.filterwarnings("ignore")
 H = config.HORIZON
 CLASSES = list(config.ASSETS)
 RISK = [c for c in CLASSES if c != "現金"]
+CORE = [c for c in RISK if c != config.CRYPTO]  # 暗号資産を1クラスに：現金スコアと従来4資産の予測は、これまでどおりこの4つで計算
 
 
 def tz(s, win=252):
@@ -42,6 +43,8 @@ def ticker_flow(P):
     cmf = mfv.rolling(20).sum() / V.rolling(20).sum()
 
     dv = C * V
+    for t in [t for t in config.SPOT if t in dv]:
+        dv[t] = V[t]   # 現物の出来高はもともとドル建て
     surge = np.log(dv.rolling(20).mean() / dv.rolling(120).mean()) * np.sign(rel[21])
 
     score = pd.DataFrame(index=C.index)
@@ -62,10 +65,10 @@ def class_flow(P, F, tscore):
         cs[c] = tscore[tick].mean(axis=1)
     # 現金：リスク資産が弱い＋短期金利が上がる（現金の魅力↑）ほどプラス
     rate_pull = tz(F["DGS3MO"].diff(63)).fillna(0)
-    cs["現金"] = -0.7 * cs[RISK].mean(axis=1) + 0.3 * rate_pull
+    cs["現金"] = -0.7 * cs[CORE].mean(axis=1) + 0.3 * rate_pull
     cs = cs[CLASSES]
     w = np.exp(0.6 * cs.clip(-3, 3))
-    tilt = w.div(w.sum(axis=1), axis=0) * 100  # %（中立は各20%）
+    tilt = w.div(w.sum(axis=1), axis=0) * 100  # %（中立は 100÷クラス数）
     return cs, tilt
 
 
@@ -74,6 +77,8 @@ def class_returns(P):
     out = pd.DataFrame(index=r.index)
     for c in CLASSES:
         tick = [t for t, _ in config.ASSETS[c] if t in r]
+        if c == config.CRYPTO:
+            tick = [t for t in config.SPOT if t in r]   # 履歴の長い現物でそろえる
         out[c] = r[tick].mean(axis=1)
     return out
 
@@ -144,12 +149,18 @@ def dollar_flow(P):
             mf[t] = mf[t] / fx
     out = pd.DataFrame(index=C.index)
     for c in CLASSES:
-        tick = [t for t, _ in config.ASSETS[c] if t in mf]
+        tick = [t for t, _ in config.ASSETS[c] if t in mf and t not in config.SPOT]
         out[c] = mf[tick].sum(axis=1)
     return out
 
 
 OUTSIDE = "市場の外"
+
+
+def net_flow(df, n):
+    """直近n営業日の推定純買い額 −「過去1年の平常のn営業日」"""
+    roll = df.rolling(n).sum()
+    return df.iloc[-n:].sum() - roll.iloc[-(252 + n):-n].mean()
 
 
 def allocate(net):
@@ -191,7 +202,7 @@ def rates_table(F):
 
 # ------------------------------------------------------------ 3. 関係（相関）
 def relations(P, F, cret):
-    d = cret[["株式", "債券", "コモディティ", "金", "現金"]].copy()
+    d = cret[["株式", "債券", "コモディティ", "金", "暗号資産", "現金"]].copy()
     if "UUP" in P["Close"]:
         d["ドル"] = P["Close"]["UUP"].pct_change()
     d["10年金利"] = F["DGS10"].diff()
@@ -271,7 +282,7 @@ def regimes(P, F, cret):
     # 局面ごとの資産クラス平均月次リターン
     mr = (1 + cret).resample("ME").prod() - 1
     lab = df["局面"].resample("ME").last().shift(1)  # 前月末の局面→当月リターン
-    perf = mr.join(lab.rename("局面")).dropna().groupby("局面").mean() * 100
+    perf = mr.join(lab.rename("局面")).dropna(subset=["局面", "株式"]).groupby("局面").mean() * 100
     return df, T, perf.reindex(names)
 
 
@@ -311,7 +322,7 @@ def forecast(P, F, cret, cscore, step=5, refit=63, warmup=756):
 
     res, hist, imp = {}, {}, {}
     for c in RISK:
-        own = X.copy()
+        own = X.copy() if c == config.CRYPTO else X.drop(columns=f"流れ:{config.CRYPTO}", errors="ignore")
         tick = [t for t, _ in config.ASSETS[c]]
         own["自身1ヶ月"] = cret[c].rolling(21).sum()
         own["自身3ヶ月"] = cret[c].rolling(63).sum()

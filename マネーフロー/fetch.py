@@ -29,7 +29,8 @@ def fetch_prices(start=config.START):
                      group_by="column", threads=True)
     out = {}
     for f in ["Close", "High", "Low", "Volume"]:
-        out[f] = df[f].reindex(columns=tick)
+        x = df[f].reindex(columns=tick)
+        out[f] = x[x.index.dayofweek < 5]   # 暗号資産を1クラスに：土日の行は使わない
     missing = [t for t in tick if out["Close"][t].dropna().empty]
     if missing:
         print("  取得できなかった銘柄:", ", ".join(missing))
@@ -138,6 +139,8 @@ def demo_data(years=12, seed=7):
     for t in [x for v in config.DESTS.values() for x, _ in v]:
         b = rng.uniform(0.5, 1.4)
         beta[t] = (b, rng.uniform(-0.5, 0.8), b, 0.008, 0.05)
+    for t, _ in config.ASSETS[config.CRYPTO]:
+        beta[t] = (1.0, 0.2, 2.5, 0.02, 0.20)
     for t, _ in config.SECTORS:
         b = rng.uniform(0.6, 1.3)
         beta[t] = (b, rng.uniform(-0.5, 1.0), b, 0.006, 0.07)
