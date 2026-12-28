@@ -1,5 +1,5 @@
 /* 色の設定（上げ・下げの色を利用者が選ぶ。東証版・米国版で同じファイル）
-   ・make_one_screen.py・make_chart_html.py が各 assets/color.js に写し、<head> の CSS の直後で読み込む（最初の表示から選んだ色にするため）
+   ・make_one_screen.py・make_chart_html.py・make_heatmap.py が各 assets/color.js に写し、<head> の CSS の直後で読み込む。ホームと主要指数は add_nav.py が入れる（最初の表示から選んだ色にするため）
    ・保存先は端末のブラウザ（localStorage kabu-colors）。既定（日本式）のときは何も上書きしない
    ・選んだ2色から、文字・塗り・薄い背景の色を明暗それぞれで作り、各ページの CSS の変数を上書きする */
 (function(){
@@ -34,6 +34,7 @@ function paint(){const T=':root:root:root';
 paint();D.head.appendChild(st);
 function redraw(){   // canvas のグラフは描き直しが要る（分析ダッシュボード＝resize、個別チャート＝明暗の通知を利用）
   dispatchEvent(new Event('resize'));
+  if(D.getElementById('mainTitle')&&typeof window.renderCards==='function')window.renderCards();   // 主要指数のカード
   if(D.querySelector('#app>#top'))dispatchEvent(new MessageEvent('message',{data:{chartTheme:R.getAttribute('data-theme')||'light'}}));}
 function set(o,quiet){S={p:o.p,u:o.u,d:o.d};paint();redraw();ui();
   if(!quiet){try{S.p==='jp'?localStorage.removeItem(KEY):localStorage.setItem(KEY,JSON.stringify(S));}catch(e){}if(API.onchange)API.onchange({...S});}}
@@ -87,7 +88,8 @@ ${row('u','上げ・良いの色')}${row('d','下げ・悪いの色')}
   const th=D.getElementById('theme')||D.getElementById('thmb');
   if(th)th.before(B);else{B.style.cssText='position:fixed;right:10px;top:10px;z-index:60';D.body.appendChild(B);}
   if(th&&th.classList.contains('kb-corner')){   // 分析ダッシュボード：明暗ボタンの左。スマホは見出しと重ならないよう下の行の右端
-    const hd=D.querySelector('header'),put=()=>{const c=getComputedStyle(th),r=parseFloat(c.right)||0,wb=innerWidth<=620&&hd&&[...hd.querySelectorAll('button,a')].find(e=>/監視/.test(e.textContent)&&e.offsetWidth),sp=!!wb;   // スマホは「監視銘柄に追加」と同じ行の右端（ヒートマップなど無いページは明暗ボタンの左）
+    const hd=D.querySelector('header'),put=()=>{const c=getComputedStyle(th);if(c.position!=='absolute'&&c.position!=='fixed')return;   // ホームは見出しの並びの中に置く
+      const r=parseFloat(c.right)||0,wb=innerWidth<=620&&hd&&[...hd.querySelectorAll('button,a')].find(e=>/監視/.test(e.textContent)&&e.offsetWidth),sp=!!wb;   // スマホは「監視銘柄に追加」と同じ行の右端（ヒートマップなど無いページは明暗ボタンの左）
       B.style.position=c.position;B.style.zIndex=c.zIndex;B.style.height='28px';
       B.style.top=(wb?wb.getBoundingClientRect().top+scrollY+(wb.offsetHeight-28)/2:(parseFloat(c.top)||0)+(th.offsetHeight-28)/2)+'px';B.style.right=r+(sp?0:th.offsetWidth+6)+'px';
       if(!hd)return;hd.style.boxSizing='border-box';let need=0;

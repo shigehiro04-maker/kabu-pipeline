@@ -11,6 +11,8 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 SITE = Path(sys.argv[1]) if len(sys.argv) > 1 else HERE / "data" / "charts"
 RE_TAG = re.compile(r"<!--nav:v1-->.*?<!--/nav-->", re.S)
+RE_COL = re.compile(r"<!--color:v1-->.*?<!--/color-->", re.S)
+COLOR = {"index": "", "indices": "<style>:root:root:root:root{--good:#0ca30c}</style>"}   # 主要指数の「安定」の丸は緑のまま。    # 色の設定（color_pref.js）をここで入れるページ。分析ダッシュボード・個別チャート・ヒートマップは各作成プログラムが入れる（2026-12-28）
 RE_JS = re.compile(r"\n?/\*nav:v1\*/.*?/\*/nav\*/", re.S)
 
 # タブ名：市場のページは「ページ名｜東証（米国株）」、指数は「指数名｜チャート」にそろえる（2026-12-25）。ホームは home_layout.py、銘柄ごとのページは各ひな形
@@ -69,17 +71,25 @@ def main():
     js = f'window.KBNAV_V="{sv}";\n' + js
     write(SITE / "nav.js", js)
     v = hashlib.md5(js.encode()).hexdigest()[:8]
+    cf = HERE / "color_pref.js"
+    cj = cf.read_text(encoding="utf-8") if cf.exists() else ""
+    if cj:
+        (SITE / "assets").mkdir(exist_ok=True)
+        write(SITE / "assets" / "color.js", cj)
+    ctag = f'<!--color:v1--><script src="./assets/color.js?v={hashlib.md5(cj.encode()).hexdigest()[:8]}"></script>'
     n = 0
     for p in sorted(SITE.glob("*.html")):
         if re.fullmatch(r"[0-9][0-9A-Z]{3}|[A-Z][A-Z0-9.\-]*", p.stem):
             continue                             # 個別チャートは共通の chart.js から読む
-        h = fix_title(RE_TAG.sub("", p.read_text(encoding="utf-8")), lambda t: tab_name(p.stem, t))
+        h = fix_title(RE_COL.sub("", RE_TAG.sub("", p.read_text(encoding="utf-8"))), lambda t: tab_name(p.stem, t))
         if len(h) < 1000 and "location.replace(" in h:
             n += write(p, h)
             continue                             # 転送だけのページ
         tag = f'<!--nav:v1--><script src="./nav.js?v={v}"></script><!--/nav-->'
         h = fix_back(h)
         h = h.replace("<h1>ドル円 ダッシュボード</h1>", "<h1>ドル円動向</h1>").replace("‹</a>ドル円 ダッシュボード</h1>", "‹</a>ドル円動向</h1>")   # 公開中の usdjpy.html（毎日の作り直しまでの分）
+        if cj and p.stem in COLOR:
+            h = h.replace("</head>", ctag + COLOR[p.stem] + "<!--/color--></head>", 1)
         k = h.rfind("</body>")
         n += write(p, h[:k] + tag + h[k:] if k >= 0 else h + tag)
     for p in SITE.glob("idx/*.html"):
