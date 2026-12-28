@@ -443,8 +443,8 @@ STYLE = r"""
   --ink:#14140f; --ink-2:#4f4e48; --ink-3:#86857d;
   --rule:#dedcd3; --rule-s:#c3c1b5; --grid:#e5e3da; --band:rgba(42,120,214,.07);
   --s1:#2a78d6; --s2:#eb6834; --s3:#1baf7a; --s4:#eda100;
-  --up:#006300; --down:#d03b3b; --chip:rgba(20,20,15,.05);
-  --ok:#0ca30c; --wn:#fab219; --wn-ink:#8a5d00; --bad:#d03b3b;
+  --up:#b91c24; --down:#08705a; --chip:rgba(20,20,15,.05);
+  --ok:#b91c24; --wn:#7cc4b0; --wn-ink:#08705a; --bad:#08705a; --okbg:#fbe9ea; --badbg:#e3f4ee;
   --c-rev:#e0504a; --c-op:#e9a14b; --c-odp:#b9d5ad; --c-ni:#5cbfb2; --c-line:#cfcfca;
   --c-ocf:#e8923c; --c-icf:#f2c84b; --c-fin:#a7df5c; --c-cash:#65a3cf; --c-free:#27418f;
   --c-div:#55a35a; --c-pay:#a9d48c;
@@ -457,8 +457,8 @@ STYLE = r"""
   --ink:#f7f7f4; --ink-2:#c3c2b7; --ink-3:#8d8c84;
   --rule:#2e2e2b; --rule-s:#3d3d39; --grid:#2c2c2a; --band:rgba(57,135,229,.12);
   --s1:#3987e5; --s2:#d95926; --s3:#199e70; --s4:#c98500;
-  --up:#0ca30c; --down:#e66767; --chip:rgba(255,255,255,.07);
-  --ok:#0ca30c; --wn:#fab219; --wn-ink:#fab219; --bad:#e66767;
+  --up:#ff7378; --down:#3fd0a4; --chip:rgba(255,255,255,.07);
+  --ok:#ff7378; --wn:#2b8a70; --wn-ink:#3fd0a4; --bad:#3fd0a4; --okbg:#3a1c1e; --badbg:#12302a;
   --c-rev:#e8625c; --c-op:#eda955; --c-odp:#9cc28f; --c-ni:#4fb3a6; --c-line:#5f5f5a;
   --c-ocf:#ea9a47; --c-icf:#e7c04a; --c-fin:#97d14f; --c-cash:#5f9ccb; --c-free:#7f9cf0;
   --c-div:#5fae63; --c-pay:#9ccb7f;
@@ -471,8 +471,8 @@ STYLE = r"""
   --ink:#f7f7f4; --ink-2:#c3c2b7; --ink-3:#8d8c84;
   --rule:#2e2e2b; --rule-s:#3d3d39; --grid:#2c2c2a; --band:rgba(57,135,229,.12);
   --s1:#3987e5; --s2:#d95926; --s3:#199e70; --s4:#c98500;
-  --up:#0ca30c; --down:#e66767; --chip:rgba(255,255,255,.07);
-  --ok:#0ca30c; --wn:#fab219; --wn-ink:#fab219; --bad:#e66767;
+  --up:#ff7378; --down:#3fd0a4; --chip:rgba(255,255,255,.07);
+  --ok:#ff7378; --wn:#2b8a70; --wn-ink:#3fd0a4; --bad:#3fd0a4; --okbg:#3a1c1e; --badbg:#12302a;
   --c-rev:#e8625c; --c-op:#eda955; --c-odp:#9cc28f; --c-ni:#4fb3a6; --c-line:#5f5f5a;
   --c-ocf:#ea9a47; --c-icf:#e7c04a; --c-fin:#97d14f; --c-cash:#5f9ccb; --c-free:#7f9cf0;
   --c-div:#5fae63; --c-pay:#9ccb7f;
@@ -613,9 +613,9 @@ input[type=search]{min-width:min(280px,100%);flex:1 1 220px}
 .c-chip{display:inline-flex;align-items:center;gap:4px;font-size:11px;font-weight:600;
   padding:2px 8px 2px 7px;border-radius:999px;background:var(--chip);white-space:nowrap}
 .c-chip i{width:7px;height:7px;border-radius:50%;flex:none}
-.st-good .c-chip{color:var(--ok)}   .st-good .c-chip i{background:var(--ok)}
-.st-warn .c-chip{color:var(--wn-ink)} .st-warn .c-chip i{background:var(--wn)}
-.st-bad  .c-chip{color:var(--bad)}  .st-bad  .c-chip i{background:var(--bad)}
+.st-good .c-chip{color:var(--ok);background:var(--okbg)}   .st-good .c-chip i{background:var(--ok)}
+.st-warn .c-chip{color:var(--wn-ink);background:var(--badbg)} .st-warn .c-chip i{background:var(--wn)}
+.st-bad  .c-chip{color:var(--bad);background:var(--badbg)}  .st-bad  .c-chip i{background:var(--bad)}
 .st-flat .c-chip{color:var(--ink-2)} .st-flat .c-chip i{background:var(--ink-3)}
 .st-none .c-chip{color:var(--ink-3);font-weight:500} .st-none .c-chip i{background:var(--rule-s)}
 .c-val{font-weight:700;font-size:clamp(22px,2.6vw,30px);line-height:1.1;margin-top:10px;letter-spacing:-.015em}
@@ -881,7 +881,7 @@ function levelOf(C){
   else {
     var opDown=(last.op!=null && first.op!=null && last.op<first.op);
     var g=cagr<0?"bad":(cagr>=0.05?(opDown?"warn":"good"):"flat");
-    r.g={st:g,lab:{bad:"減収",warn:"増収減益",good:"増収増益",flat:"横ばい"}[g]};
+    r.g={st:g==="warn"?"flat":g,lab:{bad:"減収",warn:"増収減益",good:"増収増益",flat:"横ばい"}[g]};
   }
   if(last.opm==null) r.p={st:"none",lab:"データなし"};
   else {
