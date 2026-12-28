@@ -21,7 +21,7 @@
 run_daily.sh の 3b-4 から呼ばれる（約10〜30秒）。手動なら:
   ~/株分析/.venv/bin/python ~/株分析/ヒートマップ/make_heatmap.py
 """
-import base64, csv, datetime, json, math, os, sys, unicodedata
+import base64, csv, datetime, json, math, os, sys, unicodedata, hashlib
 from array import array
 from pathlib import Path
 
@@ -223,10 +223,14 @@ def main():
     H = build_hist(stocks, pxs)
     data = {"asof": asof, "sectors": sectors, "stocks": stocks,
             "hdates": H["dates"] if H else [], "hstart": H["start"] if H else 0}
+    # 色の設定（上げ・下げの色を選ぶ。分析ダッシュボード・個別チャートと共通。2026-12-28）
+    cj = (Path(__file__).resolve().parent.parent / "color_pref.js").read_text(encoding="utf-8")
     page = (TMPL.replace("__DATA__", json.dumps(data, ensure_ascii=False, separators=(",", ":")))
-            .replace("__ASOF__", asof)
+            .replace("__CV__", hashlib.md5(cj.encode()).hexdigest()[:8]).replace("__ASOF__", asof)
             .replace("__BUILT__", datetime.datetime.now().strftime("%Y-%m-%d %H:%M")))
     SITE.mkdir(parents=True, exist_ok=True)
+    (SITE / "assets").mkdir(exist_ok=True)
+    (SITE / "assets" / "color.js").write_text(cj, encoding="utf-8")
     (SITE / "heatmap.html").write_text(page, encoding="utf-8")
     if H:   # 過去データは別ファイル（スライダーを触ったときだけ読み込む）
         hj = {"n": H["n"], "c": H["c"], "v": H["v"], "ye": H["ye"]}
@@ -357,7 +361,7 @@ h2{font-weight:800}
 .seg{flex:1;overflow-x:auto}.seg button{padding:6px 8px;font-size:12px;flex:1}
 .tabs button{padding:8px 9px;font-size:13px}.tabs small{display:none}
 .movers{grid-template-columns:1fr}#panel .g{grid-template-columns:repeat(2,1fr)}}
-</style></head><body><div class="wrap">
+</style><script src="./assets/color.js?v=__CV__"></script></head><body><div class="wrap">
 <header><div><h1><a href="./index.html" title="トップへ">‹</a>ヒートマップ</h1>
 <div class="sub">株価データ __ASOF__ 時点 ／ 更新 __BUILT__</div></div>
 <button class="btn" id="theme" type="button">明暗</button></header>
@@ -385,7 +389,7 @@ h2{font-weight:800}
 <h2 id="h2m">値上がり・値下がり上位</h2>
 <div class="movers" id="movers"></div>
 
-<p class="note">色＝選んだ期間の騰落率（赤＝上昇、緑＝下落。濃いほど大きい）。大きさ＝時価総額または売買代金。
+<p class="note">色＝選んだ期間の騰落率（<b class="u">■</b>上昇、<b class="d">■</b>下落。濃いほど大きい）。大きさ＝時価総額または売買代金。
 業種の帯をタップするとその業種だけを拡大、銘柄をタップすると詳細と分析ページへのリンクが出ます。小さくて見えない所は、右下の＋（スマホは2本指で広げる、PCはトラックパッドのピンチまたはCtrl＋ホイール）で拡大し、ドラッグで移動できます。<br>
 業種の騰落率は、選んだ「大きさ」の指標で加重した平均です。時価総額は決算データの値を最新終値で引き直した概算、売買代金は終値×出来高の概算です。
 株価は分割調整済み。直近10日以上取引の無い銘柄は除いています。<br>日付スライダー：約1年前までの各営業日の時点で描き直します（▶で1営業日ずつ再生）。過去の日付の時価総額は最新の時価総額を株価の変化で引き戻した概算、市場区分・業種・日経225の構成銘柄はいまの区分のままです（当時は未上場の銘柄は出ません）。過去の日付では「1年」は計算できません。</p>
@@ -412,9 +416,10 @@ function save(){const h=`mk=${st.mk}&p=${st.p}&s=${st.s}`+(st.sec!=null?`&sec=${
 const P=()=>PER.find(x=>x[0]===st.p)||PER[0], S=()=>SZ.find(x=>x[0]===st.s)||SZ[0], M=()=>MK.find(x=>x[0]===st.mk)||MK[0];
 const fmt=(v,d=2)=>v==null?"—":(v>0?"+":"")+v.toFixed(d)+"%";
 const oku=v=>v>=10000?(v/10000).toFixed(v>=100000?0:1)+"兆円":v>=1?Math.round(v).toLocaleString()+"億円":(v*100).toFixed(0)+"百万円";
-// 色：上昇＝赤、下落＝緑（日本式）。±scale で最も濃くなる
+// 色：上昇＝赤、下落＝緑（日本式）。色の設定で変えたときは選んだ色（KBSG）。±scale で最も濃くなる
 const C0=[72,72,68],CU=[214,48,49],CD=[24,150,104];
-function col(r,sc){if(r==null)return"rgb(110,110,106)";let t=Math.max(-1,Math.min(1,r/sc));const c=t>=0?CU:CD;t=Math.pow(Math.abs(t),.8);
+const hx=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16));
+function col(r,sc){if(r==null)return"rgb(110,110,106)";let t=Math.max(-1,Math.min(1,r/sc));const K=window.KBSG,c=K?hx(t>=0?K.b:K.s):t>=0?CU:CD;t=Math.pow(Math.abs(t),.8);
  return`rgb(${C0.map((v,i)=>Math.round(v+(c[i]-v)*t)).join(",")})`;}
 
 // squarified treemap
@@ -614,7 +619,7 @@ $("zi").onclick=()=>zoomTo(Z*2);$("zo").onclick=()=>zoomTo(Z/2);$("zr").onclick=
  map.addEventListener("click",e=>{if(MOVED){e.stopImmediatePropagation();e.preventDefault();MOVED=false;}},true);
  // PC（マウス）だけ：ダブルクリックした所を2倍に拡大。スマホのダブルタップでは拡大しない
  map.addEventListener("dblclick",e=>{if(LASTPT!=="mouse")return;const [x,y]=rel(e);zoomTo(Z*2,x,y);});}
-let rt;addEventListener("resize",()=>{clearTimeout(rt);rt=setTimeout(drawMap,150);});
+let rt;addEventListener("resize",()=>{clearTimeout(rt);rt=setTimeout(()=>{drawMap();drawLegend();},150);});
 const DT0=new URLSearchParams(location.hash.slice(1)).get("dt");
 render();
 try{const dt=DT0;const i=D.hdates.indexOf(dt);if(dt&&i>=0&&i<LASTI)goTo(i);}catch(e){}

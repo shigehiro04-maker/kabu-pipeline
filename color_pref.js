@@ -87,9 +87,8 @@ ${row('u','上げ・良いの色')}${row('d','下げ・悪いの色')}
   const th=D.getElementById('theme')||D.getElementById('thmb');
   if(th)th.before(B);else{B.style.cssText='position:fixed;right:10px;top:10px;z-index:60';D.body.appendChild(B);}
   if(th&&th.classList.contains('kb-corner')){   // 分析ダッシュボード：明暗ボタンの左。スマホは見出しと重ならないよう下の行の右端
-    const hd=D.querySelector('header'),put=()=>{const c=getComputedStyle(th),r=parseFloat(c.right)||0,sp=innerWidth<=620;
+    const hd=D.querySelector('header'),put=()=>{const c=getComputedStyle(th),r=parseFloat(c.right)||0,wb=innerWidth<=620&&hd&&[...hd.querySelectorAll('button,a')].find(e=>/監視/.test(e.textContent)&&e.offsetWidth),sp=!!wb;   // スマホは「監視銘柄に追加」と同じ行の右端（ヒートマップなど無いページは明暗ボタンの左）
       B.style.position=c.position;B.style.zIndex=c.zIndex;B.style.height='28px';
-      const wb=sp&&hd&&[...hd.querySelectorAll('button,a')].find(e=>/監視/.test(e.textContent)&&e.offsetWidth);   // スマホは「監視銘柄に追加」と同じ行の右端
       B.style.top=(wb?wb.getBoundingClientRect().top+scrollY+(wb.offsetHeight-28)/2:(parseFloat(c.top)||0)+(th.offsetHeight-28)/2)+'px';B.style.right=r+(sp?0:th.offsetWidth+6)+'px';
       if(!hd)return;hd.style.boxSizing='border-box';let need=0;
       if(!sp){hd.style.paddingRight='';need=Math.max(0,hd.getBoundingClientRect().right-B.getBoundingClientRect().left+8);if(parseFloat(getComputedStyle(hd).paddingRight)>=need)need=0;}
