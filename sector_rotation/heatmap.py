@@ -88,7 +88,7 @@ table.hm tr.bm td{color:var(--sub);background:transparent!important}
 </style>"""
     body = f"""
 <h2>セクター別パフォーマンスの推移（ヒートマップ）</h2>
-<p class='note'>行＝業種（総合スコア順）、列＝期間。赤＝市場より強い／緑＝市場より弱い。色の帯が横に移っていく様子が「ローテーション」です。
+<p class='note'>行＝業種（総合スコア順）、列＝期間。<span data-kbc="u">赤</span>＝市場より強い／<span data-kbc="d">緑</span>＝市場より弱い。色の帯が横に移っていく様子が「ローテーション」です。
 月次の最上段の色帯は相場の四季の判定（緑＝金融、黄＝業績、橙＝逆金融、紺＝逆業績）。* は月の途中。</p>
 <div class='card'>
 <div class='hmctl'><div class='grp' id='hmMk'>{tabs}</div>
@@ -102,7 +102,7 @@ table.hm tr.bm td{color:var(--sub);background:transparent!important}
 const HM={json.dumps(data, ensure_ascii=False)};
 const PHC={json.dumps(PH_COLOR, ensure_ascii=False)};
 let st={{k:Object.keys(HM)[0],mode:'rel',fq:'m'}};
-const POS=[200,50,58], NEG=[15,127,99];   // 赤＝強い（上昇）／緑＝弱い（下落）。他のページと同じ向き
+const KG=window.KBSG,HX=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)),POS=KG?HX(KG.b):[200,50,58], NEG=KG?HX(KG.s):[15,127,99];   // 赤＝強い（上昇）／緑＝弱い（下落）。他のページと同じ向き
 function mid(){{const t=document.documentElement.getAttribute('data-theme'),d=t?t==='dark':matchMedia('(prefers-color-scheme: dark)').matches;return d?[30,32,38]:[234,236,240];}}
 function mix(a,b,t){{return a.map((x,i)=>Math.round(x+(b[i]-x)*t));}}
 function color(v,lim){{if(v==null)return 'transparent';const t=Math.min(Math.abs(v)/lim,1);

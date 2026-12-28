@@ -1,10 +1,11 @@
 /* 色の設定（上げ・下げの色を利用者が選ぶ。東証版・米国版で同じファイル）
-   ・make_one_screen.py・make_chart_html.py・make_heatmap.py が各 assets/color.js に写し、<head> の CSS の直後で読み込む。ホームと主要指数は add_nav.py が入れる（最初の表示から選んだ色にするため）
+   ・make_one_screen.py・make_chart_html.py・make_heatmap.py が各 assets/color.js に写し、<head> の CSS の直後で読み込む。ほかのページは add_nav.py（COLOR の一覧）、全指標は make_company_dashboards.py が入れる（最初の表示から選んだ色にするため）
    ・保存先は端末のブラウザ（localStorage kabu-colors）。既定（日本式）のときは何も上書きしない
    ・選んだ2色から、文字・塗り・薄い背景の色を明暗それぞれで作り、各ページの CSS の変数を上書きする */
 (function(){
 if(window.KBCOLOR)return;
 const KEY='kabu-colors',D=document,R=D.documentElement;
+const PG=(D.currentScript&&D.currentScript.dataset.p)||'';   // data-p：gy＝全指標（--ok などの名前が違う）、rl＝色を変えたら読み直すページ（グラフを最初に1回だけ描くマネーフロー・セクター）
 const PRE=[
  {k:'jp',n:'日本式',s:'上げ＝赤・下げ＝緑（今の配色）',u:'#c8323a',d:'#0f7f63'},
  {k:'us',n:'米国式',s:'上げ＝緑・下げ＝赤',u:'#0f7f63',d:'#c8323a'},
@@ -22,7 +23,9 @@ function shades(c,dark){
   const K='#101216',t=fit(c,K,7,'#ffffff');return{f:fit(fit(c,K,4,'#ffffff'),'#ffffff',3,'#000000'),cd:fit(c,K,5.4,'#ffffff'),t,b:mix(t,K,.2),p:mix(c,K,.55)};}
 const vars=(u,d,dark)=>{const U=shades(u,dark),N=shades(d,dark);return Object.entries({
   '--z4':U.f,'--z3':U.p,'--z4t':U.t,'--candleU':U.cd,'--good':U.t,'--goodbg':U.b,'--up':U.t,'--upb':U.f,'--shu':U.t,
-  '--z0':N.f,'--z1':N.p,'--z0t':N.t,'--candleD':N.cd,'--bad':N.t,'--badbg':N.b,'--dn':N.t,'--dnb':N.f,'--shd':N.t,'--sgb':shades(u,0).f,'--sgs':shades(d,0).f,'--sgbt':U.t,'--sgst':N.t}).map(([k,v])=>k+':'+v).join(';');};
+  '--z0':N.f,'--z1':N.p,'--z0t':N.t,'--candleD':N.cd,'--bad':N.t,'--badbg':N.b,'--dn':N.t,'--dnb':N.f,'--shd':N.t,'--sgb':shades(u,0).f,'--sgs':shades(d,0).f,'--sgbt':U.t,'--sgst':N.t,
+  '--bull':U.t,'--bullbg':U.b,'--bear':N.t,'--bearbg':N.b,'--buy':U.t,'--buybg':U.b,'--sell':N.t,'--sellbg':N.b,'--pos':U.t,'--neg':N.t,'--add':U.t,'--del':N.t,'--up-bg':U.b,'--dn-bg':N.b,   // 需給・理論株価・セクター・マネーフロー・ドル円
+  ...(PG==='gy'?{'--ok':U.t,'--okbg':U.b,'--wn':N.p,'--wn-ink':N.t}:{})}).map(([k,v])=>k+':'+v).join(';');};
 /* ---- 保存と反映 ---- */
 const DEF={p:'jp',u:PRE[0].u,d:PRE[0].d};
 const read=()=>{try{const o=JSON.parse(localStorage.getItem(KEY));if(o&&okc(o.u)&&okc(o.d))return{p:o.p,u:o.u,d:o.d};}catch(e){}return{...DEF};};
@@ -32,8 +35,15 @@ function paint(){const T=':root:root:root';
   window.KBSG=S.p==='jp'?null:{b:shades(S.u,0).f,s:shades(S.d,0).f};   // チャートの「買」「売」の札も選んだ色に（既定のときは各ページの赤・緑）
   st.textContent=S.p==='jp'?'':`${T}{${vars(S.u,S.d,0)}}@media (prefers-color-scheme:dark){${T}:not([data-theme="light"]){${vars(S.u,S.d,1)}}}${T}[data-theme="dark"]{${vars(S.u,S.d,1)}}`;}
 paint();D.head.appendChild(st);
+/* 説明文の「赤」「緑」を選んだ色の名前に。<span data-kbc="u|d|b|s">赤</span>（u＝上げ、d＝下げ、b＝買い方、s＝売り方）。既定のときは元の文字 */
+const cname=h=>SW.reduce((a,b)=>dist(h,b[0])<dist(h,a[0])?b:a)[1];
+const word=(k,def)=>S.p==='jp'?def:cname(k==='u'||k==='b'?S.u:S.d);
+function words(){D.querySelectorAll('[data-kbc]').forEach(e=>{if(e.dataset.kbo==null)e.dataset.kbo=e.textContent;e.textContent=word(e.dataset.kbc,e.dataset.kbo);});}
 function redraw(){   // canvas のグラフは描き直しが要る（分析ダッシュボード＝resize、個別チャート＝明暗の通知を利用）
+  words();
+  if(PG==='rl'){clearTimeout(redraw.t);redraw.t=setTimeout(()=>{try{sessionStorage.setItem('kb-color-open',P&&!P.hidden?'1':'')}catch(e){}location.reload();},500);return;}
   dispatchEvent(new Event('resize'));
+  if(PG==='mo')R.setAttribute('data-theme',R.getAttribute('data-theme')||(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light'));   // 明暗の変化を見て描き直すページ（需給）
   if(D.getElementById('mainTitle')&&typeof window.renderCards==='function')window.renderCards();   // 主要指数のカード
   if(D.querySelector('#app>#top'))dispatchEvent(new MessageEvent('message',{data:{chartTheme:R.getAttribute('data-theme')||'light'}}));}
 function set(o,quiet){S={p:o.p,u:o.u,d:o.d};paint();redraw();ui();
@@ -42,7 +52,8 @@ addEventListener('storage',e=>{if(e.key===KEY||e.key===null){S=read();set(S,1);}
 /* ---- 設定の画面 ---- */
 const css=`
 .kcb{-webkit-appearance:none;appearance:none;display:inline-grid;place-items:center;width:32px;height:32px;padding:0;margin:0;border:0;border-radius:8px;background:none;color:inherit;cursor:pointer;flex:none}
-.kcb svg{width:22px;height:22px;display:block}.kcb .a{fill:var(--candleU,var(--up))}.kcb .b{fill:var(--candleD,var(--dn))}
+.kb-spacer{width:122px}
+.kcb svg{width:22px;height:22px;display:block}.kcb .a{fill:var(--candleU,var(--up,#c8323a))}.kcb .b{fill:var(--candleD,var(--dn,#0f7f63))}
 .kcb:focus-visible,.kcp button:focus-visible,.kcp input:focus-visible{outline:2px solid #2a78d6;outline-offset:2px}
 .kcp{--k:#fff;--i:#0c0d10;--m:#5b6068;--l:#dfe2e7;--h:#f1f3f6;--a:#2a62d6;position:fixed;z-index:2147483000;right:12px;top:52px;width:344px;max-width:calc(100vw - 24px);max-height:calc(100dvh - 64px);overflow:auto;background:var(--k);color:var(--i);border:1px solid var(--l);border-radius:14px;box-shadow:0 12px 40px rgba(0,0,0,.22);padding:12px 14px 14px;font:13px/1.45 system-ui,-apple-system,"Hiragino Sans","Noto Sans JP",sans-serif;text-align:left}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .kcp{--k:#171a20;--i:#f2f4f8;--m:#a0a7b3;--l:#2f343e;--h:#222730;--a:#7ba6ff}}
@@ -67,7 +78,7 @@ const css=`
 @media (max-width:620px){.kcp{left:0;right:0;top:auto;bottom:0;width:auto;max-width:none;max-height:58dvh;border-radius:16px 16px 0 0;border-width:1px 0 0;padding-bottom:calc(14px + env(safe-area-inset-bottom,0px));box-shadow:0 -8px 32px rgba(0,0,0,.28)}}`;
 const cndl=(u,d)=>`<svg viewBox="0 0 34 34" aria-hidden="true"><path d="M10 5v24" stroke="${u}" stroke-width="2"/><rect x="5" y="10" width="10" height="14" rx="1.5" fill="${u}"/><path d="M24 4v25" stroke="${d}" stroke-width="2"/><rect x="19" y="8" width="10" height="15" rx="1.5" fill="${d}"/></svg>`;
 let P=null,B=null;
-const dist=(a,b)=>{const x=rgb(a),y=rgb(b),m=(x[0]+y[0])/2;return Math.sqrt((2+m/256)*(x[0]-y[0])**2+4*(x[1]-y[1])**2+(2+(255-m)/256)*(x[2]-y[2])**2);};
+function dist(a,b){const x=rgb(a),y=rgb(b),m=(x[0]+y[0])/2;return Math.sqrt((2+m/256)*(x[0]-y[0])**2+4*(x[1]-y[1])**2+(2+(255-m)/256)*(x[2]-y[2])**2);}
 function ui(){if(!P)return;
   P.querySelectorAll('.pr').forEach(b=>b.setAttribute('aria-pressed',b.dataset.k===S.p));
   for(const w of['u','d']){P.querySelector('#kc-'+w).value=S[w];P.querySelectorAll(`[data-w="${w}"]`).forEach(b=>b.setAttribute('aria-pressed',b.dataset.c===S[w].toLowerCase()));}
@@ -85,8 +96,8 @@ ${row('u','上げ・良いの色')}${row('d','下げ・悪いの色')}
 <p class="wn" hidden>上げと下げの色が近く、見分けにくい組み合わせです。</p>
 <div class="ft"><span>この端末のブラウザだけに保存します。</span><button type="button" class="rs">元に戻す</button></div>`;
   D.body.appendChild(P);
-  const th=D.getElementById('theme')||D.getElementById('thmb');
-  if(th)th.before(B);else{B.style.cssText='position:fixed;right:10px;top:10px;z-index:60';D.body.appendChild(B);}
+  const th=D.getElementById('theme')||D.getElementById('kbTheme')||D.getElementById('thmb'),mf=D.querySelector('.top>.in');   // 明暗ボタンの名前はページで違う。マネーフローには無いので見出しの帯の右端に
+  if(th)th.before(B);else if(mf){mf.appendChild(B);B.style.marginLeft='auto';}else{B.style.cssText='position:fixed;right:10px;top:10px;z-index:60';D.body.appendChild(B);}
   if(th&&th.classList.contains('kb-corner')){   // 分析ダッシュボード：明暗ボタンの左。スマホは見出しと重ならないよう下の行の右端
     const hd=D.querySelector('header'),put=()=>{const c=getComputedStyle(th);if(c.position!=='absolute'&&c.position!=='fixed')return;   // ホームは見出しの並びの中に置く
       const r=parseFloat(c.right)||0,wb=innerWidth<=620&&hd&&[...hd.querySelectorAll('button,a')].find(e=>/監視/.test(e.textContent)&&e.offsetWidth),sp=!!wb;   // スマホは「監視銘柄に追加」と同じ行の右端（ヒートマップなど無いページは明暗ボタンの左）
@@ -106,6 +117,7 @@ ${row('u','上げ・良いの色')}${row('d','下げ・悪いの色')}
   D.addEventListener('keydown',e=>{if(e.key==='Escape'&&!P.hidden){open(false);B.focus();}});
   D.addEventListener('pointerdown',e=>{if(!P.hidden&&innerWidth>620&&!P.contains(e.target)&&!B.contains(e.target))open(false);});
 }
-const API=window.KBCOLOR={get:()=>({...S}),set,onchange:null};
-D.readyState==='loading'?D.addEventListener('DOMContentLoaded',build):build();
+const API=window.KBCOLOR={get:()=>({...S}),set,word,onchange:null};
+const boot=()=>{build();words();try{if(sessionStorage.getItem('kb-color-open')){sessionStorage.removeItem('kb-color-open');open(true);}}catch(e){}};
+D.readyState==='loading'?D.addEventListener('DOMContentLoaded',boot):boot();
 })();

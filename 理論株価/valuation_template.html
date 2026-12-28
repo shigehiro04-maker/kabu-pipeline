@@ -19,12 +19,13 @@
 </div>
 <table class="tbl vrk" id="rktb"></table>
 <button class="more" id="rmore" hidden>さらに100件を表示</button>
-<p class="tip">差＝理論株価÷株価−1。<span class="pos">赤＝理論株価のほうが高い（割安）</span>、<span class="neg">緑＝低い（割高）</span>。「一致」は株価より高い値を出した手法の数。</p>
+<p class="tip">差＝理論株価÷株価−1。<span class="pos"><span data-kbc="u">赤</span>＝理論株価のほうが高い（割安）</span>、<span class="neg"><span data-kbc="d">緑</span>＝低い（割高）</span>。「一致」は株価より高い値を出した手法の数。</p>
 </div></section>
 <section class="sec" id="s-market"><div id="mk"></div></section>
 <section class="sec" id="s-guide"><div class="panel guide" id="guide"></div></section>
 </div>
 <script>
+const KW=(k,d)=>window.KBCOLOR&&KBCOLOR.word?KBCOLOR.word(k,d):d;   // 説明文の色の名前（色の設定で変わる）
 const D=/*DATA*/;
 const F=D.f, R=D.rows.map(a=>{const o={};F.forEach((k,i)=>o[k]=a[i]);return o}), BY={};R.forEach(r=>BY[r.c]=r);
 const M=D.meta, S=D.sum, $=id=>document.getElementById(id);
@@ -277,7 +278,7 @@ function market(){
  let h=`<div class="panel"><h2>見方ごとの市場全体（乖離の中央値）</h2>${hbars(K.filter(k=>L[k[0]]).map(k=>[k[1],L[k[0]].中央値]),{label:'見方ごとの乖離の中央値',rh:30})}
  <div class="kpis kc">${K.filter(k=>L[k[0]]).map(k=>`<div><div class="k">${k[1]}</div><div class="s"><span class="pos">割安 ${L[k[0]].割安20.toLocaleString()}</span>・<span class="neg">割高 ${L[k[0]].割高20.toLocaleString()}</span></div></div>`).join('')}</div>
  <p class="tip">割安・割高は乖離±20%以上の銘柄数。はっしゃん式は金利を使わないため高めに、DCF・DDM・RIMなどは金利（${(S.rf*100).toFixed(2)}%）の分だけ低めに出ます。</p></div>
- <div class="panel"><h2>7手法の中央値の乖離率の分布（銘柄数）</h2>${hist()}<p class="tip">赤が理論株価＞株価（割安側）、緑が割高側。</p></div>
+ <div class="panel"><h2>7手法の中央値の乖離率の分布（銘柄数）</h2>${hist()}<p class="tip">${KW('u','赤')}が理論株価＞株価（割安側）、${KW('d','緑')}が割高側。</p></div>
  <div class="panel"><h2>業種別の乖離（中央値）</h2>${hbars(sorted.map(x=>[x.s,x.f,x.n+'銘柄',x.va]),{label:'業種別の乖離',rh:21})}
  <p class="tip">棒＝7手法の中央値、<span style="color:var(--s2)">○</span>＝需給・心理込み。</p>
  <details><summary>表で見る（はっしゃん式・RIM・予想PERも）</summary><div class="scroll"><table class="tbl nw" id="sect"></table></div></details></div>`;

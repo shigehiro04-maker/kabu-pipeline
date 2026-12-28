@@ -15,7 +15,7 @@
 <section class="sec" id="s-market">
 <div class="panel"><h2>投資部門別の売買（東証プライム・週次・億円）</h2><p class="hl" id="invhl"></p>
 <div class="mult" id="mult"></div>
-<p class="tip">棒は週ごとの買い越し（赤）・売り越し（緑）、直近52週。海外投資家が買い越しを続けると相場は上がりやすい。事業法人の買い越しは主に自社株買い、信託銀行は年金のリバランス、個人は下げで買う逆張りが多い。</p>
+<p class="tip">棒は週ごとの買い越し（<span data-kbc="u">赤</span>）・売り越し（<span data-kbc="d">緑</span>）、直近52週。海外投資家が買い越しを続けると相場は上がりやすい。事業法人の買い越しは主に自社株買い、信託銀行は年金のリバランス、個人は下げで買う逆張りが多い。</p>
 <details><summary>全部門の表（週・4週・13週・52週）</summary><div class="scroll" id="invtbl"></div></details></div>
 <div class="two">
 <div class="panel"><h2>信用の評価損益率（日次・普通株合計）</h2><p class="hl" id="plhl"></p><div class="chartbox"><canvas id="cpl" role="img" aria-label="信用買い方と売り方の評価損益率"></canvas></div>
@@ -41,11 +41,12 @@
 <tr><th>投げ警戒</th><td>買い方の評価損益率−20%以下で買残が出来高5日分以上。追証による投げ売りが出やすい（出尽くせば底入れのことも）。</td></tr>
 <tr><th>規制・注意</th><td>JPXの信用規制・日々公表銘柄、不明確情報の注意喚起など。値動きが荒い。</td></tr>
 <tr><th>需給悪い／中立</th><td>スコア35以下／それ以外。</td></tr></table>
-<h3>色の意味</h3><p class="legend"><span><span class="dot z-bull"></span>赤＝株価に追い風（日本式の「上げ＝赤」）</span><span><span class="dot z-warn"></span>黄＝注意</span><span><span class="dot z-bear"></span>緑＝向かい風</span><span><span class="dot z-neu"></span>灰＝ふつう</span></p>
+<h3>色の意味</h3><p class="legend"><span><span class="dot z-bull"></span><span data-kbc="u">赤</span>＝株価に追い風（上げの色）</span><span><span class="dot z-warn"></span>黄＝注意</span><span><span class="dot z-bear"></span><span data-kbc="d">緑</span>＝向かい風</span><span><span class="dot z-neu"></span>灰＝ふつう</span></p>
 <p class="tip">需給スコアは経験則の足し引きで、過去データでの検証は信用残の日次データが貯まってから行います。目盛りの境目も目安です。投資判断はご自身で。</p></div></section>
 </div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
 <script>
+const KW=(k,d)=>window.KBCOLOR&&KBCOLOR.word?KBCOLOR.word(k,d):d;   // 説明文の色の名前（色の設定で変わる）
 const D=/*DATA*/;
 const F=D.f, IX=Object.fromEntries(F.map((k,i)=>[k,i])), R=D.r;
 const $=s=>document.querySelector(s);
@@ -232,7 +233,7 @@ function draw(){document.querySelectorAll('.stabs button').forEach(e=>{const on=
    i=>`<span>終値 <b>${v1(q.c[i])}</b></span><span class="b">買い方 <b>${v1(ab[i])}</b> (${sg(pb[i],1,'%')})</span><span class="s">売り方 <b>${v1(as[i])}</b> (${sg(ps[i],1,'%')})</span>`);}
  if(pane==='zan'&&m){const n=Math.min(span,m.d.length),sl=a=>a.slice(-n),d=sl(m.d),b=sl(m.b),s=sl(m.s),r=b.map((x,i)=>s[i]?x/s[i]:null),pi=pr?Object.fromEntries(pr.d.map((x,i)=>[x,i])):{},c=d.map(x=>pi[x]!=null?pr.c[pi[x]]:null);
   const bars=[];if(zan!=='売残')bars.push({t:'bar',v:b,c:B});if(zan!=='買残')bars.push({t:'bar',v:s,c:S});
-  graph($('#g2'),$('#r2'),d,[{t:'株価',h:100,fmt:yf,s:[{t:'line',v:c,c:C('--ink2')}]},{t:zan==='両方'?'買残（赤）・売残（青）':zan,h:150,zero:1,fmt:sh,s:bars},{t:'信用倍率',h:80,fmt:x=>fmt(x,x<10?1:0)+'倍',s:[{t:'line',v:r,c:C('--ink2')}]}],
+  graph($('#g2'),$('#r2'),d,[{t:'株価',h:100,fmt:yf,s:[{t:'line',v:c,c:C('--ink2')}]},{t:zan==='両方'?`買残（${KW('b','赤')}）・売残（${KW('s','青')}）`:zan,h:150,zero:1,fmt:sh,s:bars},{t:'信用倍率',h:80,fmt:x=>fmt(x,x<10?1:0)+'倍',s:[{t:'line',v:r,c:C('--ink2')}]}],
    i=>`<span>終値 <b>${v1(c[i])}</b></span><span class="b">買残 <b>${sh(b[i])}</b></span><span class="s">売残 <b>${sh(s[i])}</b></span><span>倍率 <b>${r[i]!=null?fmt(r[i],2)+'倍':'–'}</b></span>`);
   const T=m.d.length,k=more?T:Math.min(15,T);let h='<table class="tbl dtb"><tr><th>日付</th><th class="n s">売残</th><th class="n">増減</th><th class="n b">買残</th><th class="n">増減</th><th class="n">倍率</th></tr>';
   for(let i=T-1;i>=T-k;i--){const df=a=>i?sg(a[i]-a[i-1],0):'–';h+=`<tr><td>${+m.d[i].slice(5,7)}/${+m.d[i].slice(8)}</td><td class="n">${fmt(m.s[i])}</td><td class="n">${df(m.s)}</td><td class="n">${fmt(m.b[i])}</td><td class="n">${df(m.b)}</td><td class="n">${m.s[i]?fmt(m.b[i]/m.s[i],2):'–'}</td></tr>`;}
@@ -242,7 +243,7 @@ function draw(){document.querySelectorAll('.stabs button').forEach(e=>{const on=
    if(O.sh)graph($('#g3'),$('#r3'),pr.d,[{t:'株価',h:90,fmt:yf,s:[{t:'line',v:pr.c,c:C('--ink2')}]},{t:'空売り残高の合計（発行済株式比）',h:110,zero:1,fmt:x=>fmt(x,1)+'%',s:[{t:'bar',v:O.sh,c:S}]}],i=>`<span>終値 <b>${v1(pr.c[i])}</b></span><span class="s">空売り残高 <b>${fmt(O.sh[i],2)}%</b></span><span>${O.shn[i]}件</span>`);}
   const t=O.tz,f=$('#tzx');if(!t)f.innerHTML='<p class="meta" style="margin:0">貸借銘柄ではないため、日証金の残高と逆日歩はありません。</p>';
   else{const L=t.d.length-1,gg=t.g[L];f.innerHTML=`<table class="pt"><tr><th></th><th>融資残（買い）</th><th>貸株残（売り）</th><th>貸借倍率</th><th>逆日歩</th></tr><tr><td class="meta">${+t.d[L].slice(5,7)}/${+t.d[L].slice(8)}</td><td><b class="b">${sh(t.l[L])}</b></td><td><b class="s">${sh(t.s[L])}</b></td><td><b>${t.s[L]?fmt(t.l[L]/t.s[L],2)+'倍':'–'}</b></td><td><b>${gg?fmt(gg,2)+'円':'なし'}</b></td></tr></table><div class="rd" id="r4" style="margin-top:8px"></div><div class="gr" id="g4" data-l="日証金の融資残・貸株残の推移"></div>`;
-   const pn=[{t:'融資残（赤）・貸株残（青）',h:120,zero:1,fmt:sh,s:[{t:'bar',v:t.l,c:B},{t:'bar',v:t.s,c:S}]}];if(t.g.some(x=>x))pn.push({t:'逆日歩（円・1株あたり）',h:60,zero:1,fmt:x=>fmt(x,x%1?2:0),s:[{t:'bar',v:t.g.map(x=>x||0),c:C('--warn')}]});
+   const pn=[{t:`融資残（${KW('b','赤')}）・貸株残（${KW('s','青')}）`,h:120,zero:1,fmt:sh,s:[{t:'bar',v:t.l,c:B},{t:'bar',v:t.s,c:S}]}];if(t.g.some(x=>x))pn.push({t:'逆日歩（円・1株あたり）',h:60,zero:1,fmt:x=>fmt(x,x%1?2:0),s:[{t:'bar',v:t.g.map(x=>x||0),c:C('--warn')}]});
    graph($('#g4'),$('#r4'),t.d,pn,i=>`<span class="b">融資 <b>${sh(t.l[i])}</b></span><span class="s">貸株 <b>${sh(t.s[i])}</b></span><span>逆日歩 <b>${t.g[i]?fmt(t.g[i],2)+'円':'なし'}</b></span>`);}}
  if(pane==='vps'&&O.vp){const h=O.vp.h,lo=O.vp.lo,hi=O.vp.hi,st=(hi-lo)/h.length,mx=Math.max(...h)||1,cur=g(CR,'終値');let o='';
   for(let i=h.length-1;i>=0;i--){const a=lo+st*i,b=a+st,on=cur>=a&&(cur<b||i===h.length-1);o+=`<div class="p${on?' cur':''}">${v1((a+b)/2)}</div><div><div class="b${on?' cur':''}" style="width:${(h[i]/mx*100).toFixed(1)}%"></div></div>`;}$('#vp').innerHTML=o;}}

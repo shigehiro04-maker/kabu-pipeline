@@ -345,8 +345,8 @@ def _macro_card(macro) -> str:
                     f'{diff_cell(r["unemp"], fv, "{:+.1f}", inv=True)}</tr>')
     out.append(f"""<table class="mtab"><thead><tr><th>最新の結果</th><th>実績</th>
       <th>予想</th><th>差</th></tr></thead><tbody>{''.join(rows)}</tbody></table>
-      <p class="cap">差の色は <span class="up">赤＝ドル高・円安方向の上振れ</span>／
-      <span class="dn">緑＝円高方向</span>。失業率は低いほうが強いので色が逆になります。</p>""")
+      <p class="cap">差の色は <span class="up"><span data-kbc="u">赤</span>＝ドル高・円安方向の上振れ</span>／
+      <span class="dn"><span data-kbc="d">緑</span>＝円高方向</span>。失業率は低いほうが強いので色が逆になります。</p>""")
     return "".join(out)
 
 
@@ -676,7 +676,7 @@ __DEMO__
     </div>
     <div class="hscroll" id="pxScroll"><div class="chart" id="cPrice"></div></div>
     <p class="scrollhint">← 横にスワイプすると2年分をさかのぼれます</p>
-    <p class="cap">ローソクは赤＝その日円安、緑＝円高（左の目盛り・円）。重ねた2本の線は日米の金利差（右の目盛り・pt）で、
+    <p class="cap">ローソクは<span data-kbc="u">赤</span>＝その日円安、<span data-kbc="d">緑</span>＝円高（左の目盛り・円）。重ねた2本の線は日米の金利差（右の目盛り・pt）で、
     <strong>青が2年、オレンジが10年</strong>。<strong>金利差の向きとローソクの向きがそろっているか</strong>を見る図です。
     そろっていない期間は、金利差以外の要因が相場を動かしています。
     凡例のボタンで線の表示／非表示を切り替えられ、「フェアバリュー」を押すと妥当水準の線と±2σの帯が出ます。
@@ -996,7 +996,7 @@ function updScen(){
     const ds=D.pass*(surprise(us,pF)-surprise(jp,pB)), dy=D.spot*D.beta*ds/100; mx=Math.max(mx,Math.abs(dy)); cells.push({us,jp,ds,dy}); }));
   const up=css('--up'), dn=css('--dn');
   const bg=(dy)=>{ const a=Math.min(Math.abs(dy)/Math.max(mx,0.5),1)*0.28; if(Math.abs(dy)<0.05) return 'transparent';
-    return (dy>0?'rgba(200,50,58,':'rgba(15,127,99,')+a.toFixed(3)+')'; };
+    const K=window.KBSG,h=K&&(dy>0?K.b:K.s); return (h?'rgba('+[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)).join(',')+',':dy>0?'rgba(200,50,58,':'rgba(15,127,99,')+a.toFixed(3)+')'; };
   let h='<div></div><div class="h">日銀 利上げ</div><div class="h">日銀 据え置き</div>';
   [true,false].forEach(us=>{ h+=`<div class="rh">FOMC<br>${us?'利上げ':'据え置き'}</div>`;
     cells.filter(c=>c.us===us).forEach(c=>{ h+=`<div class="cell" style="background:${bg(c.dy)}">

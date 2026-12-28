@@ -1166,7 +1166,7 @@ def company_html(c):
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>%(code)s %(name)s｜業績</title>
-<link rel="stylesheet" href="assets/style.css">
+<link rel="stylesheet" href="assets/style.css"><script src="assets/color.js" data-p="gy"></script>
 </head>
 <body>
 <div class="wrap">
@@ -1229,7 +1229,7 @@ def index_html(rows, built):
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>東証全銘柄 ファンダメンタル一覧</title>
-<link rel="stylesheet" href="assets/style.css">
+<link rel="stylesheet" href="assets/style.css"><script src="assets/color.js" data-p="gy"></script>
 </head>
 <body>
 <div class="wrap">
@@ -1289,6 +1289,7 @@ def main(argv):
     (OUT / "assets").mkdir(exist_ok=True)
     (OUT / "data").mkdir(exist_ok=True)
     (OUT / "assets" / "style.css").write_text(STYLE, encoding="utf-8")
+    (OUT / "assets" / "color.js").write_text((BASE / "color_pref.js").read_text(encoding="utf-8"), encoding="utf-8")   # 色の設定
     (OUT / "assets" / "app.js").write_text(APP + "\n" + (BASE / "kb_charts.js").read_text(encoding="utf-8"), encoding="utf-8")
 
     index_rows, skipped = [], 0

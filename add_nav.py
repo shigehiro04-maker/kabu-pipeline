@@ -12,7 +12,12 @@ HERE = Path(__file__).resolve().parent
 SITE = Path(sys.argv[1]) if len(sys.argv) > 1 else HERE / "data" / "charts"
 RE_TAG = re.compile(r"<!--nav:v1-->.*?<!--/nav-->", re.S)
 RE_COL = re.compile(r"<!--color:v1-->.*?<!--/color-->", re.S)
-COLOR = {"index": "", "indices": "<style>:root:root:root:root{--good:#0ca30c}</style>"}   # 主要指数の「安定」の丸は緑のまま。    # 色の設定（color_pref.js）をここで入れるページ。分析ダッシュボード・個別チャート・ヒートマップは各作成プログラムが入れる（2026-12-28）
+# 色の設定（color_pref.js）をここで入れるページ → (data-p, 追加の指定)。分析ダッシュボード・個別チャート・ヒートマップ・全指標は各作成プログラムが入れる（2026-12-28）
+COLOR = {k: ("", "") for k in ("index", "valuation", "list", "usdjpy", "sentiment", "ai_yosou", "kessan", "adr")}
+COLOR["indices"] = ("", "<style>:root:root:root:root{--good:#0ca30c}</style>")   # 「安定」の丸は緑のまま
+COLOR["jukyu"] = ("mo", "")                                                       # グラフは明暗の変化で描き直す
+COLOR["sector"] = ("rl", "")
+COLOR.update({"moneyflow" + x: ("rl", "") for x in ("", "_tilt", "_regime", "_fc", "_liq", "_rates", "_rel", "_dest", "_guide")})
 RE_JS = re.compile(r"\n?/\*nav:v1\*/.*?/\*/nav\*/", re.S)
 
 # タブ名：市場のページは「ページ名｜東証（米国株）」、指数は「指数名｜チャート」にそろえる（2026-12-25）。ホームは home_layout.py、銘柄ごとのページは各ひな形
@@ -89,7 +94,8 @@ def main():
         h = fix_back(h)
         h = h.replace("<h1>ドル円 ダッシュボード</h1>", "<h1>ドル円動向</h1>").replace("‹</a>ドル円 ダッシュボード</h1>", "‹</a>ドル円動向</h1>")   # 公開中の usdjpy.html（毎日の作り直しまでの分）
         if cj and p.stem in COLOR:
-            h = h.replace("</head>", ctag + COLOR[p.stem] + "<!--/color--></head>", 1)
+            dp, ex = COLOR[p.stem]
+            h = h.replace("</head>", (ctag.replace("<script ", f'<script data-p="{dp}" ') if dp else ctag) + ex + "<!--/color--></head>", 1)
         k = h.rfind("</body>")
         n += write(p, h[:k] + tag + h[k:] if k >= 0 else h + tag)
     for p in SITE.glob("idx/*.html"):
