@@ -25,12 +25,15 @@ SYM = {"nikkei225": ("^N225", JST, 540, None), "topix": ("1306.T", JST, 540, Non
 DP = {"btc": 0, "us10y": 3}
 
 
+COLOR_JS = (ROOT / "color_pref.js").read_text(encoding="utf-8")   # 色の設定（個別チャートと共通。2026-12-28）
+
+
 def split_template():
     t = (ROOT / "chart_page_template.html").read_text(encoding="utf-8")
     s0, s1, k, e = t.index("<style>"), t.index("</style>"), t.index("__INTRA__<script>"), t.rindex("</script>")
     css, js = t[s0 + 7:s1], t[k + len("__INTRA__<script>"):e]
     v = lambda x: hashlib.md5(x.encode()).hexdigest()[:8]
-    page = (t[:s0] + f'<link rel="stylesheet" href="assets/chart.css?v={v(css)}">' + t[s1 + 8:k]
+    page = (t[:s0] + f'<link rel="stylesheet" href="assets/chart.css?v={v(css)}"><script src="assets/color.js?v={v(COLOR_JS)}"></script>' + t[s1 + 8:k]
             + f'__INTRA__<script src="assets/chart.js?v={v(js)}"></script>' + t[e + 9:])
     for a, b in (('<title>__CODE__ __NAME__｜チャート</title>', '<title>__NAME__｜チャート</title>'),
                  ('href="./list.html" title="一覧へ" aria-label="一覧へ"', 'href="../indices.html" title="主要指数へ" aria-label="主要指数へ"'),
@@ -103,6 +106,7 @@ def build(outdir, site, indices, market="jp"):
     page, css, js = split_template()
     (out / "assets" / "chart.css").write_text(css, encoding="utf-8")
     (out / "assets" / "chart.js").write_text(js, encoding="utf-8")
+    (out / "assets" / "color.js").write_text(COLOR_JS, encoding="utf-8")
     n = n5 = 0
     for key, name, region, kind in indices:
         src = Path(outdir) / f"{key}.csv"
