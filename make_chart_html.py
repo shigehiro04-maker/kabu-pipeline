@@ -40,6 +40,10 @@ OUTDIR = os.path.join(BASE, "data", "charts")
 IS_US = os.path.exists(os.path.join(BASE, "us_fetch_stocks.py"))
 
 
+with open(os.path.join(BASE, "color_pref.js"), encoding="utf-8") as _fh:
+    COLOR_JS = _fh.read()          # 色の設定（上げ・下げの色を選ぶ。分析ダッシュボードと共通。2026-12-28）
+
+
 def _split_template(t):
     """公開サイズを抑えるため、全銘柄で共通の CSS / JS を data/charts/assets/ に1つだけ置く"""
     import hashlib
@@ -49,7 +53,7 @@ def _split_template(t):
     e = t.rindex("</script>")
     js = t[k + len("__INTRA__<script>"):e]
     v = lambda x: hashlib.md5(x.encode()).hexdigest()[:8]
-    page = (t[:s0] + f'<link rel="stylesheet" href="assets/chart.css?v={v(css)}">' + t[s1 + 8:k]
+    page = (t[:s0] + f'<link rel="stylesheet" href="assets/chart.css?v={v(css)}"><script src="assets/color.js?v={v(COLOR_JS)}"></script>' + t[s1 + 8:k]
             + f'__INTRA__<script src="assets/chart.js?v={v(js)}"></script>' + t[e + 9:])
     return page, css, js
 
@@ -65,7 +69,7 @@ def _write_assets():
         return
     d = os.path.join(OUTDIR, "assets")
     os.makedirs(d, exist_ok=True)
-    for name, body in (("chart.css", CHART_CSS), ("chart.js", CHART_JS)):
+    for name, body in (("chart.css", CHART_CSS), ("chart.js", CHART_JS), ("color.js", COLOR_JS)):
         fp = os.path.join(d, name)
         old = open(fp, encoding="utf-8").read() if os.path.exists(fp) else None
         if old != body:

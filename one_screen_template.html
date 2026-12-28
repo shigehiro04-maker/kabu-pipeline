@@ -908,7 +908,7 @@ function spark(elm,r){
    <rect x="0" y="${SY(100)}" width="${W}" height="${SY(b)-SY(100)}" fill="var(--z3)" opacity=".18"/><rect x="0" y="${SY(se)}" width="${W}" height="${SY(-100)-SY(se)}" fill="var(--z1)" opacity=".22"/>
    <line x1="0" x2="${W}" y1="${SY(0)}" y2="${SY(0)}" stroke="var(--axis)" vector-effect="non-scaling-stroke"/>
    <path d="${p}" fill="none" stroke="var(--price)" stroke-width="1.6" vector-effect="non-scaling-stroke"/><path d="${s}" fill="none" stroke="var(--acc)" stroke-width="2" vector-effect="non-scaling-stroke"/>
-  </svg><div class="lb"><span>${n-1}日前</span><span>赤帯＝やや良好以上・緑帯＝弱い以下</span><span>最新</span></div>`;
+  </svg><div class="lb"><span>${n-1}日前</span><span>上げの色の帯＝やや良好以上・下げの色の帯＝弱い以下</span><span>最新</span></div>`;
   const svg=elm.querySelector('svg');svg.addEventListener('pointermove',e=>{const bb=svg.getBoundingClientRect(),i=Math.max(0,Math.min(n-1,Math.round((e.clientX-bb.left)/bb.width*(n-1))));
     tip(e,`<b>${n-1-i?(n-1-i)+'営業日前':'最新日'}</b><br>株価 ${f0(hp[i])}円<br>スコア ${sgn(hs[i])}（${hs[i]==null?'―':NAMES[lvl(hs[i],'t')]}）`);});
   svg.addEventListener('pointerleave',untip);}
@@ -1382,7 +1382,7 @@ function indToggle(k,on){S.on[k]=on;if(IND[k].g==='os'){S.os=S.os.filter(x=>x!==
 
 let N=126,DET=false;
 /* ---------- 売買サインの設定 ---------- */
-const SGBUY='#E03131',SGSELL='#1971C2';   // ローソク足の赤・緑と見分けやすい色（チャート一覧の個別チャートと同じ）
+const SGC=()=>window.KBSG||{b:'#c8323a',s:'#0f7f63'};   // 買・売の印は上げ・下げと同じ色（2026-12-28 利用者の指定。前は売＝青）。色の設定（color_pref.js）で変えたときは選んだ色
 /* 売買サインの置き場所：札の幅に入る足の高値・安値から gap だけ離し、先に置いた札と重なるときはさらに離す（4段まで）
    L＝[{x,y:足の高値か安値の位置,u:1＝下（買い）,w,h}]、edge(x0,x1,u)＝その幅の足の端、y0〜y1＝置いてよい範囲、sp＝段の間 → それぞれに t（札の上端）を入れる */
 function placeSig(L,edge,gap,y0,y1,sp){const P=[];for(const s of L){const a=s.x-s.w/2-1,b=s.x+s.w/2+1;let t=s.u?edge(a,b,1)+gap:edge(a,b,0)-gap-s.h;
@@ -1516,14 +1516,14 @@ function draw(){
     c.font=F_(600,10);c.textAlign='left';q.forEach(([y,t,co])=>{const w=c.measureText(t).width+8;c.fillStyle=CARD;const x=PW-w-4;rr(x,y-7,w,14,3);c.fill();c.strokeStyle=co;c.lineWidth=.8;c.stroke();c.fillStyle=co;c.fillText(t,x+4,y+.5);});}
   /* 売買サインの札 */
   {const halo=()=>{c.lineWidth=2;c.strokeStyle=CARD;c.stroke();},ks=Object.keys(SG).map(Number).sort((a,b)=>a-b);
-    if(SGVL){c.setLineDash([4,3]);al(.45,()=>ks.forEach(i=>vl(X(i),0,pH,SG[i].b.length?SGBUY:SGSELL)));c.setLineDash([]);}
+    if(SGVL){c.setLineDash([4,3]);al(.45,()=>ks.forEach(i=>vl(X(i),0,pH,SG[i].b.length?SGC().b:SGC().s)));c.setLineDash([]);}
     const cn=k=>ks.filter(i=>i>=s0&&i<=s1&&SG[i][k].length).length,zt=SGST==='tri'||Math.max(cn('b'),cn('s'))*(narrow?18:19)>PW*.75,th=Math.max(8,Math.min(14,cw*.9)),h=zt?th:narrow?14:15,L=[];c.font=F_(700,narrow?10:10.5);c.textAlign='center';
     const push=(i,a,u)=>{const m=a.length;if(!m)return;const s=(u?'買':'売')+(m>1?m:'');L.push({x:X(i),y:Y(u?PX_.l[i]:PX_.h[i]),u,s,w:zt?th*1.2:Math.max(h,c.measureText(s).width+7),h});};
     ks.forEach(i=>{push(i,SG[i].b,1);push(i,SG[i].s,0);});
     placeSig(L,(a,b,u)=>{let r=u?-1e9:1e9;for(let i=Math.max(i0,Math.floor(V.a+a/cw));i<=Math.min(i1,Math.floor(V.a+b/cw));i++)r=u?Math.max(r,Y(PX_.l[i])):Math.min(r,Y(PX_.h[i]));return r;},narrow?12:14,52,pH-2,zt?2:6);
     L.forEach(s=>{const q=Math.min(PW-s.w/2-1,Math.max(s.w/2+1,s.x));
       if(zt){const p=s.u?s.t:s.t+h,d=s.u?1:-1;c.beginPath();c.moveTo(s.x,p);c.lineTo(s.x+h*.6,p+d*h);c.lineTo(s.x-h*.6,p+d*h);c.closePath();}else rr(q-s.w/2,s.t,s.w,h,4);
-      halo();c.fillStyle=s.u?SGBUY:SGSELL;c.fill();if(!zt){const e=s.u?s.t+1:s.t+h-1,d=s.u?-1:1;c.beginPath();c.moveTo(s.x-4,e);c.lineTo(s.x+4,e);c.lineTo(s.x,e+d*6);c.closePath();c.fill();c.fillStyle='#fff';c.fillText(s.s,q,s.t+h/2+.5);}});}
+      halo();c.fillStyle=s.u?SGC().b:SGC().s;c.fill();if(!zt){const e=s.u?s.t+1:s.t+h-1,d=s.u?-1:1;c.beginPath();c.moveTo(s.x-4,e);c.lineTo(s.x+4,e);c.lineTo(s.x,e+d*6);c.closePath();c.fill();c.fillStyle='#fff';c.fillText(s.s,q,s.t+h/2+.5);}});}
   const lc=PX_.c[n-1],lk=lc>=(PX_.c[n-2]||lc)?UP:DN;c.setLineDash([2,3]);hl(Y(lc),0,PW,lk);c.setLineDash([]);
   /* 引いた線 */
   for(const d of TMP?DRW.concat(TMP):DRW){const y1=Y(d.p1),ln=(a,b,x,y)=>{c.beginPath();c.moveTo(a,b);c.lineTo(x,y);c.stroke();};c.strokeStyle=c.fillStyle=AC;c.lineWidth=1.6;c.font=F_(600);
@@ -1554,10 +1554,10 @@ function draw(){
   if(HOV){const x=X(HOV.i);c.setLineDash([4,4]);if(x>=0&&x<=PW)vl(x,0,body,MU);const g=PG.find(q=>HOV.y>=q.y0&&HOV.y<q.y1);if(g)hl(HOV.y,0,PW,MU);c.setLineDash([]);const TB=cs('--fg2');if(g)tag(HOV.y,g.f(g.inv(HOV.y)),TB,CARD);
     const s=dLab(PX_.d[HOV.i]);c.font=F_(600);const w=c.measureText(s).width+12,q=Math.max(0,Math.min(PW-w,x-w/2));(DB?[pH,body]:[body]).forEach(y=>{c.fillStyle=TB;c.fillRect(q,y+1,w,16);c.fillStyle=CARD;c.textAlign='center';c.fillText(s,q+w/2,y+9.5);});}
   /* 左上の数値 */
-  {const i=hv,pv=PX_.c[i-1],LD=CS.tf==='D'&&i===n-1,g=LD?I.chgp:pv?(PX_.c[i]/pv-1)*100:null,co=g>0?UP:g<0?DN:FG,on=(nm)=>nm.b.map(x=>`<b style="color:${SGBUY}">▲</b>${esc(x)}`).concat(nm.s.map(x=>`<b style="color:${SGSELL}">▼</b>${esc(x)}`)).join(' ');
+  {const i=hv,pv=PX_.c[i-1],LD=CS.tf==='D'&&i===n-1,g=LD?I.chgp:pv?(PX_.c[i]/pv-1)*100:null,co=g>0?UP:g<0?DN:FG,on=(nm)=>nm.b.map(x=>`<b style="color:${SGC().b}">▲</b>${esc(x)}`).concat(nm.s.map(x=>`<b style="color:${SGC().s}">▼</b>${esc(x)}`)).join(' ');
     const oh=[['始',PX_.o[i]],['高',PX_.h[i]],['安',PX_.l[i]],['終',LD?I.price:PX_.c[i]]].filter(x=>!narrow||HOV||x[0]==='終');
     $('cleg').innerHTML=`<div>${tfName()} ${dLab(PX_.d[i],narrow)}　${oh.map(([a,v])=>`${a} <b style="color:${co}">${fq(v)}</b>`).join('　')}　<b style="color:${co}">${g==null?'':sgn(g,2)+'%'}</b></div><div>${LG.map(([a,b,v])=>`<span style="color:${a}">${esc(b)} <b>${v}</b></span>`).join('')}</div>`+
-      (hasSG?`<div><span class="sgb" style="background:${SGBUY}">買</span>${sgB}　<span class="sgb" style="background:${SGSELL}">売</span>${sgS}　${HOV?(SG[i]?on(SG[i]):''):sgL>=0?'直近 '+dLab(PX_.d[sgL],1)+' '+on(SG[sgL]):''}</div>`:'');}
+      (hasSG?`<div><span class="sgb" style="background:${SGC().b}">買</span>${sgB}　<span class="sgb" style="background:${SGC().s}">売</span>${sgS}　${HOV?(SG[i]?on(SG[i]):''):sgL>=0?'直近 '+dLab(PX_.d[sgL],1)+' '+on(SG[sgL]):''}</div>`:'');}
   {const q=$('vmt');q.hidden=vy==null;if(vy!=null){q.style.top=vy+1+'px';q.style.right=PR+3+'px';[...q.children].forEach(b=>b.classList.toggle('on',b.dataset.m===VM));}}
 }
 /* 操作：ドラッグ・1本指で移動、2本指・Ctrl+ホイール（大きく表示中はホイール）で拡大縮小、株価の目盛りを上下で縦の伸縮、長押しで十字線 */

@@ -110,7 +110,7 @@ a.dash{color:var(--fg);text-decoration:none;font-weight:600;background:var(--hl)
 .pop label:hover{background:var(--hl)}
 #inb{display:none}.gb em,.it em{font-style:normal;font-size:11px;color:var(--mut);margin-left:5px}
 #leg .s{font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#leg .s i{font-style:normal;font-size:11px;font-weight:700;color:#fff;border-radius:3px;padding:0 4px;margin-right:4px}
-#leg i.bu{background:#E03131}#leg i.se{background:#1971C2}#leg b.bu{color:#E03131}#leg b.se{color:#3d8fdc}
+#leg i.bu{background:var(--sgb,#c8323a)}#leg i.se{background:var(--sgs,#0f7f63)}#leg b.bu{color:var(--sgbt,var(--up))}#leg b.se{color:var(--sgst,var(--dn))}
 #inp{width:520px;padding:10px;display:flex;flex-direction:column;max-height:calc(100dvh - 70px)}
 .ih{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px}.it{display:flex;background:var(--hl);border-radius:8px;padding:3px}.it button{height:30px;font-weight:600}.it button.on{background:var(--pn);color:var(--fg)}
 .is{display:flex;align-items:center;gap:6px}#ili{display:grid;grid-template-columns:1fr 1fr;overflow-y:auto;min-height:0}
@@ -426,7 +426,7 @@ const lvUp=(a,v,i)=>i>0&&nn(a[i],a[i-1])&&a[i-1]<=v&&a[i]>v;     // 水準 v を
 const lvDn=(a,v,i)=>i>0&&nn(a[i],a[i-1])&&a[i-1]>=v&&a[i]<v;     // 水準 v を上から下へ
 function events(N,fb,fs){ const b=new Array(N).fill(0), s=new Array(N).fill(0);
   for(let i=1;i<N;i++){ if(fb(i)) b[i]=1; if(fs(i)) s[i]=1; } return {b,s}; }
-const SGBUY="#E03131", SGSELL="#1971C2";   // ローソク足の赤・緑と見分けやすい色
+const SGC=()=>window.KBSG||{b:'#c8323a',s:'#0f7f63'};   // 買・売の印は上げ・下げと同じ色（2026-12-28 利用者の指定。前は売＝青）。色の設定（color_pref.js）で変えたときは選んだ色
 const SGD=[
  {k:"ma", name:"移動平均線のクロス（短期）", sf:"MA短期", per:1, def:1, prm:P=>P.mas[0]+"×"+P.mas[1]+UNIT[P.agg],
   bl:P=>"GC "+P.mas[0]+"×"+P.mas[1], sl:P=>"DC "+P.mas[0]+"×"+P.mas[1],
@@ -505,7 +505,7 @@ const NOTE={
  pivot:()=>"前の足の高値・安値・終値から計算。P＝(高＋安＋終)÷3、R1＝2P−安、S1＝2P−高、R2＝P＋(高−安)、S2＝P−(高−安)。凡例は最新の足から求めた次の足の値。",
  fib:()=>"表示中の最高値・最安値を結び、23.6・38.2・50・61.8・76.4%の押し／戻りの水準を引いたもの。",
  vp:()=>"表示中の足の出来高を、各足の安値〜高値に均等に配分して価格帯（40段）ごとに合計したもの（日足からの近似）。POCは最も出来高が多い価格帯、濃い帯は出来高の70%が集まる価格帯（バリューエリア）。",
- vol:(u,P)=>(VM==="a"?"棒は各"+FOOT[P.agg]+"足の売買代金（日々の終値×出来高を足ごとに合計した概算）":"棒は各"+FOOT[P.agg]+"足の出来高")+"（陽線は赤、陰線は緑）、線は25本の平均。見出し右のボタンで出来高と売買代金を切り替えられます。",
+ vol:(u,P)=>(VM==="a"?"棒は各"+FOOT[P.agg]+"足の売買代金（日々の終値×出来高を足ごとに合計した概算）":"棒は各"+FOOT[P.agg]+"足の出来高")+"（陽線は上げの色、陰線は下げの色）、線は25本の平均。見出し右のボタンで出来高と売買代金を切り替えられます。",
  macd:()=>"12と26の指数移動平均の差（MACD）と、その9本指数移動平均（シグナル）。棒はその差。MACDがシグナルや0を上抜け（下抜け）で買い（売り）の目安。",
  rsi:u=>"14"+u+"、Wilder方式。70以上は買われすぎ、30以下は売られすぎの目安。",
  rci:u=>"短期9"+u+"・中期26"+u+"・長期52"+u+"の、日付と価格の順位相関。+80以上は高値圏、−80以下は安値圏の目安。",
@@ -526,7 +526,7 @@ const NOTE={
 };
 
 
-return {F,calc,zigLine,ZZD,rsiA,TRD,OSC,SGD,NOTE,UNIT,FOOT,EMAW,WMAW,ENVP,MACOL,EMACOL,WMACOL,ICH,VPCOL,SGBUY,SGSELL,smaA,emaA,wmaA,hhA,llA,psarA,bbOn,ichiData,oscData,volProfile,NUL,zip};
+return {F,calc,zigLine,ZZD,rsiA,TRD,OSC,SGD,NOTE,UNIT,FOOT,EMAW,WMAW,ENVP,MACOL,EMACOL,WMACOL,ICH,VPCOL,get SGBUY(){return SGC().b;},get SGSELL(){return SGC().s;},smaA,emaA,wmaA,hhA,llA,psarA,bbOn,ichiData,oscData,volProfile,NUL,zip};
 }
 
 const isM0=()=>H.classList.contains("m");

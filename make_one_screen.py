@@ -330,10 +330,12 @@ def split_template():
     js = t[j0 + len("<script>\n" + marker):j1 - len("</script>")]
     # 共通の CSS・JS は版番号を付けて読む（ブラウザに古い版が残らないように。2026-11-18）
     ver = datetime.datetime.now().strftime("%Y%m%d%H%M")
-    page = (t[:s0] + f'<link rel="stylesheet" href="assets/one.css?v={ver}">' + t[s1:j0]
+    page = (t[:s0] + f'<link rel="stylesheet" href="assets/one.css?v={ver}"><script src="assets/color.js?v={ver}"></script>' + t[s1:j0]
             + f"<script>const DATA=__DATA__;</script>\n<script src=\"assets/one.js?v={ver}\"></script>" + t[j1:])
     (OUT / "assets").mkdir(parents=True, exist_ok=True)
     (OUT / "assets" / "one.css").write_text(css, encoding="utf-8")
+    # 色の設定（上げ・下げの色を選ぶ。個別チャートと共通。2026-12-28）
+    (OUT / "assets" / "color.js").write_text((BASE / "color_pref.js").read_text(encoding="utf-8"), encoding="utf-8")
     # 株探風の複合グラフ・株主構成の円グラフ（業績ダッシュボードと共通の部品）
     js += "\n" + (BASE / "kb_charts.js").read_text(encoding="utf-8")
     (OUT / "assets" / "one.js").write_text(js, encoding="utf-8")
