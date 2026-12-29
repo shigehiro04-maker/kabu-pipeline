@@ -5,7 +5,7 @@
 急騰・急落の直し（aip_band2.py）がすでに効いている組は替えない：東証の3か月で、今の直しと比べると良くならず（+50〜100%の組の上の端 +44%→+66%、実際 +45%）、
 検証（PREREG_予想の幅3.md）は各年の前の実績だけで作った弱い直しと比べていたため（2026-12-25 の試運転で判明）。
 Kaggle に送るのは株価・出来高・指数・業種だけ（J-Quants の決算は送らない）。鍵は環境変数 KAGGLE_API_TOKEN（GitHub の Secrets）。"""
-import sys, os, json, time, shutil, subprocess, tempfile, uuid
+import sys, os, re, json, time, shutil, subprocess, tempfile, uuid
 import numpy as np, pandas as pd
 from aip_data import *
 
@@ -53,9 +53,21 @@ def data(D):
 def run():
     if not os.environ.get("KAGGLE_API_TOKEN") or not os.path.exists(KG): raise SystemExit("Kaggle の鍵か道具が無い")
     os.environ["KAGGLE_USERNAME"] = USER; t0 = time.time(); left = lambda: LIMIT - (time.time() - t0); W = tempfile.mkdtemp(); D = f"{W}/data"; os.makedirs(D)
-    RAW.unlink(missing_ok=True); asof = data(D); stamp = f"{asof:%Y%m%d}-{uuid.uuid4().hex[:8]}"; ds = f"{USER}/kabu-ts-day-{m}"; kid = f"{USER}/kabu-ts-daily-{m}"
+    asof = data(D)
+    def take(o, ok):   # 結果のフォルダから今日の結果を取る
+        try: st = json.load(open(f"{o}/result.json")).get("stamp") or ""
+        except Exception: return False
+        if not ok(st): return False
+        x = pd.read_parquet(f"{o}/bt_ts_latest_{m}.parquet"); x["stamp"] = st; x.to_parquet(RAW); print("結果", len(x), "銘柄", st, f"{time.time()-t0:.0f}s", flush=True); return True
+    RAW.unlink(missing_ok=True); os.makedirs(f"{W}/p"); kg("kernels", "output", f"{USER}/kabu-ts-daily-{m}", "-p", f"{W}/p", "-q", check=False); ds0 = f"{USER}/kabu-ts-day-{m}"
+    if take(f"{W}/p", lambda s: s.startswith(f"{asof:%Y%m%d}-")): print("同じ日の計算が Kaggle に残っていたので、それを使う"); return   # 夕方の更新で間に合わなかった分を夜に使う
+    f0 = kg("datasets", "files", ds0, "--page-size", "50", check=False); st0 = kg("kernels", "status", f"{USER}/kabu-ts-daily-{m}", check=False).lower(); print("前の計算の状態", st0[-80:])
+    same = re.search(rf"stamp_({asof:%Y%m%d}-[0-9a-f]+)\.txt", f0); again = bool(same) and ("queued" in st0 or "running" in st0)   # 夕方に送った計算がまだ終わっていない
+    if again: print("同じ日の計算が Kaggle で続いているので、送り直さずに待つ", same.group(1), flush=True)
+    stamp = same.group(1) if again else f"{asof:%Y%m%d}-{uuid.uuid4().hex[:8]}"; ds = f"{USER}/kabu-ts-day-{m}"; kid = f"{USER}/kabu-ts-daily-{m}"
     open(f"{D}/stamp_{stamp}.txt", "w").write(stamp); json.dump(dict(title=ds.split("/")[1], id=ds, licenses=[{"name": "other"}]), open(f"{D}/dataset-metadata.json", "w"))
-    if "ready" in kg("datasets", "status", ds, check=False).lower(): kg("datasets", "version", "-p", D, "-m", stamp, "-q", "-d")
+    if again: pass
+    elif "ready" in kg("datasets", "status", ds, check=False).lower(): kg("datasets", "version", "-p", D, "-m", stamp, "-q", "-d")
     else: kg("datasets", "create", "-p", D, "-q")
     while stamp not in kg("datasets", "files", ds, "--page-size", "50", check=False) or "ready" not in kg("datasets", "status", ds, check=False).lower():   # 新しい版が使えるまで
         if left() < 15 * 60: raise SystemExit("Kaggle のデータが使えるようになりません")
@@ -65,20 +77,18 @@ def run():
     open(f"{K}/ts_kaggle.py", "w", encoding="utf-8").write((HERE / "kaggle" / "ts_kaggle.py").read_text(encoding="utf-8").replace("__CONFIG__", json.dumps(cfg)))
     json.dump(dict(id=kid, title=kid.split("/")[1], code_file="ts_kaggle.py", language="python", kernel_type="script", is_private=True, enable_gpu=True, enable_internet=True,
                    dataset_sources=[ds], competition_sources=[], kernel_sources=[]), open(f"{K}/kernel-metadata.json", "w"))
-    p = kg("kernels", "push", "-p", K); print(p[-300:], flush=True)
+    p = "" if again else kg("kernels", "push", "-p", K); print(p[-300:], flush=True)
     if "error" in p.lower(): raise SystemExit("Kaggle に送れませんでした")
-    bad = 0
+    bad = 0; seen = ""
     while left() > 0:
         time.sleep(20); s = kg("kernels", "status", kid, check=False).lower()
+        if s[-60:] != seen: seen = s[-60:]; print(f"{time.time()-t0:.0f}s", s[-120:], flush=True)
         if "complete" in s or "error" in s or "cancel" in s:
             shutil.rmtree(f"{W}/o", ignore_errors=True); os.makedirs(f"{W}/o"); kg("kernels", "output", kid, "-p", f"{W}/o", "-q", check=False)
-            try: ok = json.load(open(f"{W}/o/result.json")).get("stamp") == stamp
-            except Exception: ok = False
-            if ok and "complete" in s:
-                x = pd.read_parquet(f"{W}/o/bt_ts_latest_{m}.parquet"); x["stamp"] = stamp; x.to_parquet(RAW); print("結果", len(x), "銘柄", f"{time.time()-t0:.0f}s", flush=True); return
+            if "complete" in s and take(f"{W}/o", lambda q: q == stamp): return
             bad += 1   # 送った直後は前の回の状態が見えることがあるので、少し待つ
             if bad >= 6: raise SystemExit(f"Kaggle の計算に失敗：{s[-200:]}")
-    raise SystemExit("Kaggle の計算が時間内に終わりませんでした")
+    raise SystemExit(f"Kaggle の計算が時間内に終わりませんでした（最後の状態：{seen}）")
 
 
 def apply():

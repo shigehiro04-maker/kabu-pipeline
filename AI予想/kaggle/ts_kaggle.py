@@ -9,6 +9,8 @@ import os, sys, json, time, glob, subprocess
 CONFIG = json.loads('''__CONFIG__''')
 if CONFIG.get("stamp") and not glob.glob(f"/kaggle/input/**/stamp_{CONFIG['stamp']}.txt", recursive=True) and not os.environ.get("KDATA"):   # 毎日の予想：今日のデータか確かめる
     print("データが今日のものではありません", flush=True); sys.exit(1)
+if CONFIG["mode"] == "latest":   # 毎日の予想は30分で必ず終わる（止まったまま無料枠を使い続けないように。2026-12-29）
+    import threading; _w = threading.Timer(1800, lambda: (print("30分を過ぎたので終わります", flush=True), os._exit(1))); _w.daemon = True; _w.start()
 if not os.environ.get("SKIP_PIP"): subprocess.run([sys.executable, "-m", "pip", "install", "-q", "chronos-forecasting==3.0.0"], check=True)
 NG = int(os.environ.get("KNGPU", "0") or 0)
 if CONFIG["mode"] in ("run", "latest") and not os.environ.get("CHILD") and NG == 0:

@@ -38,6 +38,9 @@ if [ "$part" != idx ]; then
   [ -f "band2_judge_$m.json" ] && st "$P" -W ignore aip_band2.py "$m" latest
   # 1か月・3か月先の値幅を材料つきの長さに替える（東証は3か月だけ）。失敗した日は今までの幅のまま
   if [ -n "$KP" ]; then
+    # ほかの予想が終わってから待つのは最長3分（2026-12-28、Kaggle の順番待ちで更新が17分延びたため）。間に合わなければ今までの幅のまま
+    for i in $(seq 1 36); do kill -0 "$KP" 2>/dev/null || break; sleep 5; done
+    if kill -0 "$KP" 2>/dev/null; then kill "$KP" 2>/dev/null; echo "待つ上限（3分）を過ぎたので打ち切り" >> "$LOG.band3"; fi
     wait "$KP"; KRC=$?; { echo "## $(date '+%F %T') $m Kaggle（材料つきの幅）"; cat "$LOG.band3"; } >> "$LOG"
     if [ $KRC -eq 0 ]; then st "$P" -W ignore aip_band3_daily.py "$m" apply
     else note "材料つきの値幅を作れなかったので、今までの幅のまま：$(grep -v '^\s*$' "$LOG.band3" | tail -2 | tr '\n' ' ' | cut -c1-300)"; fi
