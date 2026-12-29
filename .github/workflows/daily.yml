@@ -234,7 +234,9 @@ jobs:
             echo "- 株価CSVの最新日（7203）: $(tail -1 data/prices/7203.csv 2>/dev/null | cut -d, -f1)"
             if [ -f logs/cloud_notify.txt ]; then echo; echo '### 通知'; sed 's/^/- /' logs/cloud_notify.txt; fi
             echo; echo '### この回の run_daily.log（失敗の行）'
-            grep -F "$(date '+%F')" logs/run_daily.log | grep -E "失敗|中止|あきらめ" | sed 's/^/    /' | tail -40 || true
+            grep -F "$(date '+%F')" logs/run_daily.log | grep -E "失敗|中止|あきらめ|材料つき" | sed 's/^/    /' | tail -40 || true
+            echo; echo '### Kaggle（材料つきの値幅）の記録'
+            awk '/^## .*Kaggle（材料つきの幅）/{b="";f=1} /^## /&&!/Kaggle（材料つきの幅）/{f=0} f{b=b $0 "\n"} END{printf "%s",b}' logs/ai_yosou_daily.log 2>/dev/null | cut -c1-200 | tail -25 | sed 's/^/    /' || true
           } > "$RUNNER_TEMP/summary.md"
           cat "$RUNNER_TEMP/summary.md" >> "$GITHUB_STEP_SUMMARY"
           cat "$RUNNER_TEMP/summary.md"   # gh run view --log でも読めるように
